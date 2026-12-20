@@ -33,7 +33,7 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | --- | --- | --- |
 | [0001](adr/0001-tech-stack.md) | Next.js, React and TypeScript on Vercel, one app | Accepted |
 | [0002](adr/0002-one-engine-two-outputs.md) | One audit engine serves the snapshot script and the live route | Accepted |
-| [0003](adr/0003-return-index.md) | Figures use a PnL-based return index, with rules for broken steps | Accepted |
+| [0003](adr/0003-return-index.md) | Figures use a PnL-based return index, with rules for broken steps | Accepted, changed by 0026 (the denominator) |
 | [0004](adr/0004-stitched-history-resolution.md) | Stitch history windows and state the reading spacing | Accepted |
 | [0005](adr/0005-closing-fill-definition.md) | A closing fill is a fill with non-zero closedPnl | Accepted |
 | [0006](adr/0006-leaderboard-ranking.md) | Rank by the plain ratio; zero-drop accounts unranked | Accepted |
@@ -48,14 +48,15 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0015](adr/0015-fees-are-the-fee-field.md) | Fees paid is the sum of `fee`; `builderFee` is not added | Accepted |
 | [0016](adr/0016-profit-includes-early-pnl.md) | Dollar profit counts all PnL; the return index starts at the first positive reading | Accepted |
 | [0017](adr/0017-reconciliation-not-checked-in-v1.md) | Reports carry reconciliation numbers but no reconciliation verdict in v1 | Accepted |
-| [0018](adr/0018-floored-records-not-computable.md) | A floored record has no return-index figures | Accepted |
+| [0018](adr/0018-floored-records-not-computable.md) | A floored record has no return-index figures | Accepted, changed by 0026 (what a floor means) |
 | [0019](adr/0019-live-cache-and-audit-page-rendering.md) | Live results cached as values with `use cache: remote`; the audit page renders in one piece | Proposed |
 | [0020](adr/0020-ledger-not-in-inputs-hash.md) | `inputsHash` does not cover the ledger | Superseded by 0023 |
 | [0021](adr/0021-snapshot-layout-and-share-image.md) | How the snapshot is stored and tested, and how the share image is made | Proposed |
 | [0022](adr/0022-visual-theme.md) | One dark theme in the Hyperliquid palette | Accepted |
-| [0023](adr/0023-event-timeline.md) | The event timeline is part of the report, built from the ledger | Proposed |
+| [0023](adr/0023-event-timeline.md) | The event timeline is part of the report, built from the ledger | Proposed, changed by 0026 (the ledger also dates money movements) |
 | [0024](adr/0024-frozen-report-fallback.md) | A listed address falls back to its frozen report when the live fetch fails | Proposed |
 | [0025](adr/0025-live-leaderboard.md) | The leaderboard is live, refreshed an address at a time, with a dated copy saved each day | Proposed |
+| [0026](adr/0026-flow-adjusted-return.md) | A step's return is divided by the money at work, dated from the ledger | Proposed |
 
 ## Architecture
 

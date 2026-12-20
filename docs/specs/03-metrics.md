@@ -34,13 +34,27 @@ The report states how far apart its readings are: the median and largest gap ove
 
 The **daily-resolution span** is the longest run of readings ending at the last reading in which every gap is at most 36 hours. **[Proposed]** (`month` windows showed gaps of up to 26 hours **[Measured]**; 36 hours leaves headroom. The constant is named in code and on the method page.)
 
-## 3.2 Return index **[Plan]** ([ADR 0003](../adr/0003-return-index.md))
+## 3.2 Return index **[Plan; step formula changed by [ADR 0026](../adr/0026-flow-adjusted-return.md)]** ([ADR 0003](../adr/0003-return-index.md))
 
 Account value moves when money is deposited or withdrawn, so every figure is built on a return index instead. For each step between two consecutive readings:
 
 ```
-r_t = (PnL_t − PnL_{t−1}) / AccountValue_{t−1}
+r_t = (PnL_t − PnL_{t−1}) / C_t
 ```
+
+`C_t` is the money at work over the step **[Decided 2026-12-20: correct the step from the ledger; formula Proposed]**:
+
+```
+F_t = (AccountValue_t − AccountValue_{t−1}) − (PnL_t − PnL_{t−1})
+C_t = AccountValue_{t−1} + Σ w_k × f_k + ½ × (F_t − Σ f_k)
+w_k = (t − t_k) / (t − t_{t−1})
+```
+
+- `F_t` is the money moved in or out over the step. It is read from the readings and is exact.
+- `f_k` at time `t_k` are the money movements in the ledger after the step's start and up to its end, positive in (`src/engine/flows.ts`; the types are listed in ADR 0026). Each counts for the share of the step it was present.
+- The part of `F_t` the ledger does not date is taken to have moved halfway through the step. **[Decided 2026-12-20]**
+
+The plan's formula divided by `AccountValue_{t−1}`. With no money moved in a step the two are the same.
 
 Chaining `(1 + r)` gives an index that starts at 1 and ignores money moving in and out:
 
@@ -48,16 +62,22 @@ Chaining `(1 + r)` gives an index that starts at 1 and ignores money moving in a
 I_0 = 1,   I_t = I_{t−1} × (1 + r_t)
 ```
 
-Rules for steps the formula does not cover **[Decided]**:
+Rules for steps the formula does not cover:
 
 | Case | Rule | Flag on the report |
 | --- | --- | --- |
-| `AccountValue_{t−1} ≤ 0` | The step is skipped: `I_t = I_{t−1}`. Skipped steps are counted. | `steps_skipped_zero_value` with the count |
-| `r_t < −1` | The step return is floored at −1. The index goes to 0 and stays there. The report's return-index figures are then `null`: a floored step is nearly always a deposit inside the step, not a wipeout. ([ADR 0018](../adr/0018-floored-records-not-computable.md)) | `step_floored` with the count, and `not_computable` |
+| `C_t < $1` | The step is skipped: `I_t = I_{t−1}`. Skipped steps are counted. **[Decided 2026-12-20]** This covers an emptied account, and a step in which more was withdrawn than it started with. | `steps_skipped_low_capital` with the count |
+| Undated money over 1% of `C_t` | The step is computed and counted as estimated. **[Proposed]** | `flows_estimated` with the count |
+| `r_t < −1` | The step return is floored at −1. The index goes to 0 and stays there. The report's return-index figures are then `null`. ([ADR 0018](../adr/0018-floored-records-not-computable.md)) Since ADR 0026 this means a loss larger than the money at work. | `step_floored` with the count, and `not_computable` |
 
 The record starts at the first reading with a positive account value. Readings before it are dropped. **[Proposed]** Measured: the first `allTime` reading is a zero anchor placed up to about 6 days after the account's first trade, and PnL from before it sits in the next reading. That PnL is in profit (USD) and not in the return index. **[Decided]** ([ADR 0016](../adr/0016-profit-includes-early-pnl.md))
 
-Known limit, to be stated on the method page: a deposit or withdrawal inside a step makes `AccountValue_{t−1}` a stale denominator for that step, and the coarser the readings, the larger that error. **[Proposed wording, limit implied by Plan]**
+Known limits, stated on the method page **[Proposed wording]**:
+
+- Inside a step the money is treated as earning evenly over time, so a deposit just before a sharp move is under- or over-counted. The coarser the readings, the larger the error.
+- When the ledger read for an audit does not date the money that moved, the mid-step assumption stands in.
+- A skipped step's PnL is in profit (USD) and not in the return.
+- Profit (USD) and return can disagree in sign: the return is time-weighted.
 
 ## 3.3 Figures
 
@@ -135,11 +155,11 @@ Derived figures are rounded to 6 decimals in the JSON so the report hash is repr
 
 ## 3.11 Event timeline **[Plan: named; rules Proposed]** ([ADR 0023](../adr/0023-event-timeline.md))
 
-Not a figure. It lists what the ledger holds besides funding, to explain the account-value chart.
+Not a figure. It lists what the ledger holds besides funding, to explain the account-value chart. The return index reads the same ledger to date money movements (3.2).
 
 - Source: `userNonFundingLedgerUpdates`, paged forward from the oldest, at most 10,000 events for every caller.
 - Each event has a time, one of ten kinds, Hyperliquid's own type and a dollar amount or `null`. The kinds and the field each amount is read from are in ADR 0023.
 - Totals by kind cover every event read. A total is `null` when no event of that kind carries an amount.
 - The report lists the latest 500 events read.
 - A missing or malformed amount is `null`; an unknown type is `other`. Neither is an error.
-- No figure and no flag depends on it.
+- No figure and no flag depends on the timeline itself. The ledger it is built from also dates the money movements of 3.2. ([ADR 0026](../adr/0026-flow-adjusted-return.md))

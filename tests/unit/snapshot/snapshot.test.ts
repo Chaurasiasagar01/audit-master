@@ -100,17 +100,17 @@ describe("snapshot determinism (spec 06.2, spec 07.5)", () => {
     }
   });
 
-  it("ranks the two computable long records and gives the other four their reasons", async () => {
+  it("ranks the four long records and gives the two short ones their reason", async () => {
     const { leaderboard } = await build();
     const label = (address: string) => manifest.accounts.find((a) => a.address === address)!.label;
     expect(
       leaderboard.rows.map((row) => [label(row.address), row.rank, row.unrankedReason]),
     ).toEqual([
       ["account-active", 1, null],
-      ["vault-small", 2, null],
-      ["vault-young", null, "not_computable"],
-      ["account-perp-only", null, "not_computable"],
-      ["account-long-record", null, "not_computable"],
+      ["account-long-record", 2, null],
+      ["vault-small", 3, null],
+      ["account-perp-only", 4, null],
+      ["vault-young", null, "short_record"],
       ["vault-hlp", null, "short_record"],
     ]);
     const unranked = leaderboard.rows.filter((row) => row.rank === null).map((row) => row.address);
@@ -215,7 +215,7 @@ describe("the snapshot on disk", () => {
 
     const reportPath = path.join(root, DATE, `reports/${address}.json`);
     const original = readFileSync(reportPath, "utf8");
-    writeFileSync(reportPath, original.replace('"schemaVersion":2', '"schemaVersion":3'));
+    writeFileSync(reportPath, original.replace('"schemaVersion":3', '"schemaVersion":4'));
     expect(verifySnapshot(root)).toEqual([
       `reports/${address}.json is not what the engine produces.`,
     ]);

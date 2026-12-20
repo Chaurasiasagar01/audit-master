@@ -40,13 +40,13 @@ describe("share image content (spec 05.3)", () => {
     },
   );
 
-  it("covers a good record, a short record and a not-computable record", async () => {
+  it("covers a long record and both kinds of short record", async () => {
     const ids = await Promise.all(
-      ["account-active", "vault-hlp", "account-perp-only"].map(
+      ["account-active", "vault-hlp", "vault-young"].map(
         async (label) => (await ok(label)).report.verdict.templateId,
       ),
     );
-    expect(ids).toEqual(["gain_ahead_of_btc", "short_record_gain", "floored"]);
+    expect(ids).toEqual(["loss", "short_record_gain", "short_record_loss"]);
   });
 
   it("shows the address as the report has it, whatever case was typed", async () => {

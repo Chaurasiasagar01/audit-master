@@ -45,12 +45,20 @@ export const METHOD_TEXT = {
   indexHeading: placeholder("The return index"),
   index: [
     placeholder(
-      "Account value moves when money is deposited or withdrawn, so the figures are built on a return index instead. For each step between two readings, the step return is the change in cumulative PnL divided by the account value at the start of the step. Chaining (1 + step return) from 1 gives the index.",
+      "Account value moves when money is deposited or withdrawn, so the figures are built on a return index instead. For each step between two readings, the step return is the change in cumulative PnL divided by the money at work over the step. Chaining (1 + step return) from 1 gives the index.",
+    ),
+    placeholder(
+      "The money at work is the account value at the start of the step, plus each deposit and minus each withdrawal inside the step, counted for the share of the step it was there. A deposit one quarter of the way through a step counts for three quarters of its amount.",
+    ),
+    placeholder(
+      "How much money moved in a step is read from the readings themselves: the change in account value that profit and loss does not explain. The ledger says when it moved. Money that the ledger does not date is taken to have moved halfway through the step, and the report counts those steps.",
     ),
     placeholder("The record starts at the first reading with a positive account value."),
-    placeholder("A step that starts with an account value of zero or less is skipped and counted."),
     placeholder(
-      "A step with a loss larger than the account value at its start cannot be trusted. A record with such a step has no return-index figures: they are shown as not computable.",
+      "A step with less than ${minCapital} at work is skipped and counted: a few cents of profit or loss on an emptied account is not a return.",
+    ),
+    placeholder(
+      "A step with a loss larger than the money at work cannot be trusted. A record with such a step has no return-index figures: they are shown as not computable.",
     ),
   ],
 
@@ -67,7 +75,7 @@ export const METHOD_TEXT = {
     {
       title: placeholder("Deposits and withdrawals inside a step"),
       body: placeholder(
-        "The return of a step divides by the account value at the start of the step. If money arrives or leaves inside the step, that value is the wrong base. This cuts both ways. A deposit followed by a loss can look like a loss of more than 100%; such a record is marked not computable. A deposit followed by a gain makes the gain look larger than it was, and nothing detects that: a record that received deposits can show a return that is too high. The further apart the readings, the larger the error.",
+        "A step's return divides its profit or loss by the money at work, which counts each deposit and withdrawal from the moment the ledger dates it. Two things stay approximate. Inside a step, the money is treated as earning evenly over time, so a deposit made just before a sharp move is under- or over-counted. And when the ledger events read for an audit do not date the money that moved (an audit reads at most {ledgerEvents} events, the earliest ones), it is taken to have moved halfway through the step. The report counts those steps. The further apart the readings, the larger both errors. A third case cannot be computed at all: when more is withdrawn inside a step than the account held at its start (a profit made and taken out between two readings), the money at work comes out at nothing or less. That step is skipped and counted, and its profit or loss is in the dollar profit only.",
       ),
     },
     {
@@ -114,7 +122,7 @@ export const METHOD_TEXT = {
       "The timeline lists what Hyperliquid's ledger holds for the address besides funding: deposits, withdrawals, transfers, vault deposits and withdrawals, and liquidations. It is there to explain the account-value chart, which moves with money coming in and going out as well as with trading.",
     ),
     placeholder(
-      "No figure is computed from it. The return index already ignores deposits and withdrawals, because it is built from profit and loss, not from account value.",
+      "The return index uses these events for one thing: to date the deposits and withdrawals inside each step. The amounts come from the readings, not from the ledger.",
     ),
     placeholder(
       "An audit reads at most {ledgerEvents} ledger events, starting from the oldest. When there are more, the report says so, and what it shows are the earliest ones. A vault with many followers reaches that limit quickly, because every follower's deposit and withdrawal is an event.",
@@ -141,6 +149,10 @@ export const METHOD_TEXT = {
     roundDecimals: placeholder("Decimals that derived figures are rounded to."),
     dailyGap: placeholder("Readings at most this far apart count as daily resolution."),
     windows: placeholder("The history windows that are stitched, coarsest first."),
+    minCapital: placeholder("A step with less money at work than this is skipped."),
+    flowShare: placeholder(
+      "A step counts as estimated when the money the ledger does not date is more than this share of the money at work.",
+    ),
     shortDays: placeholder("Under this, a record is short."),
     shortFills: placeholder("Under this, a record is short."),
     luckTop: placeholder("Best closing fills in the luck check."),
@@ -283,6 +295,21 @@ export const RECONCILIATION_EVIDENCE = {
 export type ChangelogEntry = { version: string; date: string; changes: Copy[] };
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    version: "2.0.0",
+    date: "2026-12-20",
+    changes: [
+      placeholder(
+        "The return index now counts deposits and withdrawals inside a step. A step's profit or loss is divided by the money at work over the step, dated from Hyperliquid's ledger, not by the account value at its start. Before, a deposit followed by a gain made the gain look larger than it was.",
+      ),
+      placeholder(
+        "A step with less than $1 at work is skipped. Before, a few cents of profit on an emptied account could show as a return of many thousand percent.",
+      ),
+      placeholder(
+        "Every figure built on the return index can change: return, vs BTC, worst drop, days underwater, worst week, worst period and risk-adjusted return. New flags: flows_estimated and steps_skipped_low_capital, which replaces steps_skipped_zero_value (report schema 3).",
+      ),
+    ],
+  },
   {
     version: "1.1.0",
     date: "2026-12-20",

@@ -5,11 +5,12 @@ const FLAG_CODES = [
   "btc_not_available",
   "fills_capped",
   "fills_start_mid_position",
+  "flows_estimated",
   "no_closing_fills",
   "no_positive_closed_pnl",
   "not_computable",
   "step_floored",
-  "steps_skipped_zero_value",
+  "steps_skipped_low_capital",
   "stitch_window_skipped",
   "worst_week_not_available",
   "zero_worst_drop",
@@ -22,7 +23,7 @@ test("method: every figure, constant, flag, limit, the evidence, hash check and 
   await page.goto("/method");
   await expectPageIntact(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Method");
-  await expect(page.getByTestId("method-version")).toContainText("1.1.0");
+  await expect(page.getByTestId("method-version")).toContainText("2.0.0");
 
   // Every figure has its definition and limits.
   await expect(page.locator("#figures [data-figure]")).toHaveCount(12);
@@ -31,7 +32,9 @@ test("method: every figure, constant, flag, limit, the evidence, hash check and 
   );
 
   // The event timeline: what it is, its limits, and every kind of event.
-  await expect(page.locator("#timeline")).toContainText("No figure is computed from it");
+  await expect(page.locator("#timeline")).toContainText(
+    "to date the deposits and withdrawals inside each step",
+  );
   await expect(page.locator("#timeline")).toContainText("10,000 ledger events");
   await expect(page.getByTestId("timeline-kinds").locator("[data-kind]")).toHaveCount(10);
 
@@ -51,7 +54,7 @@ test("method: every figure, constant, flag, limit, the evidence, hash check and 
   await expect(page.locator("#readings")).toContainText("Stitching rule");
   const limits = page.locator("#limits");
   await expect(limits).toContainText("Deposits and withdrawals inside a step");
-  await expect(limits).toContainText("makes the gain look larger than it was");
+  await expect(limits).toContainText("taken to have moved halfway through the step");
   await expect(limits).toContainText("Early PnL");
   await expect(limits).toContainText("Fills can be incomplete");
 

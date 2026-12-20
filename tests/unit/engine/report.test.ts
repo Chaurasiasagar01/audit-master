@@ -82,8 +82,8 @@ describe("buildReport", () => {
     const report = buildReport(
       inputs({ portfolio: sixtyDays(), fills: closingFills(25), btcCandles: btc }),
     );
-    expect(report.schemaVersion).toBe(2);
-    expect(report.methodVersion).toBe("1.1.0");
+    expect(report.schemaVersion).toBe(3);
+    expect(report.methodVersion).toBe("2.0.0");
     expect(report.asOf).toBe(T0 + 60 * DAY);
     expect(report.subject).toEqual({
       address: "0x00000000000000000000000000000000000000aa",
@@ -167,16 +167,20 @@ describe("buildReport", () => {
       inputs({
         portfolio: portfolio([
           [T0, 1000, 0],
-          [T0 + DAY, "0.0", 10],
-          [T0 + 2 * DAY, 1000, 10],
-          [T0 + 3 * DAY, 1000, -5000],
+          [T0 + DAY, "0.0", 10], // +1%, then everything withdrawn at the reading
+          [T0 + 2 * DAY, "0.0", 10], // nothing at work: skipped
+          [T0 + 3 * DAY, 1000, -5000], // 5,010 lost on the 3,005 at work: floored
           [T0 + 40 * DAY, 1000, -4900],
         ]),
+        ledger: [
+          { time: T0 + DAY, hash: "0x1", delta: { type: "withdraw", usdc: "1010" } },
+          { time: T0 + 2.5 * DAY, hash: "0x2", delta: { type: "deposit", usdc: "6010" } },
+        ],
       }),
     );
     expect(report.flags).toEqual(
       expect.arrayContaining([
-        { code: "steps_skipped_zero_value", count: 1 },
+        { code: "steps_skipped_low_capital", count: 1 },
         { code: "step_floored", count: 1 },
       ]),
     );
@@ -410,7 +414,7 @@ describe("determinism and hashes", () => {
     expect(serializeReport(buildReport(reversed))).toBe(serializeReport(buildReport(original)));
   });
 
-  it("covers the ledger in the inputs hash, and changes no figure with it (ADR 0023)", () => {
+  it("covers the ledger in the inputs hash; it dates money that moved, and changes nothing else (ADR 0023, ADR 0026)", () => {
     const original = build();
     const withLedger = {
       ...original,
@@ -418,6 +422,7 @@ describe("determinism and hashes", () => {
     };
     expect(hashInputs(withLedger)).not.toBe(hashInputs(original));
     expect(hashInputs({ ...original, ledgerComplete: false })).not.toBe(hashInputs(original));
+    // No money moves in this record after its start, so an event from before it changes no figure.
     const [before, after] = [buildReport(original), buildReport(withLedger)];
     expect(after.figures).toEqual(before.figures);
     expect(after.trades).toEqual(before.trades);

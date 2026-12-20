@@ -18,6 +18,7 @@ import {
   underwaterPeriods,
 } from "@/lib/present";
 import { loadFixtureInputs } from "../../fixtures/replay";
+import { DAY, inputs, portfolio, T0 } from "../engine/helpers";
 
 type Readings = Report["series"]["readings"];
 const readings = (index: number[]): Readings => index.map((value, i) => [i * 10, "1.0", 0, value]);
@@ -58,8 +59,18 @@ describe("underwaterPeriods", () => {
 });
 
 describe("n/a reasons come from the report's flags", () => {
-  it("explains every null figure of a floored record", async () => {
-    const report = buildReport(await loadFixtureInputs("account-perp-only"));
+  it("explains every null figure of a floored record", () => {
+    // No recorded account is floored since ADR 0026: a loss larger than the money at work is made up here.
+    const report = buildReport(
+      inputs({
+        portfolio: portfolio([
+          [T0, 1000, 0],
+          [T0 + DAY, 1000, -5000],
+          [T0 + 40 * DAY, 1000, -4900],
+        ]),
+        ledger: [{ time: T0 + DAY / 2, hash: "0x1", delta: { type: "deposit", usdc: "5000" } }],
+      }),
+    );
     expect(indexUnusable(report)).toBe(true);
     for (const figure of [
       "return",
@@ -72,7 +83,7 @@ describe("n/a reasons come from the report's flags", () => {
     ] as const) {
       expect(figureReason(report, figure)).toBe("step_floored");
     }
-    expect(figureReason(report, "luckCheck")).toBe("no_positive_closed_pnl");
+    expect(figureReason(report, "luckCheck")).toBe("no_closing_fills");
   });
   it("explains the trade figures of a vault with no fills", async () => {
     const report = buildReport(await loadFixtureInputs("vault-hlp"));

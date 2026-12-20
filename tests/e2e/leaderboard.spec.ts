@@ -11,8 +11,8 @@ import {
 /**
  * The leaderboard, computed by the site from the recorded fixtures
  * (spec 05.4, 06.4, 06.7, ADR 0025). `pnpm build:e2e` also saves a dated copy
- * of the same six addresses, whose rows are what the live board must show. Two of the six recorded records can be ranked;
- * three are floored and one is short, which exercises the unranked paths.
+ * of the same six addresses, whose rows are what the live board must show.
+ * Four of the six recorded records are ranked and two are short.
  */
 const { current, bytes, rows, listed } = fixtureSnapshot();
 
@@ -28,10 +28,10 @@ test("the fixture snapshot is the expected one", () => {
     ].find((name) => fixture(name).address === address);
   expect(rows.map((row) => [label(row.address), row.rank, row.unrankedReason])).toEqual([
     ["account-active", 1, null],
-    ["vault-small", 2, null],
-    ["vault-young", null, "not_computable"],
-    ["account-perp-only", null, "not_computable"],
-    ["account-long-record", null, "not_computable"],
+    ["account-long-record", 2, null],
+    ["vault-small", 3, null],
+    ["account-perp-only", 4, null],
+    ["vault-young", null, "short_record"],
     ["vault-hlp", null, "short_record"],
   ]);
   expect(listed).toBe(6);
@@ -105,10 +105,10 @@ test("leaderboard: ranked rows, then unranked rows with their reasons, in the ra
 
   // The figures of the top row, as the audit page prints them.
   const first = shown.first();
-  await expect(first.locator('[data-column="return"]')).toHaveText("+148.1%");
-  await expect(first.locator('[data-column="worstDrop"]')).toHaveText("79.0%");
-  await expect(first.locator('[data-column="riskAdjustedReturn"]')).toHaveText("1.87");
-  await expect(first.locator('[data-column="vsBtc"]')).toHaveText("+175.3 points");
+  await expect(first.locator('[data-column="return"]')).toHaveText("−20.6%");
+  await expect(first.locator('[data-column="worstDrop"]')).toHaveText("70.1%");
+  await expect(first.locator('[data-column="riskAdjustedReturn"]')).toHaveText("−0.29");
+  await expect(first.locator('[data-column="vsBtc"]')).toHaveText("+6.7 points");
   await expect(first.locator('[data-column="recordDays"]')).toHaveText("122 days");
   await expect(first.locator('[data-column="address"]')).toHaveText("0xb865…8980");
   await expect(first.locator('[data-column="kind"]')).toHaveText("Account");

@@ -1,6 +1,7 @@
 # ADR 0023: The event timeline is part of the report, built from the ledger
 
 - Status: Proposed (built on Sagar's instruction of 2026-12-20, "build the event timeline"; the rules below are the developer's and await a yes)
+- Changed by [ADR 0026](0026-flow-adjusted-return.md) on 2026-12-20: the return index reads the ledger to date money movements, so "no figure is computed from it" no longer holds for the ledger.
 - Date: 2026-12-20
 - Source: the plan ("Deposits, withdrawals, transfers, liquidations (reconciliation and the event timeline)"), which names the timeline and defines nothing else about it (open question 10). Carries out the third point of [ADR 0020](0020-ledger-not-in-inputs-hash.md).
 

@@ -36,6 +36,13 @@ export const FLAG_TEXTS: Record<FlagCode, FlagText> = {
     ),
     reason: placeholder("fills incomplete"),
   },
+  flows_estimated: {
+    label: placeholder("Deposit timing estimated"),
+    text: placeholder(
+      "In {count} period(s) between two readings, money moved in or out of the account that the ledger events read for this audit do not date. The amount is known from the readings. It is taken to have moved halfway through the period, so the return for those periods is an estimate.",
+    ),
+    reason: placeholder("deposit timing estimated"),
+  },
   no_closing_fills: {
     label: placeholder("No closed trades"),
     text: placeholder(
@@ -58,16 +65,16 @@ export const FLAG_TEXTS: Record<FlagCode, FlagText> = {
     reason: placeholder("not computable for this record"),
   },
   step_floored: {
-    label: placeholder("Loss larger than account value in one period"),
+    label: placeholder("Loss larger than the money at work in one period"),
     text: placeholder(
-      "In {count} period(s) between two readings, the recorded loss was larger than the account value at the start of the period. That nearly always means money was deposited inside the period, not that the account was wiped out. The return index cannot be trusted across such a period, so the figures built on it are not shown.",
+      "In {count} period(s) between two readings, the recorded loss was larger than the money at work in the account over the period, after counting deposits and withdrawals. The return index cannot be trusted across such a period, so the figures built on it are not shown.",
     ),
-    reason: placeholder("a deposit inside one period breaks the return index"),
+    reason: placeholder("a loss larger than the money at work breaks the return index"),
   },
-  steps_skipped_zero_value: {
+  steps_skipped_low_capital: {
     label: placeholder("Periods skipped"),
     text: placeholder(
-      "{count} period(s) started with an account value of zero or less. A return cannot be computed for them, so they were skipped and the index left unchanged.",
+      "In {count} period(s) between two readings there was less than $1 at work in the account, either because it was empty or because more was withdrawn inside the period than it started with. A return cannot be computed on that, so those periods were skipped and the index left unchanged. Profit or loss made in them is in the dollar profit and not in the percentage return.",
     ),
     reason: placeholder("periods skipped"),
   },
