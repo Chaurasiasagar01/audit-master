@@ -26,6 +26,54 @@ export const FORCED_ERROR_ADDRESSES: Readonly<Record<string, AuditErrorCode>> = 
   "0x0000000000000000000000000000000000000502": "upstream_error",
 };
 
+/**
+ * TEST-ONLY. Makes the live fetch of a recorded address fail, so the tests
+ * can reach the frozen-report fallback (ADR 0024), which needs an address
+ * that is on the leaderboard and cannot be fetched:
+ *
+ *   AUDIT_FIXTURES_FAIL=<address>=<rate_limited|upstream_error>[,...]
+ *
+ * Read only in fixture mode, and set only on the test server
+ * (playwright.config.ts): never while the fixture snapshot is built.
+ */
+export const FIXTURES_FAIL_ENV = "AUDIT_FIXTURES_FAIL";
+
+function forcedErrors(): Readonly<Record<string, AuditErrorCode>> {
+  const forced: Record<string, AuditErrorCode> = { ...FORCED_ERROR_ADDRESSES };
+  for (const item of (process.env[FIXTURES_FAIL_ENV] ?? "").split(",")) {
+    const [address, code] = item.trim().split("=");
+    if (!address) continue;
+    if (code !== "rate_limited" && code !== "upstream_error") {
+      throw new Error(
+        `${FIXTURES_FAIL_ENV}: "${item}" is not <address>=<rate_limited|upstream_error>.`,
+      );
+    }
+    forced[address.toLowerCase()] = code;
+  }
+  return forced;
+}
+
+/** The address a request is about, whichever field carries it. */
+function subjectOf(body: object): string {
+  const { user, vaultAddress } = body as { user?: unknown; vaultAddress?: unknown };
+  if (typeof user === "string") return user;
+  return typeof vaultAddress === "string" ? vaultAddress : "";
+}
+
+/** Recordings of a forced address are not served, so its requests reach the client and fail. */
+function withoutForced(
+  cache: ResponseCache,
+  forced: Readonly<Record<string, AuditErrorCode>>,
+): ResponseCache {
+  return {
+    async get(key) {
+      const subject = subjectOf(JSON.parse(key) as object);
+      return forced[subject] === undefined ? cache.get(key) : undefined;
+    },
+    set: (key, value) => cache.set(key, value),
+  };
+}
+
 export type FixtureMode = {
   cache: ResponseCache;
   client: InfoClient;
@@ -33,11 +81,10 @@ export type FixtureMode = {
 };
 
 /** A client that never reaches the network: a request without a recording is an upstream error. */
-function offlineClient(): InfoClient {
+function offlineClient(forcedBy: Readonly<Record<string, AuditErrorCode>>): InfoClient {
   return {
     async post(body) {
-      const user = typeof body.user === "string" ? body.user : "";
-      const forced = FORCED_ERROR_ADDRESSES[user];
+      const forced = forcedBy[subjectOf(body)];
       if (forced === "rate_limited") {
         throw new AuditError("rate_limited", "Forced by fixture mode.", {
           status: 429,
@@ -66,9 +113,10 @@ export function fixtureMode(): FixtureMode | null {
   const manifest = JSON.parse(readFileSync(path.join(root, "manifest.json"), "utf8")) as {
     recordedAt: number;
   };
+  const forced = forcedErrors();
   return {
-    cache: diskCache(path.join(root, "responses")),
-    client: offlineClient(),
+    cache: withoutForced(diskCache(path.join(root, "responses")), forced),
+    client: offlineClient(forced),
     now: () => manifest.recordedAt,
   };
 }

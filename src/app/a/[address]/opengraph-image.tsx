@@ -37,12 +37,14 @@ export default async function Image({
   const png = await shareImagePng(shareImageContent(address, result));
 
   // Like /api/audit: a report is cacheable for its 10 minutes; a rate limit
-  // or upstream failure only as long as it is held; our own fault not at all.
+  // or upstream failure, or the frozen report standing in for one (ADR 0024),
+  // only as long as the failure is held; our own fault not at all.
   const cacheControl =
     result === null
       ? "no-store"
       : `public, s-maxage=${
-          !result.ok && TRANSIENT_ERROR_CODES.includes(result.code)
+          (result.ok && result.frozen) ||
+          (!result.ok && TRANSIENT_ERROR_CODES.includes(result.code))
             ? TRANSIENT_ERROR_SECONDS
             : LIVE_CACHE_SECONDS
         }`;

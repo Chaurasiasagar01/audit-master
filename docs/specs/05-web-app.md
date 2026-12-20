@@ -38,6 +38,8 @@ For a vault: name, leader and description above the figures. **[Plan: fields fro
 
 For an address on the leaderboard: its "AI agent" claim and source link. **[Plan: "we link the source of every claim"]**
 
+For an address on the leaderboard whose live fetch fails with `rate_limited` or `upstream_error`: the report frozen in the snapshot, under a notice that says so, gives the snapshot date and links to a retry. The hash shown is the row's `reportSha256`. **[Proposed]** ([ADR 0024](../adr/0024-frozen-report-fallback.md))
+
 Chart details **[Proposed]**:
 
 - The plan asks for an account-value chart, but account value includes deposits and withdrawals, so the drawdown shading is taken from the return index. Both are drawn: account value as the line, with the periods when the index sits below its running peak shaded. (open question 7)
@@ -63,7 +65,7 @@ Event timeline **[Plan; content Proposed]** ([ADR 0023](../adr/0023-event-timeli
 - Short-record, zero-drop and not-computable entries are listed below the ranked ones without a rank, with the reason shown. **[Plan; Decided]**
 - A figure that is `null` shows "n/a", never a blank. **[Proposed]**
 - The "AI agent" claim column shows a link to the source, or says there is no sourced claim. The page says how many listed addresses have one. **[Plan: "the page says how many were found"]**
-- The figures are the frozen snapshot's; the row's audit page is live and can differ, and the page says so. **[Proposed]** (open question 8)
+- The figures are the frozen snapshot's; the row's audit page is live and can differ, and the page says so. **[Proposed]** (open question 8) When the live fetch fails, the audit page shows the row's frozen report instead. **[Proposed]** ([ADR 0024](../adr/0024-frozen-report-fallback.md))
 - Until a snapshot is published the page says so. **[Proposed]**
 - Every row links to `/a/<address>`. **[Plan]**
 - The snapshot date and snapshot hash are shown on the page. **[Plan]**
@@ -107,6 +109,8 @@ Rules added while building the route **[Proposed]** ([ADR 0019](../adr/0019-live
 - Error responses are `Cache-Control: no-store`.
 - A failure that is none of the five cases is a `500` with code `internal_error`.
 - The page `/a/<address>` answers `200` for every state, including errors; the statuses above are the API route's.
+
+The frozen-report fallback **[Proposed]** ([ADR 0024](../adr/0024-frozen-report-fallback.md)): for an address in the published snapshot, a `rate_limited` or `upstream_error` result is replaced by a `200` with the snapshot's report bytes for that address. Every success carries `X-Report-Source`, `live` or `snapshot`; a snapshot answer also carries `X-Snapshot-Date` and `Cache-Control: public, s-maxage=60`. The other error cases, and addresses not in the snapshot, are unchanged.
 
 The visitor-facing sentences above are placeholders for Priyansh's wording.
 

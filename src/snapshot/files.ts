@@ -9,31 +9,27 @@ import {
 } from "node:fs";
 import path from "node:path";
 import type { AuditInputs } from "@/engine/inputs";
-import { sha256Hex } from "@/engine/hash";
-import type { Leaderboard } from "@/engine/leaderboard";
-import {
-  assembleSnapshot,
-  CURRENT_FILE,
-  inputsFile,
-  LEADERBOARD_FILE,
-  type Snapshot,
-} from "./build";
-import { currentSchema, leaderboardSchema } from "./schema";
+import { assembleSnapshot, CURRENT_FILE, inputsFile, type Snapshot } from "./build";
+import { readPublishedSnapshot } from "./read";
+
+export {
+  type PublishedSnapshot,
+  readFrozenReport,
+  readPublishedSnapshot,
+  SNAPSHOT_ROOT,
+} from "./read";
 
 /**
- * Reading and writing the frozen snapshot on disk (spec 06.2):
+ * Writing and checking the frozen snapshot on disk (spec 06.2). Used by
+ * `pnpm snapshot` and the tests; the web app reads through ./read.ts, so
+ * none of this is bundled with it.
  *
  *   <root>/<YYYY-MM-DD>/inputs/<address>.json
  *   <root>/<YYYY-MM-DD>/reports/<address>.json
  *   <root>/<YYYY-MM-DD>/leaderboard.json
  *   <root>/<YYYY-MM-DD>/SHA256SUMS
  *   <root>/current.json
- *
- * Synchronous on purpose: the static pages read it while they are built.
  */
-
-/** Where the published snapshot lives in the repo. */
-export const SNAPSHOT_ROOT = "data/snapshots";
 
 function writeAtomic(file: string, content: string): void {
   mkdirSync(path.dirname(file), { recursive: true });
@@ -73,38 +69,6 @@ export function writeSnapshot(root: string, snapshot: Snapshot): void {
     writeAtomic(path.join(root, snapshot.snapshotDate, file), content);
   }
   writeAtomic(path.join(root, CURRENT_FILE), snapshot.current);
-}
-
-export type PublishedSnapshot = {
-  date: string;
-  /** The snapshot hash from current.json, checked against the file's bytes. */
-  leaderboardSha256: string;
-  leaderboard: Leaderboard;
-};
-
-/**
- * The snapshot the site shows, or null when none has been published yet.
- * Throws when the files disagree: a leaderboard is never served under a
- * hash that is not its own.
- */
-export function readPublishedSnapshot(root: string): PublishedSnapshot | null {
-  const currentPath = path.join(root, CURRENT_FILE);
-  if (!existsSync(currentPath)) return null;
-  const current = currentSchema.parse(JSON.parse(readFileSync(currentPath, "utf8")));
-  const bytes = readFileSync(path.join(root, current.date, LEADERBOARD_FILE), "utf8");
-  const actual = sha256Hex(bytes);
-  if (actual !== current.leaderboardSha256) {
-    throw new Error(
-      `Snapshot ${current.date}: leaderboard.json hashes to ${actual}, but current.json says ${current.leaderboardSha256}.`,
-    );
-  }
-  const leaderboard = leaderboardSchema.parse(JSON.parse(bytes));
-  if (leaderboard.snapshotDate !== current.date) {
-    throw new Error(
-      `Snapshot ${current.date}: leaderboard.json is dated ${leaderboard.snapshotDate}.`,
-    );
-  }
-  return { date: current.date, leaderboardSha256: current.leaderboardSha256, leaderboard };
 }
 
 /**

@@ -61,6 +61,8 @@ Keeping the raw inputs lets anyone rerun the engine on them and get the same byt
 
 The site reads `current.json` and the `leaderboard.json` it names, and refuses to build when the file's SHA-256 is not the value in `current.json`. **[Proposed]** ([ADR 0021](../adr/0021-snapshot-layout-and-share-image.md))
 
+The site also reads `reports/<address>.json` when the live audit of a listed address fails, and serves it only if it hashes to the row's `reportSha256`. **[Proposed]** ([ADR 0024](../adr/0024-frozen-report-fallback.md)) The report files are deployed with the audit routes; the `inputs` files are not.
+
 An address that fails (for example an agent wallet left in the list) stops the build with a message naming it. A snapshot is never published with silent gaps. **[Proposed]**
 
 ## 6.3 `leaderboard.json` **[Proposed shape]**
