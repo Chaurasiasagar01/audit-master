@@ -119,12 +119,15 @@ export function AuditReport({
   json,
   sha256,
   aiClaim = null,
+  frozenDate = null,
 }: {
   report: Report;
   json: string;
   sha256: string;
   /** From the leaderboard list, for a listed address. Not part of the report. */
   aiClaim?: AiClaim | null;
+  /** Set when this is the snapshot's frozen report, shown because the live fetch failed (ADR 0024). */
+  frozenDate?: string | null;
 }) {
   const { subject, record, figures, trades, flags, series } = report;
   const unusable = indexUnusable(report);
@@ -178,6 +181,23 @@ export function AuditReport({
         >
           {subject.address}
         </p>
+
+        {/* The live fetch failed and this is the snapshot's report: said before anything else. */}
+        {frozenDate === null ? null : (
+          <p
+            className="mt-4 rounded-md border border-border bg-muted px-4 py-3 text-sm leading-relaxed"
+            role="status"
+            data-testid="frozen-notice"
+            data-snapshot-date={frozenDate}
+          >
+            {fill(AUDIT_UI.frozenNotice.text, {
+              date: formatDate(Date.parse(`${frozenDate}T00:00:00Z`)),
+            })}{" "}
+            <Link href={`/a/${subject.address}`} prefetch={false} className="underline">
+              {AUDIT_UI.frozenRetry.text}
+            </Link>
+          </p>
+        )}
 
         {/* An "AI agent" claim is shown only with its source (spec 05.3; no source, no label). */}
         {aiClaim ? (

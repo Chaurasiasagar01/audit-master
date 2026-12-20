@@ -227,6 +227,9 @@ export const METHOD_TEXT = {
     placeholder(
       "A leaderboard row is frozen on the snapshot date. The audit page it opens is live, reads fewer fills for a busy account, and can show different figures and a different report hash.",
     ),
+    placeholder(
+      "If Hyperliquid cannot be reached when a listed address is audited, the page shows that address's frozen report from the snapshot instead, and says so. Its hash is the row's reportSha256.",
+    ),
   ],
   snapshotDateLabel: placeholder("Snapshot date"),
   snapshotHashLabel: placeholder("Snapshot SHA-256"),

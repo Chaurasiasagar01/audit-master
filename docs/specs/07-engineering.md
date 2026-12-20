@@ -107,7 +107,7 @@ Protecting the live route from being used to hammer Hyperliquid (per-visitor rat
 | End-to-end | Every leaderboard row opens its audit page; every error state renders; a bad address breaks no page; the share image is a 1200 by 630 PNG in every state | **[Plan, days 5 and 6]** |
 | Smoke | After deploy: home, one audit, leaderboard, method, one error state | **[Plan, day 7]** |
 
-Tests never call the live API. Fixtures are recorded responses. **[Proposed]** Playwright runs the built app with `AUDIT_FIXTURES_DIR=tests/fixtures`, which makes the server replay the recordings with the clock fixed to the recording time; two reserved addresses force `rate_limited` and `upstream_error`. ([ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md))
+Tests never call the live API. Fixtures are recorded responses. **[Proposed]** Playwright runs the built app with `AUDIT_FIXTURES_DIR=tests/fixtures`, which makes the server replay the recordings with the clock fixed to the recording time; two reserved addresses force `rate_limited` and `upstream_error`. ([ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md)) The test server also sets `AUDIT_FIXTURES_FAIL`, which makes the live fetch of one listed fixture fail, so the frozen-report fallback is tested. ([ADR 0024](../adr/0024-frozen-report-fallback.md))
 
 The leaderboard is tested against a snapshot of the six recorded accounts. `pnpm e2e` first runs `pnpm build:e2e`, which builds that snapshot from `tests/fixtures/agents.json` into `tests/fixtures/snapshots` (not committed) and builds the app in fixture mode, so the static pages read it. The fixture list carries no AI-agent claim and is not `data/agents.json`. ([ADR 0021](../adr/0021-snapshot-layout-and-share-image.md))
 
@@ -124,7 +124,7 @@ The determinism check also proves the committed snapshot: rerunning the engine o
 - Production deploys from `main`; every pull request gets a preview deployment.
 - No environment secrets. The only configuration is public: site URL and brand name.
 - The site URL is `NEXT_PUBLIC_SITE_URL` (`src/content/site.ts`). It defaults to `http://localhost:3000` and **must be set for a deployment**: link previews need absolute URLs, and the domain is not decided (open question 15). **[Proposed]**
-- `AUDIT_FIXTURES_DIR` must never be set in a deployment.
+- `AUDIT_FIXTURES_DIR` must never be set in a deployment. Neither must `AUDIT_FIXTURES_FAIL`, which is read only when the first is set.
 - Security headers: content security policy, `X-Content-Type-Options`, `Referrer-Policy`, frame denial. Set in `next.config.ts`. The policy has no nonce, so static pages stay static; it allows the app's own inline scripts and styles. **[Proposed]**
 - Rollback is Vercel's instant rollback to the previous deployment.
 - Logging: structured server logs for each audit (address, duration, upstream calls, error code). Addresses are public data.

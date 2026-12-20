@@ -138,6 +138,7 @@ for (const row of rows) {
     await expect(page.getByTestId("verdict")).toBeVisible();
     await expect(page.getByTestId("subject-address")).toHaveText(row.address);
     // Same engine, same inputs: the frozen row and the live audit share one hash.
+    // (One row's live fetch is made to fail; its page is the frozen report itself: fallback.spec.ts.)
     await expect(page.getByTestId("report-sha256")).toHaveText(row.reportSha256);
     // Listed without a sourced claim: the audit page shows no AI-agent label.
     await expect(page.getByTestId("ai-claim")).toHaveCount(0);

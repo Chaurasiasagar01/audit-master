@@ -56,7 +56,7 @@ Until a snapshot is committed, the site says none has been published.
 One app on Vercel, no database and no secrets.
 
 - `NEXT_PUBLIC_SITE_URL` must be set to the public origin, or link previews point at localhost.
-- `AUDIT_FIXTURES_DIR` must never be set.
+- `AUDIT_FIXTURES_DIR` and `AUDIT_FIXTURES_FAIL` must never be set. They are for tests.
 
 ## Where things are
 

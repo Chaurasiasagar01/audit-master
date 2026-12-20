@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
+/** The recorded fixture "account-long-record". No other test audits it live. */
+const FROZEN_FALLBACK_ADDRESS = "0xc965e4fc96e905be274d371a8e502b4dd1a6c698";
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -19,7 +21,12 @@ export default defineConfig({
     url: `http://127.0.0.1:${PORT}`,
     // Tests never call the live API: the server replays the recorded fixtures
     // (src/hyperliquid/fixtureMode.ts). Never reuse a server that might not be in that mode.
-    env: { AUDIT_FIXTURES_DIR: "tests/fixtures" },
+    env: {
+      AUDIT_FIXTURES_DIR: "tests/fixtures",
+      // One listed address whose live fetch fails, for the frozen-report
+      // fallback (ADR 0024). tests/e2e/helpers.ts names the same address.
+      AUDIT_FIXTURES_FAIL: `${FROZEN_FALLBACK_ADDRESS}=upstream_error`,
+    },
     reuseExistingServer: false,
     timeout: 60_000,
   },

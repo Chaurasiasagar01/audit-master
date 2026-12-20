@@ -20,6 +20,12 @@ const contentSecurityPolicy = [
   "frame-ancestors 'none'",
 ].join("; ");
 
+const SNAPSHOT_FILES = [
+  "data/snapshots/current.json",
+  "data/snapshots/*/leaderboard.json",
+  "data/snapshots/*/reports/*.json",
+];
+
 const nextConfig: NextConfig = {
   async headers() {
     return [
@@ -34,10 +40,17 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // The audit page reads the published leaderboard at request time (the "AI
-  // agent" claim of a listed address), so those files ship with its function.
+  // The audit routes read the published snapshot at request time: the "AI
+  // agent" claim of a listed address, and its frozen report when the live
+  // fetch fails (ADR 0024). Those files ship with their functions.
   outputFileTracingIncludes: {
-    "/a/*": ["data/snapshots/current.json", "data/snapshots/*/leaderboard.json"],
+    "/a/**": SNAPSHOT_FILES,
+    "/api/audit": SNAPSHOT_FILES,
+  },
+  // The raw inputs are for reproducing the snapshot from the repo. No route
+  // reads them, and they are megabytes per address, so they stay out.
+  outputFileTracingExcludes: {
+    "/**": ["data/snapshots/*/inputs/**"],
   },
   cacheComponents: true,
   partialPrefetching: true,

@@ -55,7 +55,7 @@ Still open from the measurements (Priyansh): **22. "After fees" wording.** It is
 29. **Settled on 2026-12-20: which reason an unranked row shows.** Not computable, then short record, then zero worst drop. See [ADR 0006](../adr/0006-leaderboard-ranking.md).
 30. **The decisions in [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) are Proposed:** what `inputs/<address>.json` holds, the fixture snapshot used by the tests, the share image's look and caching, and the `NEXT_PUBLIC_SITE_URL` setting.
 31. **The agent list has not arrived.** `data/agents.json` is Priyansh's. Until it is committed and `pnpm snapshot` has been run once against the live API, the site says no snapshot has been published.
-32. **Question 8 is built only in part.** Audit pages are live, and the leaderboard says its figures are frozen on the snapshot date. The fallback to the frozen report when a live fetch fails is not built.
+32. **Question 8 is built as proposed.** Audit pages are live, and the leaderboard says its figures are frozen on the snapshot date. The fallback to the frozen report when a live fetch fails was built on 2026-12-20; its rules are Proposed in [ADR 0024](../adr/0024-frozen-report-fallback.md).
 33. **Question 13 is built as proposed:** the snapshot's inputs are committed with it. For the six recorded accounts they are 4.5 MB.
 34. **A link preview of a cold address runs a live audit.** A crawler is a visitor like any other; question 5 covers both.
 
@@ -64,7 +64,7 @@ Still open from the measurements (Priyansh): **22. "After fees" wording.** It is
 5. **Should the live route be rate-limited per visitor?** The plan covers caching and backing off on 429s, not abuse. Measured: Hyperliquid allows 1,200 weight per minute per IP and one audit at full page budget can use more than that, so concurrent audits of busy accounts will back off and some will fail with `rate_limited`. Without a limit, a script can make the site spend Hyperliquid's goodwill. A limit needs either the host's firewall rules or a small key-value store, which would be the first piece of state in the stack.
 6. **Fees not paid in USDC.** Fills carry a `feeToken`. Proposed: sum only USDC fees as dollars and report the count of fills with other fee tokens. Alternative: convert at the fill price where the fee token is the traded coin.
 7. **Chart.** The plan says "account-value chart with drawdowns shaded", but drawdowns are defined on the return index. Proposed: draw account value and shade the periods the index is below its peak. Alternative: chart the return index itself.
-8. **Audit pages for leaderboard addresses: live or frozen?** As specified, `/a/<address>` is always live, so its figures can differ from the leaderboard row by up to the time since the snapshot. Proposed: keep live, show "leaderboard figures as of <date>" on the row, and fall back to the frozen report if the live fetch fails.
+8. **Audit pages for leaderboard addresses: live or frozen?** As specified, `/a/<address>` is always live, so its figures can differ from the leaderboard row by up to the time since the snapshot. Proposed: keep live, show "leaderboard figures as of <date>" on the row, and fall back to the frozen report if the live fetch fails. Built as proposed ([ADR 0024](../adr/0024-frozen-report-fallback.md)); still open is whether this is the behaviour wanted.
 9. **`perpAllTime`.** The plan fetches it but defines no figure on it. Show a perps-only return, or drop the fetch?
 10. **Event timeline.** Built on 2026-12-20 with proposed rules: ten kinds of event, after the chart, inside the report and its hash. See [ADR 0023](../adr/0023-event-timeline.md). Still open: whether those kinds and that placement are the ones wanted, and whether a vault past the budget should show its latest events instead of its earliest.
 11. **Search indexing.** Proposed: only leaderboard addresses' audit pages are indexable.
@@ -95,6 +95,7 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 | Ties and unranked order break by address | [Leaderboard 6.4](06-leaderboard-snapshot.md) |
 | Snapshot files, the list schema, the kind check, the hash check at build | [Leaderboard 6.1 to 6.3](06-leaderboard-snapshot.md), [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) |
 | Share image content, metadata and caching; the site URL setting | [Web app 5.3](05-web-app.md), [Engineering 7.6](07-engineering.md), [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) |
+| The frozen-report fallback: when, for whom, and how it is marked | [Web app 5.3, 5.6](05-web-app.md), [ADR 0024](../adr/0024-frozen-report-fallback.md) |
 | A failing address stops the snapshot build | [Leaderboard 6.2](06-leaderboard-snapshot.md) |
 
 ## Wording owed by Priyansh **[Plan]**
@@ -104,5 +105,6 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 - Plain-English text for each flag code.
 - Error-state messages.
 - The method page and the list of banned recommendation words.
+- The notice above a frozen report (`frozenNotice` and `frozenRetry` in `src/content/audit.ts`) and the method page's sentence about it.
 - The leaderboard's wording (`src/content/leaderboard.ts`) and the ranking and snapshot paragraphs of the method page.
 - Every stand-in is marked `placeholder: true` in `src/content`; `pnpm placeholders` lists them.

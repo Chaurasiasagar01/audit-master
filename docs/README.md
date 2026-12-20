@@ -54,6 +54,7 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0021](adr/0021-snapshot-layout-and-share-image.md) | How the snapshot is stored and tested, and how the share image is made | Proposed |
 | [0022](adr/0022-visual-theme.md) | One dark theme in the Hyperliquid palette | Accepted |
 | [0023](adr/0023-event-timeline.md) | The event timeline is part of the report, built from the ledger | Proposed |
+| [0024](adr/0024-frozen-report-fallback.md) | A listed address falls back to its frozen report when the live fetch fails | Proposed |
 
 ## Architecture
 

@@ -36,7 +36,13 @@ export async function GET(request: NextRequest): Promise<Response> {
       headers: {
         "Content-Type": "application/json",
         "X-Report-SHA256": result.sha256,
-        "Cache-Control": `public, s-maxage=${LIVE_CACHE_SECONDS}`,
+        // ADR 0024: the snapshot's frozen report stands in when the live fetch
+        // fails, and only for as long as that failure is held.
+        "X-Report-Source": result.frozen ? "snapshot" : "live",
+        ...(result.frozen ? { "X-Snapshot-Date": result.frozen.snapshotDate } : {}),
+        "Cache-Control": `public, s-maxage=${
+          result.frozen ? TRANSIENT_ERROR_SECONDS : LIVE_CACHE_SECONDS
+        }`,
       },
     });
   }

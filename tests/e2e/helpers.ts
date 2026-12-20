@@ -27,6 +27,13 @@ export const FORCED = {
   upstream_error: "0x0000000000000000000000000000000000000502",
 };
 
+/**
+ * The listed fixture whose live fetch the test server makes fail, so its
+ * audit is the snapshot's frozen report (ADR 0024). playwright.config.ts
+ * names the same address in AUDIT_FIXTURES_FAIL.
+ */
+export const FROZEN_FALLBACK = "account-long-record";
+
 export const DISCLAIMER = "Not financial advice, past data only.";
 
 export const sha256 = (bytes: Buffer | string): string =>

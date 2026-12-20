@@ -3,7 +3,7 @@ import { cache } from "react";
 import { buildReport, hashReport, serializeReport } from "@/engine/report";
 import { isAddress } from "@/hyperliquid/address";
 import { createClient } from "@/hyperliquid/client";
-import { isAuditError, type AuditErrorCode } from "@/hyperliquid/errors";
+import { isAuditError } from "@/hyperliquid/errors";
 import { fetchInputs } from "@/hyperliquid/fetchInputs";
 import { fixtureMode } from "@/hyperliquid/fixtureMode";
 import {
@@ -12,6 +12,8 @@ import {
   TRANSIENT_ERROR_CODES,
   TRANSIENT_ERROR_LIFE,
 } from "@/hyperliquid/platformCache";
+import { type FallbackResult, type LiveResult, withFrozenFallback } from "@/snapshot/fallback";
+import { frozenReport } from "@/snapshot/published";
 
 /**
  * The longest one live audit may spend on Hyperliquid before it gives up
@@ -25,12 +27,14 @@ export const AUDIT_DEADLINE_MS = 45_000;
 export const AUDIT_MAX_DURATION_SECONDS = 60;
 
 /**
- * A live audit, as a value: the canonical report bytes with their hash, or
- * one of the error codes of spec 05.6. The page and the API route both read
- * this, so they always show the same report.
+ * An audit, as a value: the canonical report bytes with their hash, or one
+ * of the error codes of spec 05.6. The page, its metadata, the share image
+ * and the API route all read this, so they always show the same report.
+ *
+ * `frozen` is set when the live fetch failed and the report is the one from
+ * the published snapshot instead (ADR 0024).
  */
-export type AuditResult =
-  { ok: true; json: string; sha256: string } | { ok: false; code: AuditErrorCode; master?: string };
+export type AuditResult = FallbackResult;
 
 /** One structured log line per audit that ran (spec 07.6). Addresses are public data. */
 function logAudit(entry: {
@@ -55,7 +59,7 @@ function logAudit(entry: {
  *
  * Uses node:crypto through the engine, so callers must run on the Node runtime.
  */
-async function cachedAudit(address: string): Promise<AuditResult> {
+async function cachedAudit(address: string): Promise<LiveResult> {
   "use cache: remote";
   const started = performance.now();
   const fixtures = fixtureMode();
@@ -116,9 +120,13 @@ const auditOnce = cache(cachedAudit);
 /**
  * The one entry point for the page, its metadata, the share image and the
  * API route. A malformed address never reaches the cache.
+ *
+ * The fallback is applied outside the cache: the failure is still held for
+ * its 60 seconds, after which the next visit tries Hyperliquid again.
  */
 export async function audit(addressInput: string): Promise<AuditResult> {
   const trimmed = addressInput.trim();
   if (!isAddress(trimmed)) return { ok: false, code: "invalid_address" };
-  return auditOnce(trimmed.toLowerCase());
+  const address = trimmed.toLowerCase();
+  return withFrozenFallback(address, await auditOnce(address), frozenReport);
 }

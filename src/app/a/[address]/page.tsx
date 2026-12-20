@@ -77,6 +77,12 @@ export default async function AuditPage({ params }: PageProps<"/a/[address]">) {
   // Spec 05.3: an address on the leaderboard shows its "AI agent" claim with the source.
   const aiClaim = listedRow(report.subject.address)?.aiClaim ?? null;
   return (
-    <AuditReport report={report} json={result.json} sha256={result.sha256} aiClaim={aiClaim} />
+    <AuditReport
+      report={report}
+      json={result.json}
+      sha256={result.sha256}
+      aiClaim={aiClaim}
+      frozenDate={result.frozen?.snapshotDate ?? null}
+    />
   );
 }
