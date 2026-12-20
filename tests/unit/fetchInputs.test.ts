@@ -31,7 +31,7 @@ function scriptedClient(answer: (body: InfoRequest) => unknown) {
       requests.push(body);
       return answer(body);
     },
-    stats: { requests: 0, retries: 0 },
+    stats: { requests: 0, retries: 0, weight: 0 },
   };
   return { client, requests };
 }

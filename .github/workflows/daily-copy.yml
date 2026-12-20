@@ -1,0 +1,50 @@
+name: Daily leaderboard copy
+
+# Once a day, saves a dated copy of the leaderboard in data/snapshots with its
+# SHA-256 hashes and commits it (ADR 0025), so a ranking seen on a given day
+# can be checked against that day's copy. The site itself refreshes on its
+# own; only the daily copy depends on this job.
+#
+# This is the one job that calls the live Hyperliquid API. It pages gently
+# (scripts/snapshot.ts) and runs once.
+
+on:
+  schedule:
+    # 00:20 UTC. GitHub may start it late.
+    - cron: "20 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-copy
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Save today's copy
+        run: pnpm snapshot --date "$(date -u +%F)"
+      - name: Check it
+        run: pnpm snapshot --verify
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/snapshots
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git commit -m "Save the leaderboard copy of $(date -u +%F)"
+          git push

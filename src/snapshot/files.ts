@@ -9,10 +9,28 @@ import {
 } from "node:fs";
 import path from "node:path";
 import type { AuditInputs } from "@/engine/inputs";
-import { assembleSnapshot, CURRENT_FILE, inputsFile, type Snapshot } from "./build";
+import {
+  buildLeaderboard,
+  hashLeaderboard,
+  type LeaderboardEntry,
+  serializeLeaderboard,
+} from "@/engine/leaderboard";
+import { hashReport, type Report } from "@/engine/report";
+import {
+  assembleSnapshot,
+  CURRENT_FILE,
+  inputsFile,
+  LEADERBOARD_FILE,
+  reportFile,
+  sha256Sums,
+  type Snapshot,
+  SUMS_FILE,
+} from "./build";
 import { readPublishedSnapshot } from "./read";
 
 export {
+  type DailyCopy,
+  listDailyCopies,
   type PublishedSnapshot,
   readFrozenReport,
   readPublishedSnapshot,
@@ -72,9 +90,13 @@ export function writeSnapshot(root: string, snapshot: Snapshot): void {
 }
 
 /**
- * The determinism check on a snapshot on disk (spec 07.5): rerun the engine
- * over the committed inputs and compare every file, byte for byte. Returns
- * the list of differences; empty means the snapshot reproduces.
+ * The check on a dated copy on disk (spec 07.5). Returns the list of
+ * differences; empty means the copy is sound.
+ *
+ * With its raw inputs (the tests): rerun the engine over them and compare
+ * every file, byte for byte. Without them (a daily copy in the repository,
+ * ADR 0025): every report must hash to its row, and ranking those reports
+ * again must give leaderboard.json and SHA256SUMS byte for byte.
  */
 export function verifySnapshot(root: string): string[] {
   const published = readPublishedSnapshot(root);
@@ -84,41 +106,66 @@ export function verifySnapshot(root: string): string[] {
     const full = path.join(directory, file);
     return existsSync(full) ? readFileSync(full, "utf8") : null;
   };
+  const { rows } = published.leaderboard;
+  const withInputs = rows.some((row) => read(inputsFile(row.address)) !== null);
+  const agentOf = (row: (typeof rows)[number]) => ({
+    address: row.address,
+    name: row.name,
+    kind: row.kind,
+    ...(row.aiClaim === null ? {} : { aiClaim: row.aiClaim }),
+  });
 
-  const items = [];
-  for (const row of published.leaderboard.rows) {
-    const text = read(inputsFile(row.address));
-    if (text === null) return [`${inputsFile(row.address)} is missing.`];
-    items.push({
-      agent: {
-        address: row.address,
-        name: row.name,
-        kind: row.kind,
-        ...(row.aiClaim === null ? {} : { aiClaim: row.aiClaim }),
-      },
-      inputs: JSON.parse(text) as AuditInputs,
-    });
-  }
-
-  let rebuilt: Snapshot;
+  let expected: Map<string, string>;
+  let expectedSha256: string;
   try {
-    rebuilt = assembleSnapshot(published.date, items);
+    if (withInputs) {
+      const items = [];
+      for (const row of rows) {
+        const text = read(inputsFile(row.address));
+        if (text === null) return [`${inputsFile(row.address)} is missing.`];
+        items.push({ agent: agentOf(row), inputs: JSON.parse(text) as AuditInputs });
+      }
+      const rebuilt = assembleSnapshot(published.date, items);
+      expected = rebuilt.files;
+      expectedSha256 = rebuilt.leaderboardSha256;
+    } else {
+      expected = new Map();
+      const entries: LeaderboardEntry[] = [];
+      for (const row of rows) {
+        const text = read(reportFile(row.address));
+        if (text === null) return [`${reportFile(row.address)} is missing.`];
+        if (hashReport(text) !== row.reportSha256) {
+          return [`${reportFile(row.address)} does not hash to its row's reportSha256.`];
+        }
+        expected.set(reportFile(row.address), text);
+        entries.push({
+          name: row.name,
+          aiClaim: row.aiClaim,
+          report: JSON.parse(text) as Report,
+          reportSha256: row.reportSha256,
+        });
+      }
+      const leaderboard = serializeLeaderboard(buildLeaderboard(published.date, entries));
+      expected.set(LEADERBOARD_FILE, leaderboard);
+      expected.set(SUMS_FILE, sha256Sums(expected));
+      expectedSha256 = hashLeaderboard(leaderboard);
+    }
   } catch (error) {
     return [error instanceof Error ? error.message : String(error)];
   }
 
   const problems: string[] = [];
-  for (const [file, expected] of rebuilt.files) {
+  for (const [file, content] of expected) {
     const committed = read(file);
     if (committed === null) problems.push(`${file} is missing.`);
-    else if (committed !== expected) problems.push(`${file} is not what the engine produces.`);
+    else if (committed !== content) problems.push(`${file} is not what the engine produces.`);
   }
-  for (const file of strayFiles(directory, rebuilt.files)) {
+  for (const file of strayFiles(directory, expected)) {
     problems.push(`${file} does not belong to any listed address.`);
   }
-  if (rebuilt.leaderboardSha256 !== published.leaderboardSha256) {
+  if (expectedSha256 !== published.leaderboardSha256) {
     problems.push(
-      `The snapshot hash is ${rebuilt.leaderboardSha256}, but ${CURRENT_FILE} says ${published.leaderboardSha256}.`,
+      `The snapshot hash is ${expectedSha256}, but ${CURRENT_FILE} says ${published.leaderboardSha256}.`,
     );
   }
   return problems;

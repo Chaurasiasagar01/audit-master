@@ -69,7 +69,7 @@ export const AUDIT_UI = {
   shareX: placeholder("Post on X"),
   // ADR 0024: shown above a frozen report that stands in for a failed live audit.
   frozenNotice: placeholder(
-    "Hyperliquid could not be reached just now, so this is not a live audit. It is the report frozen in the leaderboard snapshot of {date}, and its figures stop at that snapshot.",
+    "Hyperliquid could not be reached just now, so this is not a live audit. It is the report saved in the daily leaderboard copy of {date}, and its figures stop there.",
   ),
   frozenRetry: placeholder("Try the live audit again"),
   download: placeholder("Download the report (JSON)"),

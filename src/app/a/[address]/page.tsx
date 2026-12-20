@@ -14,7 +14,7 @@ import {
   shareImageContent,
   shareImagePath,
 } from "@/lib/shareImage";
-import { listedRow } from "@/snapshot/published";
+import { listedAgent } from "@/snapshot/agentList";
 
 /**
  * The audit page renders in one piece, with no streamed fallback, so a
@@ -75,7 +75,7 @@ export default async function AuditPage({ params }: PageProps<"/a/[address]">) {
   }
   const report = JSON.parse(result.json) as Report;
   // Spec 05.3: an address on the leaderboard shows its "AI agent" claim with the source.
-  const aiClaim = listedRow(report.subject.address)?.aiClaim ?? null;
+  const aiClaim = listedAgent(report.subject.address)?.aiClaim ?? null;
   return (
     <AuditReport
       report={report}

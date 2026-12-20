@@ -3,12 +3,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { sha256Hex } from "@/engine/hash";
-import { SNAPSHOT_FILLS_MAX_PAGES, SNAPSHOT_FUNDING_MAX_PAGES } from "@/engine/constants";
+import { serializeLeaderboard } from "@/engine/leaderboard";
 import { diskCache } from "@/hyperliquid/cache";
 import { fetchInputs } from "@/hyperliquid/fetchInputs";
 import { type Agent, parseAgentList } from "@/snapshot/agents";
 import { buildSnapshot, type Snapshot, SnapshotError } from "@/snapshot/build";
 import {
+  listDailyCopies,
   readPublishedSnapshot,
   SNAPSHOT_ROOT,
   verifySnapshot,
@@ -34,8 +35,6 @@ const replay = (address: string) =>
   fetchInputs(address, diskCache(RESPONSES_DIR), {
     client: offlineClient,
     now: () => manifest.recordedAt,
-    fillsMaxPages: SNAPSHOT_FILLS_MAX_PAGES,
-    fundingMaxPages: SNAPSHOT_FUNDING_MAX_PAGES,
   });
 
 const build = (agents: readonly Agent[] = fixtureAgents): Promise<Snapshot> =>
@@ -234,11 +233,106 @@ describe("the snapshot on disk", () => {
   });
 });
 
+describe("a daily copy without its raw inputs (ADR 0025)", () => {
+  const withoutInputs = () =>
+    buildSnapshot({
+      snapshotDate: DATE,
+      agents: fixtureAgents,
+      fetchInputs: replay,
+      includeInputs: false,
+    });
+
+  it("holds the reports, the leaderboard and SHA256SUMS, and nothing else", async () => {
+    const copy = await withoutInputs();
+    const full = await build();
+    expect([...copy.files.keys()].some((file) => file.startsWith("inputs/"))).toBe(false);
+    expect([...copy.files.keys()].sort()).toEqual(
+      [
+        ...fixtureAgents.map(({ address }) => `reports/${address}.json`),
+        "leaderboard.json",
+        "SHA256SUMS",
+      ].sort(),
+    );
+    // Leaving the inputs out changes no report and no leaderboard hash.
+    expect(copy.leaderboardSha256).toBe(full.leaderboardSha256);
+    expect(copy.files.get("leaderboard.json")).toBe(full.files.get("leaderboard.json"));
+    expect(copy.files.get("SHA256SUMS")).not.toContain("inputs/");
+  });
+
+  it("is checked from its reports: sound as written", async () => {
+    const root = tempRoot();
+    writeSnapshot(root, await withoutInputs());
+    expect(verifySnapshot(root)).toEqual([]);
+  });
+
+  it("the check names a report that was changed", async () => {
+    const root = tempRoot();
+    writeSnapshot(root, await withoutInputs());
+    const address = fixtureAgents[0]!.address;
+    const file = path.join(root, DATE, `reports/${address}.json`);
+    writeFileSync(file, `${readFileSync(file, "utf8")} `);
+    expect(verifySnapshot(root)).toEqual([
+      `reports/${address}.json does not hash to its row's reportSha256.`,
+    ]);
+  });
+
+  it("the check names a leaderboard that is not the ranking of its reports", async () => {
+    const root = tempRoot();
+    const copy = await withoutInputs();
+    writeSnapshot(root, copy);
+    // Improve the top row's return, and publish the changed file under its own hash.
+    const changed = serializeLeaderboard({
+      ...copy.leaderboard,
+      rows: copy.leaderboard.rows.map((row, index) =>
+        index === 0 ? { ...row, return: row.return! + 1 } : row,
+      ),
+    });
+    expect(changed).not.toBe(copy.files.get("leaderboard.json"));
+    writeFileSync(path.join(root, DATE, "leaderboard.json"), changed);
+    writeFileSync(
+      path.join(root, "current.json"),
+      JSON.stringify({ date: DATE, leaderboardSha256: sha256Hex(changed) }),
+    );
+    const problems = verifySnapshot(root);
+    expect(problems).toContain("leaderboard.json is not what the engine produces.");
+    expect(problems.some((problem) => problem.startsWith("The snapshot hash is"))).toBe(true);
+  });
+});
+
+describe("the dated copies on disk (ADR 0025)", () => {
+  it("lists every copy, newest first, with the hash of its leaderboard.json", async () => {
+    const root = tempRoot();
+    expect(listDailyCopies(root)).toEqual([]);
+    expect(listDailyCopies(path.join(root, "missing"))).toEqual([]);
+    const first = await buildSnapshot({
+      snapshotDate: "2026-12-20",
+      agents: fixtureAgents,
+      fetchInputs: replay,
+      includeInputs: false,
+    });
+    const second = await buildSnapshot({
+      snapshotDate: "2026-12-21",
+      agents: fixtureAgents.slice(0, 2),
+      fetchInputs: replay,
+      includeInputs: false,
+    });
+    writeSnapshot(root, first);
+    writeSnapshot(root, second);
+    expect(listDailyCopies(root)).toEqual([
+      { date: "2026-12-21", leaderboardSha256: second.leaderboardSha256 },
+      { date: "2026-12-20", leaderboardSha256: first.leaderboardSha256 },
+    ]);
+    // current.json names the newest, and the older copy stays whole.
+    expect(readPublishedSnapshot(root)?.date).toBe("2026-12-21");
+    expect(existsSync(path.join(root, "2026-12-20", "SHA256SUMS"))).toBe(true);
+  });
+});
+
 describe("the committed snapshot (spec 07.5)", () => {
   const root = path.join(ROOT, SNAPSHOT_ROOT);
-  // No snapshot is committed until the real list has been run.
+  // No copy is committed until the daily job has run.
   it.skipIf(!existsSync(path.join(root, "current.json")))(
-    "data/snapshots reproduces from its committed inputs: every report and the leaderboard hash",
+    "the newest copy in data/snapshots is sound: every report hashes to its row, and the leaderboard is their ranking",
     () => {
       expect(verifySnapshot(root)).toEqual([]);
     },

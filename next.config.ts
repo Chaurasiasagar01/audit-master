@@ -40,13 +40,19 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // The audit routes read the published snapshot at request time: the "AI
-  // agent" claim of a listed address, and its frozen report when the live
-  // fetch fails (ADR 0024). Those files ship with their functions.
+  // The latest daily copy is read at run time: by the audit routes when a
+  // live fetch fails (ADR 0024), and by the pages that show the leaderboard
+  // for an address whose turn has not come (ADR 0025). Those files ship
+  // with their functions.
   outputFileTracingIncludes: {
     "/a/**": SNAPSHOT_FILES,
     "/api/audit": SNAPSHOT_FILES,
+    "/": SNAPSHOT_FILES,
+    "/leaderboard": SNAPSHOT_FILES,
   },
+  // Building the leaderboard pages may audit an address or two against
+  // Hyperliquid, paced by its rate limit (ADR 0025). The default is 60 seconds.
+  staticPageGenerationTimeout: 600,
   // The raw inputs are for reproducing the snapshot from the repo. No route
   // reads them, and they are megabytes per address, so they stay out.
   outputFileTracingExcludes: {

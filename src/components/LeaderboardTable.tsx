@@ -94,10 +94,7 @@ function Row({ row }: { row: LeaderboardRow }) {
         {row.aiClaim === null ? (
           <span className="text-muted-foreground">{t.noClaim.text}</span>
         ) : (
-          <ClaimLink
-            claim={row.aiClaim}
-            text={fill(t.claimedBy.text, { claimedBy: row.aiClaim.claimedBy })}
-          />
+          <ClaimLink claim={row.aiClaim} text={t.claimLabel.text} />
         )}
       </td>
       <td

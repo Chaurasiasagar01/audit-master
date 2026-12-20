@@ -61,7 +61,12 @@ export function sha256Sums(files: ReadonlyMap<string, string>): string {
 export function assembleSnapshot(
   snapshotDate: string,
   items: ReadonlyArray<{ agent: ListedAgent; inputs: AuditInputs }>,
+  options: { includeInputs?: boolean } = {},
 ): Snapshot {
+  // The raw inputs are megabytes per busy address. A daily copy in the
+  // repository leaves them out (ADR 0025); the tests keep them, to check
+  // that a copy reproduces from its inputs.
+  const includeInputs = options.includeInputs ?? true;
   if (!isIsoDate(snapshotDate)) {
     throw new SnapshotError(`The snapshot date must be written YYYY-MM-DD, got "${snapshotDate}".`);
   }
@@ -71,7 +76,7 @@ export function assembleSnapshot(
     if (inputs.address !== agent.address) {
       throw new SnapshotError(`${agent.address}: its inputs are for ${inputs.address}.`);
     }
-    if (files.has(inputsFile(agent.address))) {
+    if (files.has(reportFile(agent.address))) {
       throw new SnapshotError(`${agent.address}: listed twice.`);
     }
     const report = buildReport(inputs);
@@ -82,7 +87,7 @@ export function assembleSnapshot(
       );
     }
     const serialized = serializeReport(report);
-    files.set(inputsFile(agent.address), canonicalJson(inputs));
+    if (includeInputs) files.set(inputsFile(agent.address), canonicalJson(inputs));
     files.set(reportFile(agent.address), serialized);
     entries.push({
       name: agent.name,
@@ -113,6 +118,7 @@ export async function buildSnapshot(options: {
   snapshotDate: string;
   agents: readonly Agent[];
   fetchInputs: (address: string) => Promise<AuditInputs>;
+  includeInputs?: boolean;
   onProgress?: (done: number, total: number, agent: Agent) => void;
 }): Promise<Snapshot> {
   const { snapshotDate, agents, fetchInputs } = options;
@@ -136,5 +142,9 @@ export async function buildSnapshot(options: {
     items.push({ agent, inputs });
     options.onProgress?.(index + 1, agents.length, agent);
   }
-  return assembleSnapshot(snapshotDate, items);
+  return assembleSnapshot(
+    snapshotDate,
+    items,
+    options.includeInputs === undefined ? {} : { includeInputs: options.includeInputs },
+  );
 }

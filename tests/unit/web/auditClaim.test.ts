@@ -23,8 +23,11 @@ describe("AI-agent claim on the audit page", () => {
   it("shows the claim with a link to its source, above the verdict", async () => {
     // A made-up claim for the test. The recorded accounts carry none.
     const html = await render({ source: "https://example.com/claim", claimedBy: "Example team" });
-    expect(html).toContain("Example team says this address is an AI agent.");
-    expect(html).toMatch(/<a href="https:\/\/example\.com\/claim"[^>]*>Source of the claim<\/a>/);
+    // The site reports the claim and never asserts it: no "AI agent" label.
+    expect(html).not.toContain("AI agent");
+    expect(html).toMatch(
+      /<a href="https:\/\/example\.com\/claim"[^>]*>Describes itself as AI-driven<\/a>/,
+    );
     expect(html.indexOf('data-testid="ai-claim"')).toBeLessThan(
       html.indexOf('data-testid="verdict"'),
     );

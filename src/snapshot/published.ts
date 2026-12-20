@@ -1,8 +1,8 @@
 import path from "node:path";
-import type { LeaderboardRow } from "@/engine/leaderboard";
-import { FIXTURES_ENV } from "@/hyperliquid/fixtureMode";
 import type { FrozenReport } from "./fallback";
 import {
+  type DailyCopy,
+  listDailyCopies,
   type PublishedSnapshot,
   readFrozenReport,
   readPublishedSnapshot,
@@ -19,7 +19,7 @@ import {
  * <AUDIT_FIXTURES_DIR>/snapshots, never data/snapshots.
  */
 export function snapshotRoot(): string {
-  const fixtures = process.env[FIXTURES_ENV];
+  const fixtures = process.env.AUDIT_FIXTURES_DIR;
   return fixtures === undefined || fixtures === ""
     ? // Not traced as a whole: next.config.ts lists the two files the server needs.
       path.join(/* turbopackIgnore: true */ process.cwd(), SNAPSHOT_ROOT)
@@ -33,12 +33,6 @@ export function publishedSnapshot(): PublishedSnapshot | null {
   const root = snapshotRoot();
   if (cached?.root !== root) cached = { root, snapshot: readPublishedSnapshot(root) };
   return cached.snapshot;
-}
-
-/** The leaderboard row of an address, when it is listed. */
-export function listedRow(address: string): LeaderboardRow | null {
-  const lower = address.toLowerCase();
-  return publishedSnapshot()?.leaderboard.rows.find((row) => row.address === lower) ?? null;
 }
 
 const frozen = new Map<string, FrozenReport | null>();
@@ -65,4 +59,9 @@ export function frozenReport(address: string): FrozenReport | null {
   }
   frozen.set(key, found);
   return found;
+}
+
+/** The dated copies in the repository, newest first (ADR 0025). Read while the method page is built. */
+export function dailyCopies(): DailyCopy[] {
+  return listDailyCopies(snapshotRoot());
 }

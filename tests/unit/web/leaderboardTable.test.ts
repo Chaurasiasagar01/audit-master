@@ -48,7 +48,7 @@ describe("leaderboard table (spec 05.4)", () => {
       row({ aiClaim: { source: "https://example.com/claim", claimedBy: "Example team" } }),
       row({ rank: 2, address: "0x00000000000000000000000000000000000000bb", name: "Example B" }),
     ]);
-    expect(cells(html, "claim")).toEqual(["Claimed by Example team (source)", "No sourced claim"]);
+    expect(cells(html, "claim")).toEqual(["Describes itself as AI-driven", "No sourced claim"]);
     const links = [...html.matchAll(/<a [^>]*data-testid="ai-claim-source"[^>]*>/g)].map(
       (m) => m[0],
     );

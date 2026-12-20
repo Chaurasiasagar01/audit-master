@@ -38,13 +38,13 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0005](adr/0005-closing-fill-definition.md) | A closing fill is a fill with non-zero closedPnl | Accepted |
 | [0006](adr/0006-leaderboard-ranking.md) | Rank by the plain ratio; zero-drop accounts unranked | Accepted |
 | [0007](adr/0007-report-hashing.md) | Canonical report JSON, SHA-256, published on site and repo only | Accepted |
-| [0008](adr/0008-caching-and-rate-limits.md) | No database; cache in the platform, freeze the leaderboard in the repo | Accepted |
+| [0008](adr/0008-caching-and-rate-limits.md) | No database; cache in the platform, freeze the leaderboard in the repo | Accepted, changed by 0025 (the leaderboard is live) |
 | [0009](adr/0009-templated-verdict.md) | Verdicts are templates describing the past; no LLM text | Accepted |
 | [0010](adr/0010-vault-subject.md) | A vault audit covers the vault's own account | Accepted |
 | [0011](adr/0011-brand.md) | Brand is "Quartermaster \| Agent Audit" | Accepted |
 | [0012](adr/0012-address-resolution.md) | Classify addresses with userRole before auditing | Accepted |
 | [0013](adr/0013-fresh-implementation.md) | Write the maths fresh; no code ported from Quartermaster or Launch Lab | Accepted |
-| [0014](adr/0014-fill-coverage.md) | Page fills to the end for the snapshot, keep a small budget live, and state the coverage | Accepted |
+| [0014](adr/0014-fill-coverage.md) | Page fills to the end for the snapshot, keep a small budget live, and state the coverage | Accepted, changed by 0025 (one budget) |
 | [0015](adr/0015-fees-are-the-fee-field.md) | Fees paid is the sum of `fee`; `builderFee` is not added | Accepted |
 | [0016](adr/0016-profit-includes-early-pnl.md) | Dollar profit counts all PnL; the return index starts at the first positive reading | Accepted |
 | [0017](adr/0017-reconciliation-not-checked-in-v1.md) | Reports carry reconciliation numbers but no reconciliation verdict in v1 | Accepted |
@@ -55,6 +55,7 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0022](adr/0022-visual-theme.md) | One dark theme in the Hyperliquid palette | Accepted |
 | [0023](adr/0023-event-timeline.md) | The event timeline is part of the report, built from the ledger | Proposed |
 | [0024](adr/0024-frozen-report-fallback.md) | A listed address falls back to its frozen report when the live fetch fails | Proposed |
+| [0025](adr/0025-live-leaderboard.md) | The leaderboard is live, refreshed an address at a time, with a dated copy saved each day | Proposed |
 
 ## Architecture
 

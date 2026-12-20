@@ -8,9 +8,9 @@ Next.js on Vercel, with the audit logic in TypeScript in the same app. The Hyper
 
 | Route | Rendering | Data |
 | --- | --- | --- |
-| `/` | Static | Search box plus the top of the leaderboard from the frozen snapshot **[Plan]** |
+| `/` | Static, regenerated in the background every 5 minutes | Search box plus the top of the live leaderboard **[Plan; live per the handover of 2026-12-20, [ADR 0025](../adr/0025-live-leaderboard.md)]** |
 | `/a/<address>` | Server-rendered, cached 10 minutes | Live report from the engine **[Plan]** |
-| `/leaderboard` | Static | Frozen snapshot **[Plan]** |
+| `/leaderboard` | Static, regenerated in the background every 5 minutes | The live leaderboard: each address re-audited about every 3 hours **[Handover; [ADR 0025](../adr/0025-live-leaderboard.md)]** |
 | `/method` | Static | Definitions, limits, constants, flag meanings, changelog **[Plan]** |
 | `/api/audit?address=` | Route handler, cached 10 minutes | The canonical report JSON **[Plan: route and cache from the diagram]** |
 | `/a/<address>/opengraph-image` | Generated image, cached 10 minutes | Share image, 1200 by 630 PNG **[Plan: "share image for each report"; route Proposed]** |
@@ -20,7 +20,7 @@ Every page carries the line "not financial advice, past data only". **[Plan]**
 ## 5.2 Home **[Plan]**
 
 - One search box labelled "Paste a Hyperliquid address or vault".
-- The top of the leaderboard. Top 10 rows, with a link to the full list. **[Proposed: 10]** The rows are the first 10 of the frozen file, so unranked rows appear when fewer than 10 are ranked. **[Proposed]**
+- The top of the leaderboard. Top 10 rows, with a link to the full list. **[Proposed: 10]** The rows are the first 10 of the live leaderboard, so unranked rows appear when fewer than 10 are ranked. **[Proposed]** The section says when the board was updated.
 - Submitting a valid address goes to `/a/<address>`. An invalid one shows an inline message and does not navigate. **[Proposed]** Without JavaScript the form goes to `/search?address=`, which redirects to `/a/<input>`; an invalid input then shows the audit page's "not an address" state. **[Proposed]**
 
 ## 5.3 Audit page **[Plan]**
@@ -36,7 +36,7 @@ Order on the page:
 
 For a vault: name, leader and description above the figures. **[Plan: fields from `vaultDetails`]**
 
-For an address on the leaderboard: its "AI agent" claim and source link. **[Plan: "we link the source of every claim"]**
+For an address on the list with a sourced claim: the label "Describes itself as AI-driven", linking to the source. **[Plan: "we link the source of every claim"; wording from the handover of 2026-12-20]** The site reports the claim and does not assert it.
 
 For an address on the leaderboard whose live fetch fails with `rate_limited` or `upstream_error`: the report frozen in the snapshot, under a notice that says so, gives the snapshot date and links to a retry. The hash shown is the row's `reportSha256`. **[Proposed]** ([ADR 0024](../adr/0024-frozen-report-fallback.md))
 
@@ -64,11 +64,15 @@ Event timeline **[Plan; content Proposed]** ([ADR 0023](../adr/0023-event-timeli
 - Sorted by risk-adjusted return. Ranking rules are in [leaderboard snapshot](06-leaderboard-snapshot.md).
 - Short-record, zero-drop and not-computable entries are listed below the ranked ones without a rank, with the reason shown. **[Plan; Decided]**
 - A figure that is `null` shows "n/a", never a blank. **[Proposed]**
-- The "AI agent" claim column shows a link to the source, or says there is no sourced claim. The page says how many listed addresses have one. **[Plan: "the page says how many were found"]**
-- The figures are the frozen snapshot's; the row's audit page is live and can differ, and the page says so. **[Proposed]** (open question 8) When the live fetch fails, the audit page shows the row's frozen report instead. **[Proposed]** ([ADR 0024](../adr/0024-frozen-report-fallback.md))
-- Until a snapshot is published the page says so. **[Proposed]**
+- The AI claim column shows "Describes itself as AI-driven" as a link to the source, or says there is no sourced claim. The page says how many listed addresses have one. **[Plan: "the page says how many were found"]**
+- The leaderboard is live ([ADR 0025](../adr/0025-live-leaderboard.md)). Each address is re-audited about every 3 hours, one at a time, by the same engine and page budgets as its audit page. **[Handover; rules Proposed]**
+- The page says when the board was updated ("Updated X minutes ago" **[Handover]**; the time itself without JavaScript) and the time of its oldest figures. **[Proposed]**
+- A listed address with no figures at this update is named under the table with the reason, never dropped in silence. **[Proposed]**
+- A row's audit page is computed on its own and can differ, and the page says so. When its live fetch fails, the audit page shows the address's report from the latest daily copy instead. **[Proposed]** ([ADR 0024](../adr/0024-frozen-report-fallback.md))
+- The page links to the daily copies on the method page. **[Handover]**
+- When the build may not audit and has no daily copy, the page says the leaderboard has not been computed. **[Proposed]**
 - Every row links to `/a/<address>`. **[Plan]**
-- The snapshot date and snapshot hash are shown on the page. **[Plan]**
+- The dated copies and their hashes are on the method page. **[Handover]** The live board shows no hash: it cannot be checked against a file.
 - No wording that reads as a recommendation. **[Plan]**
 
 ## 5.5 Method page **[Plan]**

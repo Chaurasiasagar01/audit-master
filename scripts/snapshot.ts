@@ -1,26 +1,30 @@
 /**
- * Builds the frozen leaderboard snapshot (spec 06.2), or checks one.
+ * Saves a dated copy of the leaderboard (spec 06.2, ADR 0025), or checks one.
  *
- *   pnpm snapshot --date <YYYY-MM-DD> [--list <file>] [--out <dir>] [--cache <dir>]
+ *   pnpm snapshot --date <YYYY-MM-DD> [--list <file>] [--out <dir>] [--cache <dir>] [--inputs]
  *   pnpm snapshot --verify [--out <dir>]
  *
- * Build: reads the agent list, runs the engine for each address, one at a
- * time, and writes
+ * Save: reads the agent list, runs the engine for each address, one at a
+ * time, with the same page budgets as the live site, and writes
  *
- *   <out>/<date>/inputs/<address>.json    the raw inputs each report was built from
  *   <out>/<date>/reports/<address>.json   the canonical report
  *   <out>/<date>/leaderboard.json         the canonical leaderboard
  *   <out>/<date>/SHA256SUMS               `shasum -a 256 -c SHA256SUMS` checks them
- *   <out>/current.json                    the date and the snapshot hash the site shows
+ *   <out>/current.json                    the newest date and its leaderboard hash
  *
- * and prints the snapshot hash. The date is an argument, never the clock;
- * the clock is read once, only to bound the BTC candle request. Responses
- * are cached on disk, so a rerun does not fetch again. Requests are spaced
- * 1.5 seconds apart. An address that fails stops the build and is named:
- * nothing is written.
+ * and prints the leaderboard hash. With --inputs it also writes
+ * <out>/<date>/inputs/<address>.json, the raw inputs of each report
+ * (megabytes for a busy address; the tests use it, the daily job does not).
  *
- * Verify: reruns the engine over the committed inputs and compares every
- * file byte for byte (spec 07.5). No network.
+ * The date is an argument, never the clock; the clock is read once, only
+ * to bound the BTC candle request. Responses are cached on disk, so a rerun
+ * does not fetch again. Requests are paced by their rate-limit weight. An
+ * address that fails stops the run and is named: nothing is written.
+ *
+ * Verify: checks the copy that current.json names (spec 07.5). With inputs,
+ * it reruns the engine over them and compares every file byte for byte.
+ * Without, every report must hash to its row and ranking the reports again
+ * must give the same leaderboard.json. No network.
  *
  * Defaults: --list data/agents.json, --out data/snapshots,
  * --cache .hl-cache/snapshot/<date>.
@@ -32,7 +36,6 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { SNAPSHOT_FILLS_MAX_PAGES, SNAPSHOT_FUNDING_MAX_PAGES } from "../src/engine/constants";
 import { diskCache } from "../src/hyperliquid/cache";
 import { createClient } from "../src/hyperliquid/client";
 import { fetchInputs } from "../src/hyperliquid/fetchInputs";
@@ -42,20 +45,37 @@ import { buildSnapshot } from "../src/snapshot/build";
 import { SNAPSHOT_ROOT, verifySnapshot, writeSnapshot } from "../src/snapshot/files";
 
 const USAGE =
-  "Usage: pnpm snapshot --date <YYYY-MM-DD> [--list <file>] [--out <dir>] [--cache <dir>]\n" +
+  "Usage: pnpm snapshot --date <YYYY-MM-DD> [--list <file>] [--out <dir>] [--cache <dir>] [--inputs]\n" +
   "       pnpm snapshot --verify [--out <dir>]";
 
 /** Spacing between upstream requests, as in the other scripts. */
 const REQUEST_INTERVAL_MS = 1_500;
+/**
+ * Half of Hyperliquid's 1,200 weight a minute. Measured on 2026-12-20: at
+ * 1.5 seconds a request, paging a vault with 50,000 fills was rate limited,
+ * because a full page of fills weighs about 120.
+ */
+const WEIGHT_PER_MINUTE = 600;
 
-type Args = { date?: string; list?: string; out?: string; cache?: string; verify: boolean };
+type Args = {
+  date?: string;
+  list?: string;
+  out?: string;
+  cache?: string;
+  verify: boolean;
+  inputs: boolean;
+};
 
 function parseArgs(argv: string[]): Args {
-  const args: Args = { verify: false };
+  const args: Args = { verify: false, inputs: false };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
     if (flag === "--verify") {
       args.verify = true;
+      continue;
+    }
+    if (flag === "--inputs") {
+      args.inputs = true;
       continue;
     }
     const value = argv[i + 1];
@@ -84,7 +104,7 @@ async function main(): Promise<void> {
     if (problems.length > 0) {
       throw new Error(`The snapshot in ${out} does not reproduce:\n  ${problems.join("\n  ")}`);
     }
-    console.log(`The snapshot in ${out} reproduces from its inputs.`);
+    console.log(`The copy in ${out} is sound.`);
     return;
   }
 
@@ -98,7 +118,9 @@ async function main(): Promise<void> {
 
   const cache =
     fixtures?.cache ?? diskCache(path.resolve(args.cache ?? `.hl-cache/snapshot/${args.date}`));
-  const client = fixtures?.client ?? createClient({ minIntervalMs: REQUEST_INTERVAL_MS });
+  const client =
+    fixtures?.client ??
+    createClient({ minIntervalMs: REQUEST_INTERVAL_MS, weightPerMinute: WEIGHT_PER_MINUTE });
   const startedAt = fixtures?.now() ?? Date.now();
 
   console.log(
@@ -110,12 +132,10 @@ async function main(): Promise<void> {
     snapshotDate: args.date,
     agents,
     fetchInputs: (address) =>
-      fetchInputs(address, cache, {
-        client,
-        now: () => startedAt,
-        fillsMaxPages: SNAPSHOT_FILLS_MAX_PAGES,
-        fundingMaxPages: SNAPSHOT_FUNDING_MAX_PAGES,
-      }),
+      // The same page budgets as the live site (ADR 0025): a daily copy is
+      // comparable with the leaderboard and the audit pages of that day.
+      fetchInputs(address, cache, { client, now: () => startedAt }),
+    includeInputs: args.inputs,
     onProgress: (done, total, agent) => console.log(`  ${done}/${total} ${agent.address}`),
   });
   writeSnapshot(out, snapshot);
@@ -124,7 +144,7 @@ async function main(): Promise<void> {
   console.log(
     `Wrote ${path.join(out, args.date)}: ${ranked} ranked, ${
       snapshot.leaderboard.rows.length - ranked
-    } unranked. Upstream requests: ${client.stats.requests}, retries on 429: ${client.stats.retries}.`,
+    } unranked. Upstream requests: ${client.stats.requests}, estimated weight: ${client.stats.weight}, retries on 429: ${client.stats.retries}.`,
   );
   console.log(`Snapshot hash (SHA-256 of leaderboard.json): ${snapshot.leaderboardSha256}`);
 }

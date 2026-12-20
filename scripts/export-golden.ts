@@ -15,7 +15,6 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { figuresCsv, readingsCsv } from "../src/engine/readingsCsv";
 import { buildReport, hashReport, serializeReport } from "../src/engine/report";
-import { SNAPSHOT_FILLS_MAX_PAGES, SNAPSHOT_FUNDING_MAX_PAGES } from "../src/engine/constants";
 import { diskCache } from "../src/hyperliquid/cache";
 import { fetchInputs } from "../src/hyperliquid/fetchInputs";
 import { parseAgentList } from "../src/snapshot/agents";
@@ -62,8 +61,6 @@ async function main(): Promise<void> {
       fetchInputs(address, diskCache(RESPONSES_DIR), {
         client: offlineClient,
         now: () => manifest.recordedAt,
-        fillsMaxPages: SNAPSHOT_FILLS_MAX_PAGES,
-        fundingMaxPages: SNAPSHOT_FUNDING_MAX_PAGES,
       }),
   });
   await writeFile(

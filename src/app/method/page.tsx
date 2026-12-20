@@ -20,8 +20,6 @@ import {
   SCHEMA_VERSION,
   SHORT_RECORD_MIN_CLOSING_FILLS,
   SHORT_RECORD_MIN_DAYS,
-  SNAPSHOT_FILLS_MAX_PAGES,
-  SNAPSHOT_FUNDING_MAX_PAGES,
   STITCH_WINDOWS,
   TIMELINE_EVENTS_MAX,
   WORST_WEEK_DAYS,
@@ -30,7 +28,7 @@ import { TIMELINE_KINDS } from "@/engine/timeline";
 import { TIMELINE_KIND_TEXTS } from "@/content/timeline";
 import { FLAG_CODES } from "@/engine/report";
 import { fill, formatNumber } from "@/lib/format";
-import { publishedSnapshot } from "@/snapshot/published";
+import { dailyCopies } from "@/snapshot/published";
 
 export const metadata: Metadata = { title: METHOD_TEXT.title.text };
 
@@ -92,25 +90,11 @@ const CONSTANTS: ReadonlyArray<[name: string, value: string, use: string]> = [
     t.constantUses.liveFills.text,
   ],
   [
-    "SNAPSHOT_FILLS_MAX_PAGES × FILLS_PAGE_SIZE",
-    `${SNAPSHOT_FILLS_MAX_PAGES} × ${formatNumber(FILLS_PAGE_SIZE)} = ${formatNumber(
-      SNAPSHOT_FILLS_MAX_PAGES * FILLS_PAGE_SIZE,
-    )} fills`,
-    t.constantUses.snapshotFills.text,
-  ],
-  [
     "LIVE_FUNDING_MAX_PAGES × FUNDING_PAGE_SIZE",
     `${LIVE_FUNDING_MAX_PAGES} × ${formatNumber(FUNDING_PAGE_SIZE)} = ${formatNumber(
       LIVE_FUNDING_MAX_PAGES * FUNDING_PAGE_SIZE,
     )} funding payments`,
     t.constantUses.liveFunding.text,
-  ],
-  [
-    "SNAPSHOT_FUNDING_MAX_PAGES × FUNDING_PAGE_SIZE",
-    `${SNAPSHOT_FUNDING_MAX_PAGES} × ${formatNumber(FUNDING_PAGE_SIZE)} = ${formatNumber(
-      SNAPSHOT_FUNDING_MAX_PAGES * FUNDING_PAGE_SIZE,
-    )} funding payments`,
-    t.constantUses.snapshotFunding.text,
   ],
   [
     "LEDGER_MAX_PAGES × LEDGER_PAGE_SIZE",
@@ -159,14 +143,18 @@ const CONTENTS: ReadonlyArray<[id: string, title: string]> = [
   ["flags", t.flagsHeading.text],
   ["reconciliation", t.reconciliationHeading.text],
   ["verify", t.verifyHeading.text],
-  ["verify-snapshot", t.snapshotHeading.text],
+  ["daily-copies", t.snapshotHeading.text],
   ["changelog", t.changelogHeading.text],
 ];
+
+/** How many dated copies the method page lists; the rest are in the repository. */
+const DAILY_COPIES_SHOWN = 30;
 
 export default function MethodPage() {
   const text = (copy: { text: string }) => fill(copy.text, SLOTS);
   // Static: read from the repo while the page is built.
-  const snapshot = publishedSnapshot();
+  const copies = dailyCopies();
+  const latest = copies[0];
   return (
     <div className="lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-12">
       <nav
@@ -384,11 +372,11 @@ export default function MethodPage() {
           ))}
         </Section>
 
-        <Section id="verify-snapshot" title={t.snapshotHeading.text}>
+        <Section id="daily-copies" title={t.snapshotHeading.text}>
           {t.snapshot.map((copy) => (
             <p key={copy.text}>{text(copy)}</p>
           ))}
-          {snapshot === null ? (
+          {latest === undefined ? (
             <p
               className="rounded-lg border border-dashed border-input px-4 py-3 text-sm text-muted-foreground"
               data-testid="snapshot-none"
@@ -397,18 +385,41 @@ export default function MethodPage() {
             </p>
           ) : (
             <>
-              <dl className="panel p-4 text-sm">
-                <dt className="eyebrow">{t.snapshotDateLabel.text}</dt>
-                <dd className="mt-1 font-mono text-foreground" data-testid="snapshot-date">
-                  {snapshot.date}
-                </dd>
-                <dt className="eyebrow mt-4">{t.snapshotHashLabel.text}</dt>
-                <dd className="mt-1 font-mono break-all text-mint" data-testid="snapshot-hash">
-                  {snapshot.leaderboardSha256}
-                </dd>
-              </dl>
+              <div className="panel overflow-x-auto p-4">
+                <table className="w-full text-left text-sm" data-testid="daily-copies">
+                  <thead>
+                    <tr>
+                      <th scope="col" className="eyebrow pr-6 pb-2 font-normal">
+                        {t.snapshotDateLabel.text}
+                      </th>
+                      <th scope="col" className="eyebrow pb-2 font-normal">
+                        {t.snapshotHashLabel.text}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {copies.slice(0, DAILY_COPIES_SHOWN).map((copy) => (
+                      <tr key={copy.date} data-testid="daily-copy" data-date={copy.date}>
+                        <td
+                          className="py-1 pr-6 font-mono whitespace-nowrap text-foreground"
+                          data-testid="snapshot-date"
+                        >
+                          {copy.date}
+                        </td>
+                        <td
+                          className="py-1 font-mono text-xs break-all text-mint sm:text-sm"
+                          data-testid="snapshot-hash"
+                        >
+                          {copy.leaderboardSha256}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {copies.length > DAILY_COPIES_SHOWN ? <p>{t.snapshotMore.text}</p> : null}
               <pre className={PRE}>
-                {t.snapshotCommands.map((line) => fill(line, { date: snapshot.date })).join("\n")}
+                {t.snapshotCommands.map((line) => fill(line, { date: latest.date })).join("\n")}
               </pre>
             </>
           )}

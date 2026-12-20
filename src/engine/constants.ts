@@ -43,8 +43,6 @@ export const FILLS_PAGE_SIZE = 2_000;
 export const FUNDING_PAGE_SIZE = 500;
 export const LIVE_FILLS_MAX_PAGES = 5;
 export const LIVE_FUNDING_MAX_PAGES = 20;
-export const SNAPSHOT_FILLS_MAX_PAGES = 100;
-export const SNAPSHOT_FUNDING_MAX_PAGES = 400;
 
 /**
  * Ledger paging for the event timeline (ADR 0023). A page of 2,000 was

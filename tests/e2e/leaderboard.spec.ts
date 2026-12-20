@@ -1,9 +1,17 @@
 import { expect, test } from "@playwright/test";
-import { expectPageIntact, fixture, fixtureSnapshot, sha256, watchForBreakage } from "./helpers";
+import {
+  expectPageIntact,
+  fixture,
+  fixtureSnapshot,
+  recordedAt,
+  sha256,
+  watchForBreakage,
+} from "./helpers";
 
 /**
- * The leaderboard, against the snapshot built from the recorded fixtures
- * (spec 05.4, 06.4, 06.7). Two of the six recorded records can be ranked;
+ * The leaderboard, computed by the site from the recorded fixtures
+ * (spec 05.4, 06.4, 06.7, ADR 0025). `pnpm build:e2e` also saves a dated copy
+ * of the same six addresses, whose rows are what the live board must show. Two of the six recorded records can be ranked;
  * three are floored and one is short, which exercises the unranked paths.
  */
 const { current, bytes, rows, listed } = fixtureSnapshot();
@@ -29,7 +37,7 @@ test("the fixture snapshot is the expected one", () => {
   expect(listed).toBe(6);
 });
 
-test("leaderboard: ranked rows, then unranked rows with their reasons, in the frozen order", async ({
+test("leaderboard: ranked rows, then unranked rows with their reasons, in the ranking order", async ({
   page,
 }) => {
   const done = watchForBreakage(page);
@@ -43,7 +51,7 @@ test("leaderboard: ranked rows, then unranked rows with their reasons, in the fr
     "Name",
     "Address",
     "Kind",
-    "AI-agent claim",
+    "AI claim",
     "Return",
     "Worst drop",
     "Risk-adjusted return",
@@ -111,18 +119,49 @@ test("leaderboard: ranked rows, then unranked rows with their reasons, in the fr
   done();
 });
 
-test("the snapshot date and hash on the page are the committed file's", async ({ page }) => {
+test("the page says when the board was updated, and how old its oldest figures are", async ({
+  page,
+}) => {
   await page.goto("/leaderboard");
-  const shown = (await page.getByTestId("snapshot-hash").innerText()).trim();
-  expect(shown).toBe(sha256(bytes));
-  expect(shown).toBe(current.leaderboardSha256);
-  await expect(page.getByTestId("snapshot-date")).toHaveAttribute("data-date", current.date);
-  await expect(page.getByTestId("snapshot-date")).toContainText("20 Dec 2026");
+  // Fixture mode fixes the clock to the recording time, so both times are that moment.
+  const updated = page.getByTestId("board-updated");
+  await expect(updated).toHaveAttribute("data-updated-at", String(recordedAt));
+  await expect(updated).toHaveAttribute("datetime", new Date(recordedAt).toISOString());
+  // Once the page is interactive it counts from now: "Updated X ... ago".
+  await expect(updated).toHaveText(/^Updated .+ ago$/);
+  await expect(updated).toHaveAttribute("title", /UTC$/);
+  await expect(page.getByTestId("board-oldest")).toHaveAttribute(
+    "data-oldest-at",
+    String(recordedAt),
+  );
+  await expect(page.getByTestId("board-freshness")).toContainText("about every 3 hours");
+  // Every listed fixture could be read, so none is named as unavailable.
+  await expect(page.getByTestId("board-unavailable")).toHaveCount(0);
+});
 
-  // The method page shows the same value, and the leaderboard links to it.
-  await page.getByRole("link", { name: "How to check this hash" }).click();
-  await expect(page).toHaveURL("/method#verify-snapshot");
-  await expect(page.locator("#verify-snapshot").getByTestId("snapshot-hash")).toHaveText(shown);
+test("the leaderboard links to the daily copies, which list the saved copy and its hash", async ({
+  page,
+}) => {
+  await page.goto("/leaderboard");
+  await page
+    .getByRole("link", { name: "Daily copies of this leaderboard, and how to check them" })
+    .click();
+  await expect(page).toHaveURL("/method#daily-copies");
+  const copy = page.locator("#daily-copies").getByTestId("daily-copy");
+  await expect(copy).toHaveCount(1);
+  await expect(copy).toHaveAttribute("data-date", current.date);
+  await expect(copy.getByTestId("snapshot-hash")).toHaveText(sha256(bytes));
+  await expect(copy.getByTestId("snapshot-hash")).toHaveText(current.leaderboardSha256);
+});
+
+test.describe("without client JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the board and the time it was updated are in the HTML that arrives", async ({ page }) => {
+    await page.goto("/leaderboard");
+    await expect(page.getByTestId("leaderboard-row")).toHaveCount(rows.length);
+    await expect(page.getByTestId("board-updated")).toHaveText(/^Updated \d+ \w+ \d{4}, .+ UTC$/);
+  });
 });
 
 for (const row of rows) {

@@ -85,8 +85,8 @@ Nothing under `engine/` imports from `hyperliquid/`, `app/`, the clock or the en
 
 - Live audits: the report for an address is cached for 10 minutes on the server, and the API response carries `s-maxage=600` so the CDN absorbs repeat hits. **[Plan]**
 - BTC candles: one cached response shared by all audits. **[Proposed]**
-- Snapshot script: a disk cache, kept permanently with the snapshot. **[Plan]**
-- Leaderboard and home: static, built from the frozen snapshot, so launch traffic to them never touches Hyperliquid. **[Plan]**
+- Daily-copy script: a disk cache for the run. **[Plan]** Requests are paced by rate-limit weight.
+- Leaderboard and home: static, regenerated in the background every 5 minutes. A regeneration audits only the address that is due (one about every 10 minutes for 17 addresses), paced under 500 weight a minute, so visitor traffic to these pages never waits for Hyperliquid and never multiplies its load. ([ADR 0025](../adr/0025-live-leaderboard.md))
 - 429 from Hyperliquid: back off and retry. **[Plan]**
 
 Vercel functions have no durable disk, so the plan's "disk cache" applies to the script; the live route uses the platform's data cache.
@@ -117,13 +117,15 @@ One check is human: someone who is not on the team reads a report and explains i
 
 On every pull request: install, typecheck, lint, unit tests, determinism check, agent-list validation, build, end-to-end tests against the build.
 
-The determinism check also proves the committed snapshot: rerunning the engine over `data/snapshots/<date>/inputs` must reproduce every committed report and the leaderboard hash. It is a unit test (`tests/unit/snapshot/snapshot.test.ts`), as is the agent-list validation; both are skipped, by name, until `data/agents.json` and a snapshot are committed.
+The newest committed copy is checked too: every report in `data/snapshots/<date>/reports` must hash to its row, and ranking the reports again must reproduce `leaderboard.json` and its hash. It is a unit test (`tests/unit/snapshot/snapshot.test.ts`), as is the agent-list validation; both are skipped, by name, until `data/agents.json` and a snapshot are committed.
 
 ## 7.6 Deployment **[Plan: Vercel; details Proposed]**
 
 - Production deploys from `main`; every pull request gets a preview deployment.
 - No environment secrets. The only configuration is public: site URL and brand name.
 - The site URL is `NEXT_PUBLIC_SITE_URL` (`src/content/site.ts`). It defaults to `http://localhost:3000` and **must be set for a deployment**: link previews need absolute URLs, and the domain is not decided (open question 15). **[Proposed]**
+- `AUDIT_LEADERBOARD=live` **must be set for a deployment**: it lets the site audit the list. Without it the leaderboard is the latest daily copy and is never refreshed. ([ADR 0025](../adr/0025-live-leaderboard.md))
+- The leaderboard pages set `maxDuration` to 300 seconds; the host plan must allow it. **Not verified.**
 - `AUDIT_FIXTURES_DIR` must never be set in a deployment. Neither must `AUDIT_FIXTURES_FAIL`, which is read only when the first is set.
 - Security headers: content security policy, `X-Content-Type-Options`, `Referrer-Policy`, frame denial. Set in `next.config.ts`. The policy has no nonce, so static pages stay static; it allows the app's own inline scripts and styles. **[Proposed]**
 - Rollback is Vercel's instant rollback to the previous deployment.
@@ -141,7 +143,7 @@ Each day ends with a check, and nothing moves on until it passes. Dates are from
 | 2 (Sun 20 Dec) | Return index, worst drop, days underwater, worst week, BTC comparison | Figures match a hand calculation in a spreadsheet for 2 accounts | Engine built. Readings for 2 accounts exported to `tests/golden/*.readings.csv`; an independent decimal recomputation matches to 6 decimals. The hand calculation in a spreadsheet is still owed by a person. |
 | 3 (Mon 21 Dec) | Trade figures, short-record rule, report JSON and its hash | Same inputs give a byte-identical report on two runs | Passes for all 6 recorded accounts, against committed hashes (`tests/golden/report-hashes.json`). |
 | 4 (Tue 22 Dec) | Audit page and the API route | Someone who isn't us reads a report and explains it back correctly | Audit page, API route, home search and method page built; Playwright covers them against the fixtures. The read-back by an outsider is still owed by a person. |
-| 5 (Wed 23 Dec) | Leaderboard: run the list, freeze the snapshot, rank | Every leaderboard row opens its audit page; the snapshot hash is published | Script, ranking, pages and the determinism check built; Playwright passes against a snapshot of the six recorded fixtures. **No real snapshot yet:** `data/agents.json` has not arrived and the list has not been run. |
+| 5 (Wed 23 Dec) | Leaderboard: run the list, freeze the snapshot, rank | Every leaderboard row opens its audit page; the snapshot hash is published | Built and merged with a frozen snapshot, then changed on 2026-12-20 by the handover: the leaderboard is live ([ADR 0025](../adr/0025-live-leaderboard.md)). `data/agents.json` holds 17 vaults, all checked against the live API; the first dated copy is committed. Playwright passes against the six recorded fixtures. |
 | 6 (Thu 24 Dec) | Share image, error states, rate-limit handling | All error states tested; no page breaks on a bad address | Error states built and tested. Share image built: a 1200 by 630 PNG in every state, tested. |
 | 7 (Fri 25 Dec) | Deploy, smoke test, fix | Live, and the thread is out | Not started |
 

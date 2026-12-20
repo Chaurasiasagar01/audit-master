@@ -13,7 +13,7 @@ test("home: the brand, one search box, the top of the leaderboard and the discla
   await expect(page.getByRole("textbox")).toHaveCount(1);
   await expect(page.getByLabel(LABEL)).toBeVisible();
 
-  // The top rows of the frozen snapshot, in its order (spec 05.2: top 10).
+  // The top rows of the live leaderboard, in its order (spec 05.2: top 10).
   const { rows, listed } = fixtureSnapshot();
   const top = rows.slice(0, 10);
   const section = page.getByTestId("home-leaderboard");
@@ -32,6 +32,7 @@ test("home: the brand, one search box, the top of the leaderboard and the discla
     );
   }
   await expect(section).toContainText(`The first ${top.length} of ${listed} rows`);
+  await expect(section.getByTestId("board-updated")).toHaveText(/^Updated .+ ago$/);
   done();
 
   // And a link to the full list.

@@ -1,6 +1,7 @@
 # ADR 0021: How the snapshot is stored and tested, and how the share image is made
 
 - Status: Proposed (developer decisions made while building milestone 6 on 2026-12-20; awaiting Sagar's yes)
+- Changed by [ADR 0025](0025-live-leaderboard.md) on 2026-12-20: a dated copy holds no raw inputs and is checked from its reports.
 - Date: 2026-12-20
 - Source: specs 05 and 06, [ADR 0006](0006-leaderboard-ranking.md), [ADR 0008](0008-caching-and-rate-limits.md), applied to the code. Not in the plan.
 

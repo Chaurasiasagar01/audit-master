@@ -1,0 +1,164 @@
+[
+  {
+    "address": "0x331847e09aa7cf317e78c2e14fea198506ecde16",
+    "name": "Axiom Digital (GT Protocol AI agents)",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://aifund.gt-protocol.io/",
+      "claimedBy": "GT Protocol"
+    },
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0x0e008684ae576f280c5426a89d3f5e1da1fc7398",
+    "name": "Akka Hyper AI",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0x0e008684ae576f280c5426a89d3f5e1da1fc7398",
+      "claimedBy": "Akka Hyper AI"
+    },
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0x026a2e082a03200a00a97974b7bf7753ce33540f",
+    "name": "Sentiment Edge",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0x026a2e082a03200a00a97974b7bf7753ce33540f",
+      "claimedBy": "Sentiment Edge"
+    },
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0x0ff219ac20596b457558341bc410bc7a08a1394c",
+    "name": "Stratwise Multi-Asset Public",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://stratwise.ai/",
+      "claimedBy": "Stratwise"
+    },
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0xf0e40c4fbcebd73dfbe2361705a76febcc0150f7",
+    "name": "AI Crypto Strategy",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0xf0e40c4fbcebd73dfbe2361705a76febcc0150f7",
+      "claimedBy": "AI Crypto Strategy"
+    },
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0x9e02aca9865e1859bb7865f6f64801e804a173df",
+    "name": "AceVault Hyper01",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0x9e02aca9865e1859bb7865f6f64801e804a173df",
+      "claimedBy": "AceVault Hyper01"
+    },
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0xb65dd7c56afbf3b272ab5fc49be44b47dca18003",
+    "name": "FuturAI Labs - High Sharpe, Low Volatility",
+    "kind": "vault",
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0x53375ca9a649f337d83d0834fec0db97640a2a06",
+    "name": "FuturAI Labs - High Sharpe, Medium Volatility",
+    "kind": "vault",
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0x8231fdf9997c003a267374b45fb25c0455aa1dcb",
+    "name": "AIQuantPulse",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0x8231fdf9997c003a267374b45fb25c0455aa1dcb",
+      "claimedBy": "AIQuantPulse"
+    },
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0x337614a6d81250e137f0589ad84285a53221ba7a",
+    "name": "Hybrid Agent Fund: Flash Grid BTC",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0x337614a6d81250e137f0589ad84285a53221ba7a",
+      "claimedBy": "Hybrid Agent Fund: Flash Grid BTC"
+    },
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0x87fdbcf7c8fc949e2ddb4f1a50337ee75dc8233a",
+    "name": "Automated AI trading vault",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0x87fdbcf7c8fc949e2ddb4f1a50337ee75dc8233a",
+      "claimedBy": "Automated AI trading vault"
+    },
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0x5250532e20ec07d84194baffba0738f12c9ca345",
+    "name": "AI LAB 01",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0x5250532e20ec07d84194baffba0738f12c9ca345",
+      "claimedBy": "AI LAB 01"
+    },
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0xca7ccc77b32a91f76a00542a223d98aebc21eebb",
+    "name": "Compounder Lab",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0xca7ccc77b32a91f76a00542a223d98aebc21eebb",
+      "claimedBy": "Compounder Lab"
+    },
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0x31827cfb28a0fa47a9528291329b6e412107c489",
+    "name": "Lever AI",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0x31827cfb28a0fa47a9528291329b6e412107c489",
+      "claimedBy": "Lever AI"
+    },
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0xbe421ec5af0be9ea2b2a53b38a089ee352c9f325",
+    "name": "Super Moon",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0xbe421ec5af0be9ea2b2a53b38a089ee352c9f325",
+      "claimedBy": "Super Moon"
+    },
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0x80f15d0bf76f5e7d77d958c5177c91f818036c94",
+    "name": "TRADEMASTER.NINJA ALGO TRADING",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0x80f15d0bf76f5e7d77d958c5177c91f818036c94",
+      "claimedBy": "TRADEMASTER.NINJA ALGO TRADING"
+    },
+    "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0x3239549f4a2ef36c0d87317e9a24d7c71e421a92",
+    "name": "Catrix - Sleep-to-Earn AI Wealth Engine",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0x3239549f4a2ef36c0d87317e9a24d7c71e421a92",
+      "claimedBy": "Catrix - Sleep-to-Earn AI Wealth Engine"
+    },
+    "addedOn": "2026-12-20"
+  }
+]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backoffDelayMs, createClient } from "@/hyperliquid/client";
+import { backoffDelayMs, createClient, requestWeight } from "@/hyperliquid/client";
 import { AuditError } from "@/hyperliquid/errors";
 
 function fakeFetch(responses: Array<Response | Error>) {
@@ -35,7 +35,7 @@ describe("client", () => {
     expect(calls[0]?.url).toBe("https://api.hyperliquid.xyz/info");
     expect(calls[0]?.init.method).toBe("POST");
     expect(calls[0]?.init.body).toBe('{"type":"userRole","user":"0xabc"}');
-    expect(client.stats).toEqual({ requests: 1, retries: 0 });
+    expect(client.stats).toEqual({ requests: 1, retries: 0, weight: 60 });
   });
 
   it("retries a 429 with growing delays and then succeeds", async () => {
@@ -49,7 +49,7 @@ describe("client", () => {
     });
     expect(await client.post({ type: "portfolio" })).toEqual([1]);
     expect(sleeps).toEqual([100, 200]);
-    expect(client.stats).toEqual({ requests: 3, retries: 2 });
+    expect(client.stats).toEqual({ requests: 3, retries: 2, weight: 20 });
   });
 
   it("gives up with rate_limited after 4 attempts", async () => {
@@ -177,5 +177,53 @@ describe("client", () => {
     const client = createClient({ fetchImpl: impl, now: () => clock });
     clock = Number.MAX_SAFE_INTEGER;
     expect(await client.post({ type: "a" })).toEqual([1]);
+  });
+});
+
+describe("pacing by rate-limit weight", () => {
+  it("estimates weight as Hyperliquid documents it (spec 02)", () => {
+    expect(requestWeight("userRole", 0)).toBe(60);
+    expect(requestWeight("portfolio", 0)).toBe(20);
+    expect(requestWeight("vaultDetails", 0)).toBe(20);
+    // Paged types: extra per 20 items returned. A full page of fills is about six plain requests.
+    expect(requestWeight("userFillsByTime", 2000)).toBe(120);
+    expect(requestWeight("userFunding", 500)).toBe(45);
+    expect(requestWeight("userNonFundingLedgerUpdates", 1)).toBe(21);
+    // Candles: extra per 60 items.
+    expect(requestWeight("candleSnapshot", 600)).toBe(30);
+  });
+
+  it("waits after each answer in proportion to its weight", async () => {
+    const page = Array.from({ length: 2000 }, () => ({}));
+    const { impl } = fakeFetch([json(page), json([]), json([])]);
+    let clock = 0;
+    const sleeps: number[] = [];
+    const client = createClient({
+      fetchImpl: impl,
+      now: () => clock,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+        clock += ms;
+      },
+      weightPerMinute: 600,
+    });
+    await client.post({ type: "userFillsByTime", user: "0xabc", startTime: 0 });
+    expect(sleeps).toEqual([]);
+    // 120 weight at 600 a minute: 12 seconds before the next request.
+    await client.post({ type: "userFillsByTime", user: "0xabc", startTime: 1 });
+    expect(sleeps).toEqual([12_000]);
+    // An empty page weighs 20: 2 seconds.
+    await client.post({ type: "userFillsByTime", user: "0xabc", startTime: 2 });
+    expect(sleeps).toEqual([12_000, 2_000]);
+    expect(client.stats.weight).toBe(160);
+  });
+
+  it("does not pace by weight unless asked to", async () => {
+    const { impl } = fakeFetch([json([1]), json([1])]);
+    const sleeps: number[] = [];
+    const client = createClient({ fetchImpl: impl, sleep: async (ms) => void sleeps.push(ms) });
+    await client.post({ type: "portfolio" });
+    await client.post({ type: "portfolio" });
+    expect(sleeps).toEqual([]);
   });
 });
