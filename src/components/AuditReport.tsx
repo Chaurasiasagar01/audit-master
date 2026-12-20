@@ -10,6 +10,7 @@ import {
   SHORT_RECORD_MIN_DAYS,
 } from "@/engine/constants";
 import { LEADERBOARD_UI } from "@/content/leaderboard";
+import { TIMELINE_UI } from "@/content/timeline";
 import type { AiClaim } from "@/engine/leaderboard";
 import type { FlagCode, Report } from "@/engine/report";
 import {
@@ -32,6 +33,7 @@ import {
   underwaterPeriods,
 } from "@/lib/present";
 import { AccountValueChart } from "./AccountValueChart";
+import { EventTimeline } from "./EventTimeline";
 import { InfoPopover } from "./InfoPopover";
 import { ClaimLink } from "./LeaderboardTable";
 import { ShareBar } from "./ShareBar";
@@ -484,6 +486,11 @@ export function AuditReport({
             </details>
           </figure>
         )}
+      </Section>
+
+      {/* Event timeline: what moved account value besides trading (ADR 0023) */}
+      <Section title={TIMELINE_UI.heading.text}>
+        <EventTimeline timeline={report.timeline} />
       </Section>
 
       {/* 5. BTC comparison */}

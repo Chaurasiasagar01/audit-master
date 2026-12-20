@@ -1,6 +1,6 @@
 # ADR 0020: `inputsHash` does not cover the ledger
 
-- Status: Accepted
+- Status: Superseded by [ADR 0023](0023-event-timeline.md) on 2026-12-20: the event timeline was built, so the ledger is fetched by every caller and is back in the hash, as the third point of the decision below provides.
 - Date: 2026-12-20
 - Source: Sagar's answer on 2026-12-20 to open question 27. Amends [ADR 0007](0007-report-hashing.md).
 

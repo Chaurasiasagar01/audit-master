@@ -66,7 +66,7 @@ Still open from the measurements (Priyansh): **22. "After fees" wording.** It is
 7. **Chart.** The plan says "account-value chart with drawdowns shaded", but drawdowns are defined on the return index. Proposed: draw account value and shade the periods the index is below its peak. Alternative: chart the return index itself.
 8. **Audit pages for leaderboard addresses: live or frozen?** As specified, `/a/<address>` is always live, so its figures can differ from the leaderboard row by up to the time since the snapshot. Proposed: keep live, show "leaderboard figures as of <date>" on the row, and fall back to the frozen report if the live fetch fails.
 9. **`perpAllTime`.** The plan fetches it but defines no figure on it. Show a perps-only return, or drop the fetch?
-10. **Event timeline.** Third in the cut order and otherwise undefined. Which event types appear, and where on the page?
+10. **Event timeline.** Built on 2026-12-20 with proposed rules: ten kinds of event, after the chart, inside the report and its hash. See [ADR 0023](../adr/0023-event-timeline.md). Still open: whether those kinds and that placement are the ones wanted, and whether a vault past the budget should show its latest events instead of its earliest.
 11. **Search indexing.** Proposed: only leaderboard addresses' audit pages are indexable.
 12. **Analytics and error monitoring.** Neither is in the plan. "Watch what people ask for" after launch suggests at least page analytics.
 13. **Where the snapshot's raw inputs live.** Committing them makes the snapshot fully reproducible from the repo but adds up to a few megabytes per address with many fills. Alternative: commit reports and hashes only, and attach the inputs to a release.

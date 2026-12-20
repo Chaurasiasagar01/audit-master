@@ -50,10 +50,15 @@ export type FundingItem = {
   };
 };
 
+/**
+ * One non-funding ledger update. Beyond `type`, the fields of `delta` differ
+ * by type and are not a contract; the timeline reads the ones it knows and
+ * treats the rest as absent (ADR 0023).
+ */
 export type LedgerItem = {
   time: number;
   hash: string;
-  delta: { type: string };
+  delta: { type: string; [field: string]: unknown };
 };
 
 export type Candle = {
@@ -97,8 +102,10 @@ export type AuditInputs = {
   funding: FundingItem[];
   /** False when the page budget ran out, or when there were no fills to bound the window. */
   fundingComplete: boolean;
-  /** Only fetched when the caller asks for it (event timeline, reconcile script). */
-  ledger: LedgerItem[] | null;
+  /** Ascending by time, de-duplicated by `(time, hash, type)`. The event timeline (ADR 0023). */
+  ledger: LedgerItem[];
+  /** False when the page budget ran out before the end of the ledger was reached. */
+  ledgerComplete: boolean;
   /** BTC daily candles, ascending. The last one may still be open. */
   btcCandles: Candle[];
 };

@@ -82,8 +82,8 @@ describe("buildReport", () => {
     const report = buildReport(
       inputs({ portfolio: sixtyDays(), fills: closingFills(25), btcCandles: btc }),
     );
-    expect(report.schemaVersion).toBe(1);
-    expect(report.methodVersion).toBe("1.0.0");
+    expect(report.schemaVersion).toBe(2);
+    expect(report.methodVersion).toBe("1.1.0");
     expect(report.asOf).toBe(T0 + 60 * DAY);
     expect(report.subject).toEqual({
       address: "0x00000000000000000000000000000000000000aa",
@@ -410,15 +410,19 @@ describe("determinism and hashes", () => {
     expect(serializeReport(buildReport(reversed))).toBe(serializeReport(buildReport(original)));
   });
 
-  it("leaves the ledger out of the inputs hash, so fetching it changes no hash (ADR 0020)", () => {
+  it("covers the ledger in the inputs hash, and changes no figure with it (ADR 0023)", () => {
     const original = build();
     const withLedger = {
       ...original,
-      ledger: [{ time: 1, hash: "0xabc", delta: { type: "deposit" } }],
+      ledger: [{ time: 1, hash: "0xabc", delta: { type: "deposit", usdc: "250.5" } }],
     };
-    expect(original.ledger).toBeNull();
-    expect(hashInputs(withLedger)).toBe(hashInputs(original));
-    expect(serializeReport(buildReport(withLedger))).toBe(serializeReport(buildReport(original)));
+    expect(hashInputs(withLedger)).not.toBe(hashInputs(original));
+    expect(hashInputs({ ...original, ledgerComplete: false })).not.toBe(hashInputs(original));
+    const [before, after] = [buildReport(original), buildReport(withLedger)];
+    expect(after.figures).toEqual(before.figures);
+    expect(after.trades).toEqual(before.trades);
+    expect(after.verdict).toEqual(before.verdict);
+    expect(after.timeline.events).toEqual([[1, "deposit", "deposit", 250.5]]);
   });
 
   it("changes the inputs hash and the report hash when one raw value changes", () => {

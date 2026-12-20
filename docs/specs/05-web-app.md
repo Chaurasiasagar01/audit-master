@@ -53,7 +53,7 @@ Rules added while building the share image **[Proposed]** ([ADR 0021](../adr/002
 - Absolute URLs are built from the site URL setting (7.6).
 - The image reads the page's cached report and adds no upstream request.
 
-Event timeline **[Plan]**: deposits, withdrawals, transfers and liquidations from ledger updates. Third in the cut order, and its content is not defined further in the plan. (open question 10)
+Event timeline **[Plan; content Proposed]** ([ADR 0023](../adr/0023-event-timeline.md)): deposits, withdrawals, transfers and liquidations from ledger updates. It follows the account-value chart: a line saying what the ledger holds and whether the budget ran out, a total per kind that occurred, and the listed events, latest first, each with its date, kind and dollar amount ("n/a" when Hyperliquid states none). As first written: third in the cut order, and its content is not defined further in the plan. (open question 10)
 
 ## 5.4 Leaderboard **[Plan]**
 

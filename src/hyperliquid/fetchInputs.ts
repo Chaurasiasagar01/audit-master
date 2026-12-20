@@ -13,6 +13,8 @@ import type {
 import {
   FILLS_PAGE_SIZE,
   FUNDING_PAGE_SIZE,
+  LEDGER_MAX_PAGES,
+  LEDGER_PAGE_SIZE,
   LIVE_FILLS_MAX_PAGES,
   LIVE_FUNDING_MAX_PAGES,
 } from "@/engine/constants";
@@ -31,18 +33,12 @@ import {
   vaultDetailsSchema,
 } from "./schemas";
 
-/** Ledger paging. A page of 2,000 was returned [Measured 2026-12-20]; the plan said 500. */
-export const LEDGER_PAGE_SIZE = 2_000;
-export const LEDGER_MAX_PAGES = 5; // [Proposed]
-
 const DAY_MS = 86_400_000;
 
 export type FetchInputsOptions = {
   client?: InfoClient;
   /** The clock, used only to bound the BTC candle request. */
   now?: () => number;
-  /** Also fetch ledger updates (event timeline, reconcile script). */
-  includeLedger?: boolean;
   /** Page budgets (ADR 0014). Default: the live budgets. The snapshot script passes larger ones. */
   fillsMaxPages?: number;
   fundingMaxPages?: number;
@@ -251,7 +247,7 @@ export async function fetchInputs(
     fundingComplete = result.complete;
   }
 
-  const ledger = options.includeLedger ? (await fetchLedger(client, cache, address)).ledger : null;
+  const { ledger, complete: ledgerComplete } = await fetchLedger(client, cache, address);
   const btcCandles = await fetchBtcCandles(client, cache, now());
 
   return {
@@ -265,6 +261,7 @@ export async function fetchInputs(
     funding,
     fundingComplete,
     ledger,
+    ledgerComplete,
     btcCandles,
   };
 }

@@ -42,6 +42,7 @@ src/
     returnIndex.ts        step returns, index, broken-step rules
     figures.ts            return, worst drop, days underwater, worst week/period, BTC
     trades.ts             closing fills, win rate, luck check, fees
+    timeline.ts           the event timeline: ledger updates classified and totalled
     reconcile.ts          reconciliation numbers
     verdict.ts            template selection and fill
     report.ts             assemble, round, canonicalise, hash

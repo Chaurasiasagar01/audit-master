@@ -108,6 +108,26 @@ export const METHOD_TEXT = {
     },
   ],
 
+  timelineHeading: placeholder("The event timeline"),
+  timeline: [
+    placeholder(
+      "The timeline lists what Hyperliquid's ledger holds for the address besides funding: deposits, withdrawals, transfers, vault deposits and withdrawals, and liquidations. It is there to explain the account-value chart, which moves with money coming in and going out as well as with trading.",
+    ),
+    placeholder(
+      "No figure is computed from it. The return index already ignores deposits and withdrawals, because it is built from profit and loss, not from account value.",
+    ),
+    placeholder(
+      "An audit reads at most {ledgerEvents} ledger events, starting from the oldest. When there are more, the report says so, and what it shows are the earliest ones. A vault with many followers reaches that limit quickly, because every follower's deposit and withdrawal is an event.",
+    ),
+    placeholder(
+      "The report lists the latest {timelineEvents} of the events it read. The totals by kind cover all of them.",
+    ),
+    placeholder(
+      "Amounts are the dollar values Hyperliquid states. An event with no stated dollar value shows n/a and is counted but not added to a total; a kind with no stated value at all has no total. Hyperliquid's ledger fields are not a published contract: a field this method does not recognise is treated as absent, never guessed.",
+    ),
+  ],
+  timelineKindsLabel: placeholder("Kinds of event"),
+
   constantsHeading: placeholder("Constants"),
   constantsLead: placeholder(
     "These values are read from the same code the engine runs, so this table cannot differ from what a report was built with.",
@@ -131,6 +151,10 @@ export const METHOD_TEXT = {
     snapshotFills: placeholder("The most fills a leaderboard snapshot reads."),
     liveFunding: placeholder("The most funding payments a live audit reads."),
     snapshotFunding: placeholder("The most funding payments a leaderboard snapshot reads."),
+    ledger: placeholder("The most ledger events an audit reads, live or in a snapshot."),
+    timelineEvents: placeholder(
+      "The most events a report lists. Its totals cover every event read.",
+    ),
   },
   /** What stands in for a flag's {count} and {window} on the method page. */
   flagCountSlot: placeholder("one or more"),
@@ -167,7 +191,7 @@ export const METHOD_TEXT = {
       "To check it, download the file without opening or re-saving it and run the command below. The output must equal the hash on the audit page.",
     ),
     placeholder(
-      "Inside the report, inputsHash is the SHA-256 of the raw Hyperliquid responses the report was built from: the role, the history, the fills, the funding payments and the BTC candles. Deposits, withdrawals and other ledger entries are not covered, because no figure is built from them. The report also embeds its readings and the BTC daily closes, so the return-index figures can be recomputed from the file alone.",
+      "Inside the report, inputsHash is the SHA-256 of the raw Hyperliquid responses the report was built from: the role, the history, the fills, the funding payments, the ledger entries behind the event timeline, and the BTC candles. The report also embeds its readings and the BTC daily closes, so the return-index figures can be recomputed from the file alone.",
     ),
     placeholder(
       "A live audit is cached for 10 minutes, and Hyperliquid's history changes as time passes, so a report downloaded later is a different file with a different hash.",
@@ -252,6 +276,18 @@ export const RECONCILIATION_EVIDENCE = {
 export type ChangelogEntry = { version: string; date: string; changes: Copy[] };
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    version: "1.1.0",
+    date: "2026-12-20",
+    changes: [
+      placeholder(
+        "Added the event timeline: deposits, withdrawals, transfers and liquidations, read from Hyperliquid's ledger. The report has a new timeline section (report schema 2).",
+      ),
+      placeholder(
+        "inputsHash now covers the ledger entries, so every report hash changed. No figure changed.",
+      ),
+    ],
+  },
   {
     version: "1.0.0",
     date: "2026-12-20",

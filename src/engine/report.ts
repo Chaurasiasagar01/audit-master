@@ -22,6 +22,7 @@ import { reconcile, type ReconciliationStatus } from "./reconcile";
 import { buildReturnIndex } from "./returnIndex";
 import { round6 } from "./round";
 import { resolutionOf, stitchReadings } from "./stitch";
+import { buildTimeline, type Timeline } from "./timeline";
 import { tradeFigures } from "./trades";
 import { buildVerdict, type Verdict } from "./verdict";
 
@@ -106,6 +107,8 @@ export type Report = {
     expectedUsd: number | null;
     observedUsd: number | null;
   };
+  /** Deposits, withdrawals, transfers and liquidations (ADR 0023). No figure is built from it. */
+  timeline: Timeline;
   flags: Flag[];
   verdict: Verdict;
   series: {
@@ -139,13 +142,12 @@ function sortFlags(flags: Flag[]): Flag[] {
 /**
  * SHA-256 over the canonical JSON of the raw inputs (spec 04.2).
  *
- * The ledger is left out (ADR 0020): no figure is built from it, and only
- * some callers fetch it, so covering it would give the same account two
- * hashes. It joins the hash, with a METHOD_VERSION bump, when a figure uses it.
+ * Since method 1.1.0 this covers the ledger too: the event timeline is
+ * built from it, and every caller fetches it (ADR 0023, which carries out
+ * what ADR 0020 set down for this case).
  */
 export function hashInputs(inputs: AuditInputs): string {
-  const { ledger: _ledger, ...hashed } = inputs;
-  return sha256Hex(canonicalJson(hashed));
+  return sha256Hex(canonicalJson(inputs));
 }
 
 /**
@@ -321,6 +323,7 @@ export function buildReport(inputs: AuditInputs): Report {
       expectedUsd: roundOrNull(reconciliation.expectedUsd),
       observedUsd: roundOrNull(reconciliation.observedUsd),
     },
+    timeline: buildTimeline(inputs.ledger, inputs.ledgerComplete, inputs.address),
     flags: sortFlags(flags),
     verdict: buildVerdict({ computed: verdictComputed, shortRecord: record.shortRecord }),
     series,

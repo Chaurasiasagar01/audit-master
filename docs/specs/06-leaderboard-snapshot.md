@@ -42,7 +42,7 @@ Rules:
 3. Writes one canonical report per address and one leaderboard file.
 4. Prints the snapshot hash.
 
-It uses the snapshot page budgets ([ADR 0014](../adr/0014-fill-coverage.md)), does not fetch the ledger ([ADR 0020](../adr/0020-ledger-not-in-inputs-hash.md)), and spaces its requests 1.5 seconds apart. The snapshot date is an argument; the clock is read once, only to bound the BTC candle request. **[Proposed]**
+It uses the snapshot page budgets ([ADR 0014](../adr/0014-fill-coverage.md)), fetches the ledger with the same budget as the live route ([ADR 0023](../adr/0023-event-timeline.md)), and spaces its requests 1.5 seconds apart. The snapshot date is an argument; the clock is read once, only to bound the BTC candle request. **[Proposed]**
 
 `pnpm snapshot --verify` reruns the engine over the inputs of the published snapshot and compares every file byte for byte. A file under `inputs/` or `reports/` that belongs to no listed address fails the check, and rebuilding an existing date removes such files. **[Proposed]**
 

@@ -199,6 +199,6 @@ Hyperliquid documents an aggregated limit of 1,200 weight per minute per IP. `us
 | `userFillsByTime` | up to 5 pages (10,000 fills) |
 | `candleSnapshot` | 1, shared across all audits through the cache |
 | `userFunding` | up to 20 pages, over the fills window only, for the reconciliation step |
-| `userNonFundingLedgerUpdates` | only if the event timeline ships (third in the cut order) |
+| `userNonFundingLedgerUpdates` | up to 5 pages (10,000 events), for the event timeline ([ADR 0023](../adr/0023-event-timeline.md)) |
 
 Funding is bounded on purpose: an account holding several positions accrues funding hourly per coin, so its full funding history can run to tens of thousands of items.

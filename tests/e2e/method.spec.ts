@@ -22,13 +22,18 @@ test("method: every figure, constant, flag, limit, the evidence, hash check and 
   await page.goto("/method");
   await expectPageIntact(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Method");
-  await expect(page.getByTestId("method-version")).toContainText("1.0.0");
+  await expect(page.getByTestId("method-version")).toContainText("1.1.0");
 
   // Every figure has its definition and limits.
   await expect(page.locator("#figures [data-figure]")).toHaveCount(12);
   await expect(page.locator("#figures")).toContainText(
     "What $100 following this account would be worth now",
   );
+
+  // The event timeline: what it is, its limits, and every kind of event.
+  await expect(page.locator("#timeline")).toContainText("No figure is computed from it");
+  await expect(page.locator("#timeline")).toContainText("10,000 ledger events");
+  await expect(page.getByTestId("timeline-kinds").locator("[data-kind]")).toHaveCount(10);
 
   // Every flag code, in plain English.
   await expect(page.locator("[data-flag]")).toHaveCount(FLAG_CODES.length);

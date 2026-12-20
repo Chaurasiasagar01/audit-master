@@ -29,7 +29,7 @@ const goldenLeaderboard = readFileSync(
   "utf8",
 );
 
-/** What `pnpm snapshot` does, against the recordings: the snapshot budgets, no ledger, no network. */
+/** What `pnpm snapshot` does, against the recordings: the snapshot budgets, no network. */
 const replay = (address: string) =>
   fetchInputs(address, diskCache(RESPONSES_DIR), {
     client: offlineClient,
@@ -216,7 +216,7 @@ describe("the snapshot on disk", () => {
 
     const reportPath = path.join(root, DATE, `reports/${address}.json`);
     const original = readFileSync(reportPath, "utf8");
-    writeFileSync(reportPath, original.replace('"schemaVersion":1', '"schemaVersion":2'));
+    writeFileSync(reportPath, original.replace('"schemaVersion":2', '"schemaVersion":3'));
     expect(verifySnapshot(root)).toEqual([
       `reports/${address}.json is not what the engine produces.`,
     ]);

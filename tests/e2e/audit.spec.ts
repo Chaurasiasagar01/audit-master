@@ -102,6 +102,23 @@ test("a good account: every figure, flags, chart, BTC comparison and one hash ev
   await page.getByText("Chart data as a table (102 readings)").click();
   await expect(page.getByTestId("chart-table").locator("tbody tr")).toHaveCount(102);
 
+  // Event timeline (ADR 0023): what the ledger holds, totals by kind, latest first.
+  await expect(page.getByTestId("timeline-coverage")).toHaveText(
+    "31 ledger events, from 17 Aug 2026 to 16 Dec 2026.",
+  );
+  const totals = page.getByTestId("timeline-totals");
+  await expect(totals.locator('[data-kind="deposit"]')).toContainText("$227,997.89");
+  await expect(totals.locator('[data-kind="deposit"]')).toContainText("10 event(s)");
+  await expect(totals.locator('[data-kind="withdrawal"]')).toContainText("$29,999.00");
+  // A kind whose events carry no dollar amount has no total: n/a, never $0.
+  await expect(totals.locator('[data-kind="other"]')).toContainText("n/a");
+  await expect(totals.locator('[data-kind="liquidation"]')).toHaveCount(0);
+  const events = page.getByTestId("timeline-table").locator("tbody tr");
+  await expect(events).toHaveCount(31);
+  await expect(events.first()).toContainText("16 Dec 2026, 19:01 UTC");
+  await expect(events.first()).toContainText("Transfer in");
+  await expect(events.first()).toContainText("$49,999.56");
+
   await expect(page.getByTestId("btc-comparison")).toContainText("−27.3%");
   await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Post on X" })).toBeVisible();
@@ -160,6 +177,15 @@ test("a short record: the badge, the reason, and figures still shown", async ({ 
   await expect(page.getByTestId("fills-coverage")).toHaveText(
     "Hyperliquid returns no fills for this address.",
   );
+
+  // A vault's ledger is its followers' money, and this one runs past the event budget.
+  await expect(page.getByTestId("timeline-coverage")).toHaveText(
+    "9,996 ledger events, from 4 May 2023 to 4 Sept 2023. The event budget ran out: these are the earliest 9,996 events, not all of them. The list shows the latest 500 of them. The totals cover all 9,996.",
+  );
+  await expect(
+    page.getByTestId("timeline-totals").locator('[data-kind="follower_deposit"]'),
+  ).toBeVisible();
+  await expect(page.getByTestId("timeline-table").locator("tbody tr")).toHaveCount(500);
 
   await expectHashesAgree(page, "vault-hlp");
   done();
