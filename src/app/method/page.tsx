@@ -109,237 +109,290 @@ const CONSTANTS: ReadonlyArray<[name: string, value: string, use: string]> = [
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} className="mt-12 scroll-mt-4">
-      <h2 className="text-xl font-semibold">{title}</h2>
-      <div className="mt-3 space-y-3">{children}</div>
+    <section id={id} className="mt-14 scroll-mt-20">
+      <h2 className="flex items-center gap-3 text-xl font-semibold tracking-tight text-foreground">
+        <span aria-hidden="true" className="h-5 w-1 rounded-full bg-primary" />
+        {title}
+      </h2>
+      <div className="mt-4 space-y-3">{children}</div>
     </section>
   );
 }
 
-const TABLE = "w-full border-collapse text-left text-sm";
-const TH = "border-b border-border px-3 py-2 align-top font-medium";
-const TD = "border-b border-border px-3 py-2 align-top";
+const TABLE = "w-full border-separate border-spacing-0 text-left text-sm";
+const TH =
+  "border-b border-border bg-muted/60 px-4 py-3 align-top text-xs font-medium tracking-wide text-muted-foreground";
+const TD = "border-b border-border/70 px-4 py-3 align-top";
+const PRE =
+  "overflow-x-auto rounded-lg border border-border bg-background p-4 font-mono text-sm leading-relaxed text-mint";
+
+/** The sections, in page order, for the contents list beside the text. */
+const CONTENTS: ReadonlyArray<[id: string, title: string]> = [
+  ["data", t.dataHeading.text],
+  ["readings", t.readingsHeading.text],
+  ["return-index", t.indexHeading.text],
+  ["figures", t.figuresHeading.text],
+  ["short-record", t.shortHeading.text],
+  ["ranking", t.rankingHeading.text],
+  ["limits", t.limitsHeading.text],
+  ["constants", t.constantsHeading.text],
+  ["flags", t.flagsHeading.text],
+  ["reconciliation", t.reconciliationHeading.text],
+  ["verify", t.verifyHeading.text],
+  ["verify-snapshot", t.snapshotHeading.text],
+  ["changelog", t.changelogHeading.text],
+];
 
 export default function MethodPage() {
   const text = (copy: { text: string }) => fill(copy.text, SLOTS);
   // Static: read from the repo while the page is built.
   const snapshot = publishedSnapshot();
   return (
-    <article className="max-w-3xl">
-      <h1 className="text-2xl font-semibold sm:text-3xl">{t.title.text}</h1>
-      <p className="mt-2 text-muted-foreground">{text(t.lead)}</p>
-      <p className="mt-2 text-sm text-muted-foreground" data-testid="method-version">
-        {text(t.versions)}
-      </p>
+    <div className="lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-12">
+      <nav
+        aria-label={t.contentsLabel.text}
+        className="hidden self-start lg:sticky lg:top-24 lg:block"
+      >
+        <p className="eyebrow">{t.contentsLabel.text}</p>
+        <ol className="mt-3 space-y-0.5 border-l border-border text-sm">
+          {CONTENTS.map(([id, title]) => (
+            <li key={id}>
+              <a
+                href={`#${id}`}
+                className="-ml-px block border-l border-transparent py-1.5 pl-4 text-muted-foreground transition-colors hover:border-primary hover:text-foreground focus-visible:border-primary focus-visible:text-foreground focus-visible:outline-none"
+              >
+                {title}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <article className="max-w-3xl leading-relaxed text-foreground/90">
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+          {t.title.text}
+        </h1>
+        <p className="mt-3 text-lg text-muted-foreground">{text(t.lead)}</p>
+        <p className="mt-4" data-testid="method-version">
+          <span className="chip h-auto py-1 font-mono whitespace-normal">{text(t.versions)}</span>
+        </p>
 
-      <Section id="data" title={t.dataHeading.text}>
-        {t.data.map((copy) => (
-          <p key={copy.text}>{text(copy)}</p>
-        ))}
-      </Section>
+        <Section id="data" title={t.dataHeading.text}>
+          {t.data.map((copy) => (
+            <p key={copy.text}>{text(copy)}</p>
+          ))}
+        </Section>
 
-      <Section id="readings" title={t.readingsHeading.text}>
-        {t.readings.map((copy) => (
-          <p key={copy.text}>{text(copy)}</p>
-        ))}
-      </Section>
+        <Section id="readings" title={t.readingsHeading.text}>
+          {t.readings.map((copy) => (
+            <p key={copy.text}>{text(copy)}</p>
+          ))}
+        </Section>
 
-      <Section id="return-index" title={t.indexHeading.text}>
-        {t.index.map((copy) => (
-          <p key={copy.text}>{text(copy)}</p>
-        ))}
-      </Section>
+        <Section id="return-index" title={t.indexHeading.text}>
+          {t.index.map((copy) => (
+            <p key={copy.text}>{text(copy)}</p>
+          ))}
+        </Section>
 
-      <Section id="figures" title={t.figuresHeading.text}>
-        <dl className="space-y-6">
-          {FIGURE_ORDER.map((key) => {
-            const figure = FIGURE_TEXTS[key];
-            return (
-              <div key={key} id={`figure-${key}`} data-figure={key}>
-                <dt className="font-semibold">{figure.label.text}</dt>
-                <dd className="mt-1 space-y-1">
-                  <p className="text-muted-foreground italic">{figure.info.text}</p>
-                  <p>{text(figure.definition)}</p>
-                  <p className="text-sm font-medium">{t.figuresLimitsLabel.text}</p>
-                  <ul className="list-disc space-y-1 pl-5 text-sm">
-                    {figure.limits.map((limit) => (
-                      <li key={limit.text}>{text(limit)}</li>
+        <Section id="figures" title={t.figuresHeading.text}>
+          <dl className="space-y-4">
+            {FIGURE_ORDER.map((key) => {
+              const figure = FIGURE_TEXTS[key];
+              return (
+                <div
+                  key={key}
+                  id={`figure-${key}`}
+                  data-figure={key}
+                  className="panel scroll-mt-20 p-4 sm:p-5"
+                >
+                  <dt className="text-base font-semibold text-foreground">{figure.label.text}</dt>
+                  <dd className="mt-1 space-y-1">
+                    <p className="text-muted-foreground italic">{figure.info.text}</p>
+                    <p>{text(figure.definition)}</p>
+                    <p className="eyebrow pt-2">{t.figuresLimitsLabel.text}</p>
+                    <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground marker:text-primary/60">
+                      {figure.limits.map((limit) => (
+                        <li key={limit.text}>{text(limit)}</li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </Section>
+
+        <Section id="short-record" title={t.shortHeading.text}>
+          <p>{text(t.short)}</p>
+        </Section>
+
+        <Section id="ranking" title={t.rankingHeading.text}>
+          <p data-testid="ranking-rule">{t.rankingRule.text}</p>
+          <p>{t.rankingUnranked.text}</p>
+          <p data-testid="ranking-limit">{t.rankingLimit.text}</p>
+          <p>{t.rankingNotAdvice.text}</p>
+        </Section>
+
+        <Section id="limits" title={t.limitsHeading.text}>
+          <dl className="space-y-4">
+            {t.limits.map((limit) => (
+              <div key={limit.title.text}>
+                <dt className="font-semibold text-foreground">{limit.title.text}</dt>
+                <dd className="mt-1">{text(limit.body)}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+
+        <Section id="constants" title={t.constantsHeading.text}>
+          <p>{text(t.constantsLead)}</p>
+          <div className="panel overflow-x-auto">
+            <table className={TABLE} data-testid="constants-table">
+              <thead>
+                <tr>
+                  <th scope="col" className={TH}>
+                    {t.constantName.text}
+                  </th>
+                  <th scope="col" className={TH}>
+                    {t.constantValue.text}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {CONSTANTS.map(([name, value, use]) => (
+                  <tr key={name}>
+                    <th scope="row" className={`${TD} font-normal`}>
+                      <code className="font-mono text-xs break-all text-mint">{name}</code>
+                      <span className="mt-1 block text-muted-foreground">{use}</span>
+                    </th>
+                    <td className={`${TD} text-foreground tabular-nums`}>{value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Section>
+
+        <Section id="flags" title={t.flagsHeading.text}>
+          <p>{text(t.flagsLead)}</p>
+          <dl className="space-y-4" data-testid="flag-list">
+            {FLAG_CODES.map((code) => (
+              <div key={code} id={`flag-${code}`} data-flag={code} className="scroll-mt-20">
+                <dt className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <code className="chip font-mono">{code}</code>
+                  <span className="font-semibold text-foreground">
+                    {FLAG_TEXTS[code].label.text}
+                  </span>
+                </dt>
+                <dd className="mt-1.5 text-sm text-muted-foreground">
+                  {fill(FLAG_TEXTS[code].text.text, {
+                    count: t.flagCountSlot.text,
+                    window: t.flagWindowSlot.text,
+                  })}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+
+        <Section id="reconciliation" title={t.reconciliationHeading.text}>
+          {t.reconciliation.map((copy) => (
+            <p key={copy.text}>{text(copy)}</p>
+          ))}
+          <div className="panel overflow-x-auto">
+            <table className={`${TABLE} tabular-nums`} data-testid="reconciliation-table">
+              <caption className="px-4 py-3 text-left text-sm text-muted-foreground">
+                {t.reconciliationCaption.text}
+              </caption>
+              <thead>
+                <tr>
+                  <td className={TH} />
+                  {RECONCILIATION_EVIDENCE.columns.map((column) => (
+                    <th key={column} scope="col" className={TH}>
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {RECONCILIATION_EVIDENCE.rows.map(([label, ...cells]) => (
+                  <tr key={label}>
+                    <th scope="row" className={`${TD} font-normal`}>
+                      {label}
+                    </th>
+                    {cells.map((cell, i) => (
+                      <td key={i} className={TD}>
+                        {cell}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Section>
+
+        <Section id="verify" title={t.verifyHeading.text}>
+          {t.verify.slice(0, 3).map((copy) => (
+            <p key={copy.text}>{text(copy)}</p>
+          ))}
+          <pre className={PRE}>{t.verifyCommand}</pre>
+          {t.verify.slice(3).map((copy) => (
+            <p key={copy.text}>{text(copy)}</p>
+          ))}
+        </Section>
+
+        <Section id="verify-snapshot" title={t.snapshotHeading.text}>
+          {t.snapshot.map((copy) => (
+            <p key={copy.text}>{text(copy)}</p>
+          ))}
+          {snapshot === null ? (
+            <p
+              className="rounded-lg border border-dashed border-input px-4 py-3 text-sm text-muted-foreground"
+              data-testid="snapshot-none"
+            >
+              {t.snapshotNone.text}
+            </p>
+          ) : (
+            <>
+              <dl className="panel p-4 text-sm">
+                <dt className="eyebrow">{t.snapshotDateLabel.text}</dt>
+                <dd className="mt-1 font-mono text-foreground" data-testid="snapshot-date">
+                  {snapshot.date}
+                </dd>
+                <dt className="eyebrow mt-4">{t.snapshotHashLabel.text}</dt>
+                <dd className="mt-1 font-mono break-all text-mint" data-testid="snapshot-hash">
+                  {snapshot.leaderboardSha256}
+                </dd>
+              </dl>
+              <pre className={PRE}>
+                {t.snapshotCommands.map((line) => fill(line, { date: snapshot.date })).join("\n")}
+              </pre>
+            </>
+          )}
+        </Section>
+
+        <Section id="changelog" title={t.changelogHeading.text}>
+          <p>{text(t.changelogLead)}</p>
+          <dl className="space-y-3" data-testid="changelog">
+            {CHANGELOG.map((entry) => (
+              <div key={entry.version}>
+                <dt className="font-semibold text-foreground">
+                  {entry.version}{" "}
+                  <span className="font-normal text-muted-foreground">({entry.date})</span>
+                </dt>
+                <dd>
+                  <ul className="list-disc pl-5 text-sm text-muted-foreground marker:text-primary/60">
+                    {entry.changes.map((change) => (
+                      <li key={change.text}>{change.text}</li>
                     ))}
                   </ul>
                 </dd>
               </div>
-            );
-          })}
-        </dl>
-      </Section>
-
-      <Section id="short-record" title={t.shortHeading.text}>
-        <p>{text(t.short)}</p>
-      </Section>
-
-      <Section id="ranking" title={t.rankingHeading.text}>
-        <p data-testid="ranking-rule">{t.rankingRule.text}</p>
-        <p>{t.rankingUnranked.text}</p>
-        <p data-testid="ranking-limit">{t.rankingLimit.text}</p>
-        <p>{t.rankingNotAdvice.text}</p>
-      </Section>
-
-      <Section id="limits" title={t.limitsHeading.text}>
-        <dl className="space-y-4">
-          {t.limits.map((limit) => (
-            <div key={limit.title.text}>
-              <dt className="font-semibold">{limit.title.text}</dt>
-              <dd className="mt-1">{text(limit.body)}</dd>
-            </div>
-          ))}
-        </dl>
-      </Section>
-
-      <Section id="constants" title={t.constantsHeading.text}>
-        <p>{text(t.constantsLead)}</p>
-        <div className="overflow-x-auto">
-          <table className={TABLE} data-testid="constants-table">
-            <thead>
-              <tr>
-                <th scope="col" className={TH}>
-                  {t.constantName.text}
-                </th>
-                <th scope="col" className={TH}>
-                  {t.constantValue.text}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {CONSTANTS.map(([name, value, use]) => (
-                <tr key={name}>
-                  <th scope="row" className={`${TD} font-normal`}>
-                    <code className="font-mono text-xs break-all">{name}</code>
-                    <span className="mt-1 block text-muted-foreground">{use}</span>
-                  </th>
-                  <td className={`${TD} tabular-nums`}>{value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Section>
-
-      <Section id="flags" title={t.flagsHeading.text}>
-        <p>{text(t.flagsLead)}</p>
-        <dl className="space-y-4" data-testid="flag-list">
-          {FLAG_CODES.map((code) => (
-            <div key={code} id={`flag-${code}`} data-flag={code}>
-              <dt>
-                <code className="font-mono text-sm">{code}</code>
-                <span className="ml-2 font-semibold">{FLAG_TEXTS[code].label.text}</span>
-              </dt>
-              <dd className="mt-1 text-sm">
-                {fill(FLAG_TEXTS[code].text.text, {
-                  count: t.flagCountSlot.text,
-                  window: t.flagWindowSlot.text,
-                })}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </Section>
-
-      <Section id="reconciliation" title={t.reconciliationHeading.text}>
-        {t.reconciliation.map((copy) => (
-          <p key={copy.text}>{text(copy)}</p>
-        ))}
-        <div className="overflow-x-auto">
-          <table className={`${TABLE} tabular-nums`} data-testid="reconciliation-table">
-            <caption className="pb-2 text-left text-sm text-muted-foreground">
-              {t.reconciliationCaption.text}
-            </caption>
-            <thead>
-              <tr>
-                <td className={TH} />
-                {RECONCILIATION_EVIDENCE.columns.map((column) => (
-                  <th key={column} scope="col" className={TH}>
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {RECONCILIATION_EVIDENCE.rows.map(([label, ...cells]) => (
-                <tr key={label}>
-                  <th scope="row" className={`${TD} font-normal`}>
-                    {label}
-                  </th>
-                  {cells.map((cell, i) => (
-                    <td key={i} className={TD}>
-                      {cell}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Section>
-
-      <Section id="verify" title={t.verifyHeading.text}>
-        {t.verify.slice(0, 3).map((copy) => (
-          <p key={copy.text}>{text(copy)}</p>
-        ))}
-        <pre className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-sm">
-          {t.verifyCommand}
-        </pre>
-        {t.verify.slice(3).map((copy) => (
-          <p key={copy.text}>{text(copy)}</p>
-        ))}
-      </Section>
-
-      <Section id="verify-snapshot" title={t.snapshotHeading.text}>
-        {t.snapshot.map((copy) => (
-          <p key={copy.text}>{text(copy)}</p>
-        ))}
-        {snapshot === null ? (
-          <p className="text-muted-foreground" data-testid="snapshot-none">
-            {t.snapshotNone.text}
-          </p>
-        ) : (
-          <>
-            <dl className="text-sm">
-              <dt className="font-medium">{t.snapshotDateLabel.text}</dt>
-              <dd className="font-mono" data-testid="snapshot-date">
-                {snapshot.date}
-              </dd>
-              <dt className="mt-2 font-medium">{t.snapshotHashLabel.text}</dt>
-              <dd className="font-mono break-all" data-testid="snapshot-hash">
-                {snapshot.leaderboardSha256}
-              </dd>
-            </dl>
-            <pre className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-sm">
-              {t.snapshotCommands.map((line) => fill(line, { date: snapshot.date })).join("\n")}
-            </pre>
-          </>
-        )}
-      </Section>
-
-      <Section id="changelog" title={t.changelogHeading.text}>
-        <p>{text(t.changelogLead)}</p>
-        <dl className="space-y-3" data-testid="changelog">
-          {CHANGELOG.map((entry) => (
-            <div key={entry.version}>
-              <dt className="font-semibold">
-                {entry.version}{" "}
-                <span className="font-normal text-muted-foreground">({entry.date})</span>
-              </dt>
-              <dd>
-                <ul className="list-disc pl-5 text-sm">
-                  {entry.changes.map((change) => (
-                    <li key={change.text}>{change.text}</li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </Section>
-    </article>
+            ))}
+          </dl>
+        </Section>
+      </article>
+    </div>
   );
 }

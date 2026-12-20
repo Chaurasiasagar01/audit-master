@@ -13,9 +13,16 @@ import {
 } from "@/lib/format";
 
 const t = LEADERBOARD_UI;
-const TH = "border-b border-border px-3 py-2 align-bottom font-medium whitespace-nowrap";
-const TD = "border-b border-border px-3 py-2 align-top";
-const LINK = "underline underline-offset-2";
+const TH =
+  "border-b border-border bg-muted/60 px-4 py-3 align-bottom text-xs font-medium tracking-wide whitespace-nowrap text-muted-foreground";
+const TD = "border-b border-border/70 px-4 py-3 align-top group-last/row:border-b-0";
+const LINK = "link";
+
+/** Green for a gain, red for a loss. The sign is printed too (spec 05.7). */
+function tone(value: number | null): string {
+  if (value === null || value === 0) return "";
+  return value > 0 ? "text-positive" : "text-negative";
+}
 const COLUMNS = 10;
 
 /** A null figure is "n/a", never a blank (spec 05.4). */
@@ -48,6 +55,7 @@ export function ClaimLink({ claim, text }: { claim: AiClaim; text: string }) {
 function Row({ row }: { row: LeaderboardRow }) {
   return (
     <tr
+      className="group/row transition-colors hover:bg-muted/40"
       data-testid="leaderboard-row"
       data-address={row.address}
       data-rank={row.rank ?? ""}
@@ -55,7 +63,7 @@ function Row({ row }: { row: LeaderboardRow }) {
     >
       <td className={`${TD} tabular-nums`} data-column="rank">
         {row.rank !== null ? (
-          row.rank
+          <span className="font-mono text-sm font-medium text-foreground">{row.rank}</span>
         ) : (
           <span className="text-muted-foreground">
             {t.unranked.text}
@@ -67,19 +75,22 @@ function Row({ row }: { row: LeaderboardRow }) {
           </span>
         )}
       </td>
-      <th scope="row" className={`${TD} text-left font-medium`} data-column="name">
+      <th scope="row" className={`${TD} min-w-44 text-left font-medium`} data-column="name">
         {/* No prefetch: opening an audit page runs a live audit. */}
         <Link href={`/a/${row.address}`} prefetch={false} className={LINK}>
           {row.name}
         </Link>
       </th>
-      <td className={`${TD} font-mono text-xs whitespace-nowrap`} data-column="address">
+      <td
+        className={`${TD} font-mono text-xs whitespace-nowrap text-muted-foreground`}
+        data-column="address"
+      >
         {shortAddress(row.address)}
       </td>
       <td className={TD} data-column="kind">
-        {row.kind === "vault" ? t.kindVault.text : t.kindAccount.text}
+        <span className="chip">{row.kind === "vault" ? t.kindVault.text : t.kindAccount.text}</span>
       </td>
-      <td className={TD} data-column="claim">
+      <td className={`${TD} min-w-36`} data-column="claim">
         {row.aiClaim === null ? (
           <span className="text-muted-foreground">{t.noClaim.text}</span>
         ) : (
@@ -89,7 +100,10 @@ function Row({ row }: { row: LeaderboardRow }) {
           />
         )}
       </td>
-      <td className={`${TD} text-right tabular-nums`} data-column="return">
+      <td
+        className={`${TD} text-right font-medium tabular-nums ${tone(row.return)}`}
+        data-column="return"
+      >
         <Figure value={row.return === null ? null : formatSignedPercent(row.return)} />
       </td>
       <td className={`${TD} text-right tabular-nums`} data-column="worstDrop">
@@ -100,7 +114,7 @@ function Row({ row }: { row: LeaderboardRow }) {
           value={row.riskAdjustedReturn === null ? null : formatNumber(row.riskAdjustedReturn, 2)}
         />
       </td>
-      <td className={`${TD} text-right tabular-nums`} data-column="vsBtc">
+      <td className={`${TD} text-right tabular-nums ${tone(row.vsBtc)}`} data-column="vsBtc">
         <Figure
           value={
             row.vsBtc === null
@@ -137,8 +151,11 @@ export function LeaderboardTable({
   const ranked = rows.filter((row) => row.rank !== null);
   const unranked = rows.filter((row) => row.rank === null);
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left text-sm" data-testid="leaderboard-table">
+    <div className="panel overflow-x-auto">
+      <table
+        className="w-full border-separate border-spacing-0 text-left text-sm"
+        data-testid="leaderboard-table"
+      >
         <caption className="sr-only">{fill(t.caption.text, { date: snapshotDate })}</caption>
         <thead>
           <tr>
@@ -187,7 +204,7 @@ export function LeaderboardTable({
               <th
                 scope="rowgroup"
                 colSpan={COLUMNS}
-                className="border-b border-border bg-muted px-3 py-2 text-left text-xs font-medium text-muted-foreground"
+                className="border-y border-border bg-surface px-4 py-2 text-left text-xs font-medium tracking-wide text-muted-foreground"
               >
                 {t.unrankedGroup.text}
               </th>

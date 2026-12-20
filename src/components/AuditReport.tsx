@@ -42,31 +42,42 @@ const btcFall = formatPercent(BTC_FALL_THRESHOLD).replace(".0%", "%");
 function NotAvailable({ reason }: { reason: FlagCode | null }) {
   return (
     <>
-      <span className="text-2xl font-semibold text-muted-foreground">
+      <span className="text-2xl font-semibold tracking-tight text-muted-foreground">
         {AUDIT_UI.notAvailable.text}
       </span>
-      <span className="mt-1 block text-sm text-muted-foreground">
+      <span className="mt-1.5 block text-sm leading-relaxed text-muted-foreground">
         {reason === null ? NOT_AVAILABLE_FALLBACK.text : FLAG_TEXTS[reason].reason.text}
       </span>
     </>
   );
 }
 
+/** Green for a gain, red for a loss. The sign is printed too (spec 05.7). */
+function tone(value: number | null | undefined): string {
+  if (value === null || value === undefined || value === 0) return "";
+  return value > 0 ? "text-positive" : "text-negative";
+}
+
+const VALUE = "text-2xl font-semibold tracking-tight tabular-nums sm:text-[1.7rem]";
+
 function Figure({
   figure,
   value,
   reason,
+  signed,
   children,
 }: {
   figure: FigureKey;
   /** The formatted value, or null for "n/a". */
   value: string | null;
   reason: FlagCode | null;
+  /** The number behind a signed figure, to colour it as a gain or a loss. */
+  signed?: number | null;
   children?: ReactNode;
 }) {
   const text = FIGURE_TEXTS[figure];
   return (
-    <div className="rounded-lg border border-border p-4" data-figure={figure}>
+    <div className="panel p-4 transition-colors hover:border-input sm:p-5" data-figure={figure}>
       <dt className="flex items-center gap-1 text-sm font-medium text-muted-foreground">
         {text.label.text}
         <InfoPopover
@@ -74,13 +85,15 @@ function Figure({
           text={text.info.text}
         />
       </dt>
-      <dd className="mt-1">
+      <dd className="mt-2">
         {value === null ? (
           <NotAvailable reason={reason} />
         ) : (
-          <span className="text-2xl font-semibold tabular-nums">{value}</span>
+          <span className={`${VALUE} ${tone(signed)}`}>{value}</span>
         )}
-        {children ? <div className="mt-1 text-sm text-muted-foreground">{children}</div> : null}
+        {children ? (
+          <div className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{children}</div>
+        ) : null}
       </dd>
     </div>
   );
@@ -88,9 +101,12 @@ function Figure({
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mt-10">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      <div className="mt-3">{children}</div>
+    <section className="mt-12">
+      <h2 className="flex items-center gap-3 text-lg font-semibold tracking-tight">
+        <span aria-hidden="true" className="h-4 w-1 rounded-full bg-primary" />
+        {title}
+      </h2>
+      <div className="mt-4">{children}</div>
     </section>
   );
 }
@@ -143,35 +159,51 @@ export function AuditReport({
 
   return (
     <article>
-      <p className="text-sm text-muted-foreground">
-        {subject.kind === "vault" ? AUDIT_UI.kindVault.text : AUDIT_UI.kindAccount.text}
-        {" · "}
-        {fill(AUDIT_UI.asOf.text, { date: formatDateTime(report.asOf) })}
-      </p>
-      <p className="mt-1 font-mono text-sm break-all" data-testid="subject-address">
-        {subject.address}
-      </p>
-
-      {/* An "AI agent" claim is shown only with its source (spec 05.3; no source, no label). */}
-      {aiClaim ? (
-        <p className="mt-1 text-sm text-muted-foreground" data-testid="ai-claim">
-          {fill(LEADERBOARD_UI.auditClaim.text, { claimedBy: aiClaim.claimedBy })}{" "}
-          <ClaimLink claim={aiClaim} text={LEADERBOARD_UI.auditClaimSource.text} />
+      <header className="panel relative isolate overflow-hidden p-5 sm:p-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(55%_90%_at_100%_0%,rgba(80,210,193,0.13),transparent_70%)]"
+        />
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+          <span className="chip border-primary/40 bg-primary/10 text-primary">
+            {subject.kind === "vault" ? AUDIT_UI.kindVault.text : AUDIT_UI.kindAccount.text}
+          </span>
+          <span>{fill(AUDIT_UI.asOf.text, { date: formatDateTime(report.asOf) })}</span>
         </p>
-      ) : null}
+        <p
+          className="mt-3 font-mono text-sm break-all text-muted-foreground"
+          data-testid="subject-address"
+        >
+          {subject.address}
+        </p>
 
-      {/* 1. Verdict */}
-      <h1 className="mt-4 text-2xl leading-snug font-semibold sm:text-3xl" data-testid="verdict">
-        {report.verdict.text}
-      </h1>
+        {/* An "AI agent" claim is shown only with its source (spec 05.3; no source, no label). */}
+        {aiClaim ? (
+          <p className="mt-2 text-sm text-muted-foreground" data-testid="ai-claim">
+            {fill(LEADERBOARD_UI.auditClaim.text, { claimedBy: aiClaim.claimedBy })}{" "}
+            <ClaimLink claim={aiClaim} text={LEADERBOARD_UI.auditClaimSource.text} />
+          </p>
+        ) : null}
+
+        {/* 1. Verdict */}
+        <h1
+          className="mt-5 max-w-4xl text-2xl leading-snug font-semibold tracking-tight text-balance sm:text-[2rem] sm:leading-tight"
+          data-testid="verdict"
+        >
+          {report.verdict.text}
+        </h1>
+      </header>
 
       {/* 2. Badges: short record, then every flag */}
       {record.shortRecord || flags.length > 0 ? (
-        <div className="mt-5" data-testid="badges">
+        <div
+          className="mt-4 rounded-xl border border-warning/25 bg-warning/[0.04] p-4 sm:p-5"
+          data-testid="badges"
+        >
           <ul className="flex flex-wrap gap-2">
             {record.shortRecord ? (
               <li>
-                <Badge variant="default" data-badge="short_record">
+                <Badge variant="warning" data-badge="short_record">
                   {SHORT_RECORD_TEXTS.badge.text}
                 </Badge>
               </li>
@@ -185,7 +217,7 @@ export function AuditReport({
             ))}
           </ul>
           <h2 className="mt-4 text-sm font-semibold">{AUDIT_UI.notesHeading.text}</h2>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground marker:text-warning/70">
             {record.shortRecord ? (
               <li>
                 <strong className="text-foreground">{SHORT_RECORD_TEXTS.badge.text}</strong>
@@ -217,23 +249,21 @@ export function AuditReport({
 
       {/* Vault: name, leader and description above the figures */}
       {subject.vault ? (
-        <section className="mt-8 rounded-lg bg-muted p-4" data-testid="vault">
-          <h2 className="text-sm font-medium text-muted-foreground">
-            {AUDIT_UI.vaultHeading.text}
-          </h2>
-          <p className="mt-1 text-xl font-semibold">{subject.vault.name}</p>
+        <section className="panel mt-4 p-4 sm:p-5" data-testid="vault">
+          <h2 className="eyebrow">{AUDIT_UI.vaultHeading.text}</h2>
+          <p className="mt-2 text-xl font-semibold tracking-tight">{subject.vault.name}</p>
           <p className="mt-1 text-sm">
             {AUDIT_UI.vaultLeader.text}:{" "}
             <Link
               href={`/a/${subject.vault.leader}`}
               prefetch={false}
-              className="font-mono break-all underline underline-offset-2"
+              className="link font-mono text-xs break-all sm:text-sm"
             >
               {subject.vault.leader}
             </Link>
           </p>
           {subject.vault.description ? (
-            <p className="mt-2 text-sm whitespace-pre-line text-muted-foreground">
+            <p className="mt-3 max-w-3xl text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
               {subject.vault.description}
             </p>
           ) : null}
@@ -247,8 +277,14 @@ export function AuditReport({
             figure="return"
             value={figures.return === null ? null : formatSignedPercent(figures.return)}
             reason={reason("return")}
+            signed={figures.return}
           />
-          <Figure figure="profitUsd" value={formatUsd(figures.profitUsd)} reason={null} />
+          <Figure
+            figure="profitUsd"
+            value={formatUsd(figures.profitUsd)}
+            reason={null}
+            signed={figures.profitUsd}
+          />
           <Figure
             figure="vsBtc"
             value={
@@ -257,6 +293,7 @@ export function AuditReport({
                 : fill(AUDIT_UI.points.text, { value: formatSignedPoints(figures.vsBtc) })
             }
             reason={reason("vsBtc")}
+            signed={figures.vsBtc}
           />
           <Figure
             figure="worstDrop"
@@ -280,6 +317,7 @@ export function AuditReport({
             figure="worstWeek"
             value={figures.worstWeek === null ? null : formatSignedPercent(figures.worstWeek.value)}
             reason={reason("worstWeek")}
+            signed={figures.worstWeek?.value ?? null}
           >
             {figures.worstWeek ? dated(figures.worstWeek) : null}
             {figures.worstWeek && record.dailyResolutionFrom !== null
@@ -295,6 +333,7 @@ export function AuditReport({
                 figures.worstPeriod === null ? null : formatSignedPercent(figures.worstPeriod.value)
               }
               reason={reason("worstPeriod")}
+              signed={figures.worstPeriod?.value ?? null}
             >
               {figures.worstPeriod ? dated(figures.worstPeriod) : null}
             </Figure>
@@ -307,6 +346,7 @@ export function AuditReport({
                 : formatNumber(figures.riskAdjustedReturn, 2)
             }
             reason={reason("riskAdjustedReturn")}
+            signed={figures.riskAdjustedReturn}
           />
           <Figure
             figure="recordLength"
@@ -337,7 +377,7 @@ export function AuditReport({
 
       {/* Trade-level figures, with the fills they cover (ADR 0014) */}
       <Section title={AUDIT_UI.tradesHeading.text}>
-        <p className="text-sm text-muted-foreground" data-testid="fills-coverage">
+        <p className="text-sm leading-relaxed text-muted-foreground" data-testid="fills-coverage">
           {trades.fillsFrom === null || trades.fillsTo === null
             ? AUDIT_UI.fillsNone.text
             : fill(AUDIT_UI.fillsCoverage.text, {
@@ -377,9 +417,9 @@ export function AuditReport({
         {points.length === 0 ? (
           <p className="text-sm text-muted-foreground">{AUDIT_UI.chartEmpty.text}</p>
         ) : (
-          <figure>
+          <figure className="panel p-3 sm:p-5">
             <AccountValueChart points={points} periods={periods} showIndex={!unusable} />
-            <figcaption className="mt-2 text-sm text-muted-foreground">
+            <figcaption className="mt-3 px-1 text-sm leading-relaxed text-muted-foreground">
               {AUDIT_UI.chartCaption.text}{" "}
               <span data-testid="chart-shading-note">
                 {unusable ? (
@@ -388,20 +428,20 @@ export function AuditReport({
                   <>
                     <span
                       aria-hidden="true"
-                      className="mr-1 inline-block size-3 rounded-sm border border-border bg-foreground/10 align-middle"
+                      className="mr-1.5 inline-block size-3 rounded-sm border border-negative/50 bg-negative/20 align-middle"
                     />
                     {AUDIT_UI.chartShading.text}
                   </>
                 )}
               </span>
             </figcaption>
-            <details className="mt-3">
-              <summary className="cursor-pointer text-sm font-medium underline underline-offset-2">
+            <details className="mt-3 px-1">
+              <summary className="link inline cursor-pointer text-sm font-medium">
                 {fill(AUDIT_UI.tableSummary.text, { count: formatNumber(points.length) })}
               </summary>
-              <div className="mt-2 max-h-96 overflow-auto rounded-lg border border-border">
+              <div className="mt-3 max-h-96 overflow-auto rounded-lg border border-border bg-background">
                 <table className="w-full text-right text-sm tabular-nums" data-testid="chart-table">
-                  <thead className="sticky top-0 bg-muted text-muted-foreground">
+                  <thead className="sticky top-0 bg-muted text-xs text-muted-foreground">
                     <tr>
                       <th scope="col" className="px-3 py-2 text-left font-medium">
                         {AUDIT_UI.tableDate.text}
@@ -424,7 +464,7 @@ export function AuditReport({
                   </thead>
                   <tbody>
                     {series.readings.map(([t, accountValue, pnl, index], i) => (
-                      <tr key={t} className="border-t border-border">
+                      <tr key={t} className="border-t border-border/70 hover:bg-muted/40">
                         <th scope="row" className="px-3 py-1.5 text-left font-normal">
                           {formatDateTime(t)}
                         </th>
@@ -455,11 +495,13 @@ export function AuditReport({
                 AUDIT_UI.btcThis.text,
                 figures.return === null ? null : formatSignedPercent(figures.return),
                 reason("return"),
+                figures.return,
               ],
               [
                 AUDIT_UI.btcBtc.text,
                 figures.btcReturn === null ? null : formatSignedPercent(figures.btcReturn),
                 reasonFor(report, BTC_RETURN_REASONS),
+                figures.btcReturn,
               ],
               [
                 AUDIT_UI.btcDifference.text,
@@ -467,23 +509,24 @@ export function AuditReport({
                   ? null
                   : fill(AUDIT_UI.points.text, { value: formatSignedPoints(figures.vsBtc) }),
                 reason("vsBtc"),
+                figures.vsBtc,
               ],
             ] as const
-          ).map(([label, value, why]) => (
-            <div key={label} className="rounded-lg border border-border p-4">
+          ).map(([label, value, why, amount]) => (
+            <div key={label} className="panel p-4 sm:p-5">
               <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
-              <dd className="mt-1">
+              <dd className="mt-2">
                 {value === null ? (
                   <NotAvailable reason={why} />
                 ) : (
-                  <span className="text-2xl font-semibold tabular-nums">{value}</span>
+                  <span className={`${VALUE} ${tone(amount)}`}>{value}</span>
                 )}
               </dd>
             </div>
           ))}
         </dl>
         {record.start !== null && record.end !== null ? (
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             {fill(AUDIT_UI.btcDates.text, {
               from: formatDate(record.start),
               to: formatDate(record.end),
@@ -500,19 +543,24 @@ export function AuditReport({
 
       {/* 6. Share, download, hash */}
       <Section title={AUDIT_UI.reportHeading.text}>
-        <ShareBar address={subject.address} json={json} shareText={report.verdict.text} />
-        <p className="mt-4 text-sm text-muted-foreground">{AUDIT_UI.hashLabel.text}</p>
-        <code className="mt-1 block font-mono text-sm break-all" data-testid="report-sha256">
-          {sha256}
-        </code>
-        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <Link href="/method#verify" className="underline underline-offset-2">
-            {AUDIT_UI.hashHelp.text}
-          </Link>
-          <Link href="/method" className="underline underline-offset-2">
-            {AUDIT_UI.methodLink.text}
-          </Link>
-        </p>
+        <div className="panel p-4 sm:p-5">
+          <ShareBar address={subject.address} json={json} shareText={report.verdict.text} />
+          <p className="eyebrow mt-6">{AUDIT_UI.hashLabel.text}</p>
+          <code
+            className="mt-2 block rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs break-all text-mint sm:text-sm"
+            data-testid="report-sha256"
+          >
+            {sha256}
+          </code>
+          <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <Link href="/method#verify" className="link">
+              {AUDIT_UI.hashHelp.text}
+            </Link>
+            <Link href="/method" className="link">
+              {AUDIT_UI.methodLink.text}
+            </Link>
+          </p>
+        </div>
       </Section>
     </article>
   );

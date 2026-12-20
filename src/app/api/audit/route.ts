@@ -12,6 +12,9 @@ function errorResponse(
   return Response.json({ error }, { status, headers: { "Cache-Control": "no-store", ...headers } });
 }
 
+/** An audit gives up on Hyperliquid at 45 s (AUDIT_DEADLINE_MS); the host must outlast that. */
+export const maxDuration = 60;
+
 /**
  * GET /api/audit?address=<address> (spec 05.6): the canonical report bytes,
  * exactly the downloadable file, with its SHA-256 in a header.

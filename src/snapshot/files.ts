@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import type { AuditInputs } from "@/engine/inputs";
 import { sha256Hex } from "@/engine/hash";
@@ -34,8 +42,33 @@ function writeAtomic(file: string, content: string): void {
   renameSync(temporary, file);
 }
 
-/** Writes the dated folder first and current.json last, so current never points at a partial folder. */
+/** The per-address folders of a dated snapshot. Everything in them belongs to a listed address. */
+const ADDRESS_FOLDERS = ["inputs", "reports"] as const;
+
+/** Files in the per-address folders that the snapshot's own file list does not name. */
+function strayFiles(directory: string, expected: ReadonlyMap<string, string>): string[] {
+  const stray: string[] = [];
+  for (const folder of ADDRESS_FOLDERS) {
+    const full = path.join(directory, folder);
+    if (!existsSync(full)) continue;
+    for (const name of readdirSync(full).sort()) {
+      const file = `${folder}/${name}`;
+      if (!expected.has(file)) stray.push(file);
+    }
+  }
+  return stray;
+}
+
+/**
+ * Writes the dated folder first and current.json last, so current never
+ * points at a partial folder. Rebuilding a date that already exists drops
+ * the files of addresses no longer listed: a snapshot holds its own list
+ * and nothing else (spec 06.2).
+ */
 export function writeSnapshot(root: string, snapshot: Snapshot): void {
+  for (const file of strayFiles(path.join(root, snapshot.snapshotDate), snapshot.files)) {
+    rmSync(path.join(root, snapshot.snapshotDate, file));
+  }
   for (const [file, content] of snapshot.files) {
     writeAtomic(path.join(root, snapshot.snapshotDate, file), content);
   }
@@ -115,6 +148,9 @@ export function verifySnapshot(root: string): string[] {
     const committed = read(file);
     if (committed === null) problems.push(`${file} is missing.`);
     else if (committed !== expected) problems.push(`${file} is not what the engine produces.`);
+  }
+  for (const file of strayFiles(directory, rebuilt.files)) {
+    problems.push(`${file} does not belong to any listed address.`);
   }
   if (rebuilt.leaderboardSha256 !== published.leaderboardSha256) {
     problems.push(

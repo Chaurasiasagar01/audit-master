@@ -29,10 +29,20 @@ export const LIVE_CACHE_LIFE = {
 /**
  * [Proposed] A rate-limit or upstream failure is held for at most this long,
  * so a struggling upstream is not hit again by every reload. It is also the
- * `Retry-After` value ("Try again in a minute", spec 05.6). The cache profile
- * used for it is Next's built-in `seconds` (expires after 60 seconds).
+ * `Retry-After` value ("Try again in a minute", spec 05.6).
  */
 export const TRANSIENT_ERROR_SECONDS = 60;
+
+/**
+ * The lifetime of a held failure. Not Next's built-in `seconds` profile: that
+ * one revalidates after 1 second, so every reload a second apart would run
+ * the whole audit again against an upstream that is already struggling.
+ */
+export const TRANSIENT_ERROR_LIFE = {
+  stale: 30,
+  revalidate: TRANSIENT_ERROR_SECONDS,
+  expire: TRANSIENT_ERROR_SECONDS + 1,
+} as const;
 
 export const TRANSIENT_ERROR_CODES: readonly AuditErrorCode[] = ["rate_limited", "upstream_error"];
 
@@ -77,7 +87,7 @@ async function sharedBtcCandles(key: string): Promise<SharedResult> {
     return { ok: true, response };
   } catch (error) {
     if (!isAuditError(error)) throw error;
-    cacheLife("seconds");
+    cacheLife(TRANSIENT_ERROR_LIFE);
     console.log(
       JSON.stringify({
         event: "shared_fetch",
@@ -85,6 +95,8 @@ async function sharedBtcCandles(key: string): Promise<SharedResult> {
         durationMs: Math.round(performance.now() - started),
         upstreamCalls: client.stats.requests,
         errorCode: error.code,
+        reason: error.details.reason,
+        status: error.details.status,
       }),
     );
     return { ok: false, code: error.code, message: error.message, details: error.details };

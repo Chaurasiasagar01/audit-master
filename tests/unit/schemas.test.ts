@@ -90,6 +90,11 @@ describe("schemas fail loudly on a mismatch", () => {
     );
   });
 
+  it("rejects an allTime window with no readings; a finer window may be empty", () => {
+    expect(portfolioSchema.safeParse(portfolio({ allTime: window([]) })).success).toBe(false);
+    expect(portfolioSchema.safeParse(portfolio({ day: window([]) })).success).toBe(true);
+  });
+
   it("rejects a window whose timestamps do not increase", () => {
     expect(portfolioSchema.safeParse(portfolio({ month: window([2, 2]) })).success).toBe(false);
   });

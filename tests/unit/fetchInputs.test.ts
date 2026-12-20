@@ -204,6 +204,28 @@ describe("fetchInputs behaviour", () => {
     expect(result.fills).toHaveLength(FILLS_PAGE_SIZE * FILLS_MAX_PAGES);
   });
 
+  it("fails with upstream_error when fills come back out of time order", async () => {
+    const fill = (time: number, tid: number) => ({
+      closedPnl: "0.0",
+      coin: "BTC",
+      dir: "Open Long",
+      fee: "0.1",
+      feeToken: "USDC",
+      px: "1",
+      sz: "1",
+      startPosition: "0.0",
+      side: "B",
+      time,
+      tid,
+      oid: 1,
+      hash: "0x0",
+    });
+    const { client } = scriptedClient(() => [fill(20, 1), fill(10, 2)]);
+    const error = await caught(fetchFills(client, memoryCache(), "0xabc"));
+    expect(error.code).toBe("upstream_error");
+    expect(error.details).toEqual({ reason: "fills_order", requestType: "userFillsByTime" });
+  });
+
   it("bounds the candle request at the end of the current UTC day so it caches all day", () => {
     const midnight = Date.UTC(2026, 11, 20);
     expect(candleEndTime(midnight)).toBe(midnight + 86_400_000);

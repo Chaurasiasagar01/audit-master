@@ -58,6 +58,10 @@ function offlineClient(): InfoClient {
 export function fixtureMode(): FixtureMode | null {
   const directory = process.env.AUDIT_FIXTURES_DIR;
   if (directory === undefined || directory === "") return null;
+  // Spec 07.6: never in a deployment. Recorded answers must not be served as live audits.
+  if (process.env.VERCEL_ENV === "production") {
+    throw new Error("AUDIT_FIXTURES_DIR is set in a production deployment. Remove it.");
+  }
   const root = path.resolve(directory);
   const manifest = JSON.parse(readFileSync(path.join(root, "manifest.json"), "utf8")) as {
     recordedAt: number;

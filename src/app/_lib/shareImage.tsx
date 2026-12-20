@@ -7,13 +7,16 @@ import { SHARE_IMAGE_SIZE, type ShareImageContent, shareSentenceFontSize } from 
  * Draws the share image (spec 05.3) with next/og: no headless browser, and
  * the font is the one next/og ships, so nothing is fetched over the network.
  *
- * Black on white only. Logo and colours are not decided (ADR 0011, open
- * question 15). next/og lays out with flexbox and inline styles, not the
- * site's Tailwind classes.
+ * The site's dark theme (ADR 0022): the brand in the accent colour on the
+ * page background. Still no logo, no figure and no chart (ADR 0021).
+ * next/og lays out with flexbox and inline styles, not the site's Tailwind
+ * classes, so the colours are repeated here.
  */
-const INK = "#0a0a0a";
-const QUIET = "#525252";
-const RULE = "#d4d4d4";
+const BACKGROUND = "#0a1216";
+const INK = "#f6fefd";
+const QUIET = "#94a3a1";
+const RULE = "#1d2e35";
+const ACCENT = "#50d2c1";
 
 function ShareImage({ content }: { content: ShareImageContent }) {
   return (
@@ -24,13 +27,16 @@ function ShareImage({ content }: { content: ShareImageContent }) {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        backgroundColor: "#ffffff",
+        backgroundColor: BACKGROUND,
+        backgroundImage:
+          "radial-gradient(circle at 100% 0%, rgba(80, 210, 193, 0.22) 0%, rgba(10, 18, 22, 0) 55%)",
+        borderTop: `10px solid ${ACCENT}`,
         color: INK,
-        padding: "56px 72px",
+        padding: "50px 72px 56px",
       }}
     >
       <div style={{ display: "flex", flexDirection: "column" }}>
-        <div style={{ display: "flex", fontSize: 36 }}>{content.brand}</div>
+        <div style={{ display: "flex", fontSize: 36, color: ACCENT }}>{content.brand}</div>
         {content.address === null ? null : (
           <div style={{ display: "flex", marginTop: 8, fontSize: 30, color: QUIET }}>
             {content.address}

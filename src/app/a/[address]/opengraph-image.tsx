@@ -10,6 +10,9 @@ import { SHARE_IMAGE_SIZE, SHARE_IMAGE_TYPE, shareImageContent } from "@/lib/sha
 export const size = SHARE_IMAGE_SIZE;
 export const contentType = SHARE_IMAGE_TYPE;
 
+/** An audit gives up on Hyperliquid at 45 s (AUDIT_DEADLINE_MS); the host must outlast that. */
+export const maxDuration = 60;
+
 /**
  * GET /a/<address>/opengraph-image (spec 05.1): the share image.
  *

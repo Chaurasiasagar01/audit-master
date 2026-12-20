@@ -52,6 +52,7 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0019](adr/0019-live-cache-and-audit-page-rendering.md) | Live results cached as values with `use cache: remote`; the audit page renders in one piece | Proposed |
 | [0020](adr/0020-ledger-not-in-inputs-hash.md) | `inputsHash` does not cover the ledger | Accepted |
 | [0021](adr/0021-snapshot-layout-and-share-image.md) | How the snapshot is stored and tested, and how the share image is made | Proposed |
+| [0022](adr/0022-visual-theme.md) | One dark theme in the Hyperliquid palette | Accepted |
 
 ## Architecture
 

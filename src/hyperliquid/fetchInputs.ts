@@ -135,6 +135,17 @@ export async function fetchFills(
     maxPages,
     startTime: 0,
   });
+  // The engine reads the first fill as the earliest (coverage dates, the
+  // mid-position check). Paging forward gives that order; if it ever does
+  // not, that is a changed upstream, not a figure to get quietly wrong.
+  for (let i = 1; i < result.items.length; i += 1) {
+    if (result.items[i]!.time < result.items[i - 1]!.time) {
+      throw new AuditError("upstream_error", "Hyperliquid returned fills out of time order.", {
+        reason: "fills_order",
+        requestType: "userFillsByTime",
+      });
+    }
+  }
   return { fills: result.items, complete: result.complete };
 }
 

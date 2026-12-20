@@ -11,6 +11,7 @@ import { type Copy, placeholder } from "./copy";
  */
 export const METHOD_TEXT = {
   title: placeholder("Method"),
+  contentsLabel: placeholder("On this page"),
   lead: placeholder(
     "Every figure is computed the same way for every address, from public Hyperliquid data only. This page gives every definition and its known limits.",
   ),

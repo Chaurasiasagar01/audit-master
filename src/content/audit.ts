@@ -83,4 +83,8 @@ export const HOME_UI = {
     "A report card for a Hyperliquid account or vault, built only from its public trading history.",
   ),
   navMethod: placeholder("Method"),
+  navLabel: placeholder("Main"),
+  skipToContent: placeholder("Skip to content"),
+  eyebrow: placeholder("Hyperliquid · public onchain data"),
+  searchPending: placeholder("Auditing…"),
 } satisfies Record<string, Copy>;
