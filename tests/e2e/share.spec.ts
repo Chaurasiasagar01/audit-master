@@ -15,7 +15,7 @@ const STATES = [
   { name: "a vault", path: fixture("vault-small").address, cache: "public, s-maxage=600" },
   { name: "a short record", path: fixture("vault-hlp").address, cache: "public, s-maxage=600" },
   {
-    name: "a not-computable record",
+    name: "a record that lost nearly everything",
     path: fixture("account-perp-only").address,
     cache: "public, s-maxage=600",
   },

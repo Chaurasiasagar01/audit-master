@@ -80,8 +80,8 @@ describe("golden CSV exports (spec 03.10, day 2)", () => {
         .slice(1)
         .map((line) => line.split(","));
       expect(rows).toHaveLength(report.record.readings);
-      const lastIndex = Number(rows[rows.length - 1]![7]);
-      const worst = Math.max(...rows.map((row) => Number(row[9])));
+      const lastIndex = Number(rows[rows.length - 1]![11]);
+      const worst = Math.max(...rows.map((row) => Number(row[13])));
       expect(Number((lastIndex - 1).toFixed(6))).toBe(report.figures.return);
       expect(Number(worst.toFixed(6))).toBe(report.figures.worstDrop);
     },

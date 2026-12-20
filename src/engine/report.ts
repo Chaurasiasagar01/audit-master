@@ -19,6 +19,7 @@ import {
 import { sha256Hex } from "./hash";
 import type { AuditInputs, SubjectKind } from "./inputs";
 import { reconcile, type ReconciliationStatus } from "./reconcile";
+import { ledgerFlows } from "./flows";
 import { buildReturnIndex } from "./returnIndex";
 import { round6 } from "./round";
 import { resolutionOf, stitchReadings } from "./stitch";
@@ -30,11 +31,12 @@ export type FlagCode =
   | "btc_not_available"
   | "fills_capped"
   | "fills_start_mid_position"
+  | "flows_estimated"
   | "no_closing_fills"
   | "no_positive_closed_pnl"
   | "not_computable"
   | "step_floored"
-  | "steps_skipped_zero_value"
+  | "steps_skipped_low_capital"
   | "stitch_window_skipped"
   | "worst_week_not_available"
   | "zero_worst_drop";
@@ -43,11 +45,12 @@ export const FLAG_CODES: readonly FlagCode[] = [
   "btc_not_available",
   "fills_capped",
   "fills_start_mid_position",
+  "flows_estimated",
   "no_closing_fills",
   "no_positive_closed_pnl",
   "not_computable",
   "step_floored",
-  "steps_skipped_zero_value",
+  "steps_skipped_low_capital",
   "stitch_window_skipped",
   "worst_week_not_available",
   "zero_worst_drop",
@@ -142,9 +145,9 @@ function sortFlags(flags: Flag[]): Flag[] {
 /**
  * SHA-256 over the canonical JSON of the raw inputs (spec 04.2).
  *
- * Since method 1.1.0 this covers the ledger too: the event timeline is
- * built from it, and every caller fetches it (ADR 0023, which carries out
- * what ADR 0020 set down for this case).
+ * Since method 1.1.0 this covers the ledger too: the event timeline is built
+ * from it and every caller fetches it (ADR 0023). Since 2.0.0 the return
+ * index reads it as well (ADR 0026).
  */
 export function hashInputs(inputs: AuditInputs): string {
   return sha256Hex(canonicalJson(inputs));
@@ -173,7 +176,7 @@ export function buildReport(inputs: AuditInputs): Report {
   if (trades.winRate === null) flags.push({ code: "no_closing_fills" });
   if (trades.luckCheck === null) flags.push({ code: "no_positive_closed_pnl" });
 
-  const returnIndex = buildReturnIndex(stitched);
+  const returnIndex = buildReturnIndex(stitched, ledgerFlows(inputs.ledger, inputs.address));
   const computable = returnIndex !== null && returnIndex.readings.length >= 2;
 
   let record: Report["record"];
@@ -210,8 +213,11 @@ export function buildReport(inputs: AuditInputs): Report {
     series = { readings: [], btcDailyCloses: [] };
   } else {
     const { readings, index, steps } = returnIndex;
-    if (returnIndex.skippedZeroValue > 0) {
-      flags.push({ code: "steps_skipped_zero_value", count: returnIndex.skippedZeroValue });
+    if (returnIndex.skippedLowCapital > 0) {
+      flags.push({ code: "steps_skipped_low_capital", count: returnIndex.skippedLowCapital });
+    }
+    if (returnIndex.flowsEstimated > 0) {
+      flags.push({ code: "flows_estimated", count: returnIndex.flowsEstimated });
     }
     if (returnIndex.floored > 0) flags.push({ code: "step_floored", count: returnIndex.floored });
 
@@ -221,8 +227,8 @@ export function buildReport(inputs: AuditInputs): Report {
     const days = (end - start) / DAY_MS;
     const resolution = resolutionOf(times);
 
-    // ADR 0018: a floored step is almost always a deposit inside the step, not a
-    // wipeout, so a floored record has no return-index figures at all.
+    // ADR 0018: a floored record has no return-index figures at all. Since ADR 0026
+    // a floor means a loss larger than the money at work, which a step should not show.
     const floored = returnIndex.floored > 0;
     if (floored) flags.push({ code: "not_computable" });
 

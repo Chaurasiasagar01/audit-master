@@ -1,6 +1,7 @@
 # ADR 0018: A floored record has no return-index figures
 
 - Status: Accepted
+- Changed by [ADR 0026](0026-flow-adjusted-return.md) on 2026-12-20: a deposit inside a step no longer floors it; a floor now means a loss larger than the money at work.
 - Date: 2026-12-20
 - Source: finding while building the engine; Sagar's answer the same day (open question 24). Amends [ADR 0003](0003-return-index.md).
 

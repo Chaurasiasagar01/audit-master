@@ -8,11 +8,11 @@ readings,107
 median_gap_hours,4.333335
 max_gap_hours,170.000002
 daily_resolution_from_ms,1795041000043
-return,-0.567591
+return,-0.567629
 profit_usd,-101933.22772
 btc_return,-0.196969
-vs_btc,-0.370622
-worst_drop,0.687484
+vs_btc,-0.370659
+worst_drop,0.687511
 days_underwater,171.318872
 worst_week,-0.260001
 worst_week_from_ms,1796083200000
@@ -20,7 +20,7 @@ worst_week_to_ms,1796688000000
 worst_period,-0.212469
 worst_period_from_ms,1796338200071
 worst_period_to_ms,1796424600037
-risk_adjusted_return,-0.825606
+risk_adjusted_return,-0.825628
 btc_start_close,58603.0
 btc_end_close,47060.0
 includes_btc_fall_20,true

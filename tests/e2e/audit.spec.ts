@@ -48,7 +48,7 @@ async function expectHashesAgree(page: Page, label: string): Promise<void> {
   expect(body.equals(file)).toBe(true);
 }
 
-test("a good account: every figure, flags, chart, BTC comparison and one hash everywhere", async ({
+test("a long record: every figure, flags, chart, BTC comparison and one hash everywhere", async ({
   page,
 }) => {
   const done = watchForBreakage(page);
@@ -57,16 +57,16 @@ test("a good account: every figure, flags, chart, BTC comparison and one hash ev
   await expectPageIntact(page);
 
   await expect(page.getByTestId("verdict")).toHaveText(
-    "Made 148.1% after fees since August 2026, against a 27.3% loss for holding BTC, and fell 79% from its high along the way.",
+    "Lost 20.6% after fees since August 2026, and fell 70.1% from its high along the way.",
   );
   await expect(page.getByTestId("subject-address")).toHaveText(address);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 
   for (const key of [...FIGURES, "worstPeriod"]) await expect(figure(page, key)).toBeVisible();
-  await expect(figure(page, "return")).toContainText("+148.1%");
+  await expect(figure(page, "return")).toContainText("−20.6%");
   await expect(figure(page, "profitUsd")).toContainText("$42,323.19");
-  await expect(figure(page, "vsBtc")).toContainText("+175.3 points");
-  await expect(figure(page, "worstDrop")).toContainText("79.0%");
+  await expect(figure(page, "vsBtc")).toContainText("+6.7 points");
+  await expect(figure(page, "worstDrop")).toContainText("70.1%");
   await expect(figure(page, "luckCheck")).toContainText("54.6%");
   await expect(page.locator("[data-figure]").filter({ hasText: "n/a" })).toHaveCount(0);
 
@@ -78,6 +78,9 @@ test("a good account: every figure, flags, chart, BTC comparison and one hash ev
   await expect(badge(page, "short_record")).toHaveCount(0);
   await expect(badge(page, "fills_start_mid_position")).toBeVisible();
   await expect(badge(page, "fills_capped")).toHaveCount(0);
+  // One step had no money at work once its withdrawals were counted (ADR 0026).
+  await expect(badge(page, "steps_skipped_low_capital")).toBeVisible();
+  await expect(badge(page, "flows_estimated")).toHaveCount(0);
   await expect(page.getByTestId("fills-coverage")).toHaveText(
     "Trade-level figures cover 728 fills, from 17 Aug 2026 to 18 Dec 2026.",
   );
@@ -171,7 +174,10 @@ test("a short record: the badge, the reason, and figures still shown", async ({ 
   await expect(page.getByTestId("verdict")).toContainText("Short record:");
   await expect(page.getByTestId("vault")).toContainText("Hyperliquidity Provider (HLP)");
 
-  await expect(figure(page, "return")).toContainText("+370.0%");
+  await expect(figure(page, "return")).toContainText("+247.1%");
+  // The ledger read for this vault ends in 2023, so later deposits are dated by estimate.
+  await expect(badge(page, "flows_estimated")).toBeVisible();
+  await expect(page.getByTestId("badges")).toContainText("taken to have moved halfway through");
   await expect(figure(page, "winRate")).toContainText("n/a");
   await expect(figure(page, "winRate")).toContainText("no closing fills");
   await expect(page.getByTestId("fills-coverage")).toHaveText(
@@ -191,46 +197,21 @@ test("a short record: the badge, the reason, and figures still shown", async ({ 
   done();
 });
 
-test("a not-computable record: what exists is shown, the rest says why, no shading", async ({
-  page,
-}) => {
+test("a record that lost nearly everything is computed, not floored", async ({ page }) => {
+  // Before ADR 0026 a deposit inside one step made this record not computable.
   const done = watchForBreakage(page);
   const { address } = fixture("account-perp-only");
   await page.goto(`/a/${address}`);
   await expectPageIntact(page);
 
-  await expect(badge(page, "not_computable")).toBeVisible();
-  await expect(badge(page, "step_floored")).toBeVisible();
-  await expect(page.getByTestId("badges")).toContainText(
-    "That nearly always means money was deposited inside the period",
-  );
-
-  for (const key of [
-    "return",
-    "vsBtc",
-    "worstDrop",
-    "daysUnderwater",
-    "worstWeek",
-    "worstPeriod",
-    "riskAdjustedReturn",
-  ]) {
-    await expect(figure(page, key)).toContainText("n/a");
-    await expect(figure(page, key)).toContainText(
-      "a deposit inside one period breaks the return index",
-    );
-  }
-  // Still present on a floored record (ADR 0018).
+  await expect(badge(page, "not_computable")).toHaveCount(0);
+  await expect(badge(page, "step_floored")).toHaveCount(0);
+  await expect(figure(page, "return")).toContainText("−90.0%");
+  await expect(figure(page, "worstDrop")).toContainText("99.7%");
+  // Dollar profit and percentage return can disagree in sign: most was lost while the account was small.
   await expect(figure(page, "profitUsd")).toContainText("$30,731.51");
   await expect(figure(page, "recordLength")).toContainText("283 days");
-  await expect(figure(page, "winRate")).toContainText("63.8%");
-  await expect(figure(page, "feesUsd")).toContainText("$3,667.23");
   await expect(page.getByTestId("btc-comparison")).toContainText("−32.7%");
-
-  // The chart draws the readings but shades nothing from a floored index.
-  const chart = page.getByTestId("account-value-chart");
-  await expect(chart.locator(".recharts-line-curve")).toHaveCount(1);
-  await expect(chart.locator(".recharts-reference-area")).toHaveCount(0);
-  await expect(page.getByTestId("chart-shading-note")).toContainText("No shading");
 
   await expectHashesAgree(page, "account-perp-only");
   done();
@@ -244,8 +225,8 @@ test.describe("without client JavaScript", () => {
   }) => {
     const { address } = fixture("account-active");
     await page.goto(`/a/${address}`);
-    await expect(page.getByTestId("verdict")).toContainText("Made 148.1% after fees");
-    await expect(figure(page, "return")).toContainText("+148.1%");
+    await expect(page.getByTestId("verdict")).toContainText("Lost 20.6% after fees");
+    await expect(figure(page, "return")).toContainText("−20.6%");
     await expect(page.getByTestId("report-sha256")).toHaveText(
       goldenHashes["account-active"]!.reportSha256,
     );

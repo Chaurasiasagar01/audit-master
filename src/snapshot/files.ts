@@ -145,7 +145,12 @@ export function verifySnapshot(root: string): string[] {
           reportSha256: row.reportSha256,
         });
       }
-      const leaderboard = serializeLeaderboard(buildLeaderboard(published.date, entries));
+      // A copy keeps the method version it was made with: this check reads
+      // reports, it does not run the engine.
+      const leaderboard = serializeLeaderboard({
+        ...buildLeaderboard(published.date, entries),
+        methodVersion: published.leaderboard.methodVersion,
+      });
       expected.set(LEADERBOARD_FILE, leaderboard);
       expected.set(SUMS_FILE, sha256Sums(expected));
       expectedSha256 = hashLeaderboard(leaderboard);

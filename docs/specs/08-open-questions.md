@@ -42,7 +42,7 @@ Still open from the measurements (Priyansh): **22. "After fees" wording.** It is
 ## Raised by building the engine (Sagar)
 
 24. **The −100% floor fires on deposits, not wipeouts.** Settled on 2026-12-20: a floored record is not computable. See [ADR 0018](../adr/0018-floored-records-not-computable.md).
-25. **The same limit inflates gains.** A deposit inside a step also makes gains look larger: the recorded account `0xb865…8980` shows +148% on $42,323 of profit while depositing repeatedly. No rule catches this direction. Still open after ADR 0018.
+25. **Settled on 2026-12-20 by [ADR 0026](../adr/0026-flow-adjusted-return.md): a step is divided by the money at work, dated from the ledger.** As raised: a deposit inside a step also makes gains look larger; the recorded account `0xb865…8980` showed +148% on $42,323 of profit while depositing repeatedly. It now shows −20.6%.
 26. **A vault that does not trade itself is a short record.** The HLP parent vault has no fills of its own (its child vaults trade), so it has 0 closing fills, is a short record under the plan's rule, and would be unranked on the leaderboard.
 
 ## Raised by building the web app (Sagar)
@@ -62,10 +62,15 @@ Still open from the measurements (Priyansh): **22. "After fees" wording.** It is
 ## Raised by the handover for milestone 7 and the live run (Sagar)
 
 35. **The leaderboard is live** ([ADR 0025](../adr/0025-live-leaderboard.md), Proposed). Priyansh asked for one ISR refresh every 3 hours; the measurement shows that cannot finish inside one function, so each address is refreshed in turn. Two things it relies on are not verified: the host's shared cache keeping results for hours, and a 5-minute function on the account's plan.
-36. **The top row is almost certainly an artefact.** In the run of 2026-12-20, "Lever AI" ranks first with a return of +117,621% and a ratio of 1,754. This is question 25 (a deposit inside a step inflates a gain) at its worst, and no rule catches it. The second row has a ratio of 5.1. Needs a decision before the leaderboard is shown publicly.
+36. **Settled on 2026-12-20 by [ADR 0026](../adr/0026-flow-adjusted-return.md).** "Lever AI" ranked first with a return of +117,621%. The cause was not a deposit, as first written here: the vault was emptied to $0.000003 and one cent of PnL on that is a step of +302,367%. A step with under $1 at work is now skipped. Lever AI is at −69.4%, rank 13.
 37. **Two of the four vaults the handover expected to be short records are not.** "Automated AI trading vault" (339 days) and "Lever AI" (717 days) are ranked. "Hybrid Agent Fund" and "AI LAB 01" are short records, as expected.
 38. **Section 6 of the handover is not in the PDF.** It is said to hold the spot-check of the AI claims and the addresses still missing (Alpha Arena, Allora, Tradion). The vault descriptions Hyperliquid returned for the first 9 addresses are consistent with the list. "Axiom Digital" and "AIQuantPulse" make no AI claim in their descriptions: the first is sourced to GT Protocol's site, the second to its name alone.
 39. **The daily copy needs the Action to push to `main`.** If `main` is protected, the job needs a rule or a token that lets it.
+
+40. **A skipped step can hide a real gain or loss** ([ADR 0026](../adr/0026-flow-adjusted-return.md)). When more is withdrawn inside a step than the account held at its start, the money at work is nothing or less and the step is skipped. On the recorded account `0xb865…8980` one such step holds +$13,202 of PnL, which is in the dollar profit and not in the return (−20.6%). The report flags it. Whether such a record should still be ranked is not decided.
+41. **Dollar profit and percentage return now disagree in sign on two of the six recorded accounts.** It follows from a time-weighted return and is stated on the method page. The verdict sentence says "Lost 20.6%" beside a profit of +$42,323: the wording may need a line for that case (Priyansh).
+42. **ADR 0026 is Proposed** beyond the three rules Sagar chose: the formula as written, the 1% tolerance for counting a step as estimated, and reading `vaultCreate` and `vaultDistribution` as money movements. Their direction on an account's own ledger is inferred, not measured.
+43. **The hand calculation of day 2 is owed again.** The readings CSV now carries each step's working (PnL, money moved, the part the ledger dates, money at work), and the figures it must reproduce have changed.
 
 ## Needs a product decision (Priyansh)
 
@@ -104,6 +109,7 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 | Snapshot files, the list schema, the kind check, the hash check at build | [Leaderboard 6.1 to 6.3](06-leaderboard-snapshot.md), [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) |
 | Share image content, metadata and caching; the site URL setting | [Web app 5.3](05-web-app.md), [Engineering 7.6](07-engineering.md), [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) |
 | The frozen-report fallback: when, for whom, and how it is marked | [Web app 5.3, 5.6](05-web-app.md), [ADR 0024](../adr/0024-frozen-report-fallback.md) |
+| The step formula as written, `FLOW_ESTIMATED_MIN_SHARE` of 1%, and `vaultCreate` and `vaultDistribution` as money movements | [ADR 0026](../adr/0026-flow-adjusted-return.md), spec 03.2 |
 | The live leaderboard: slots, the 5-minute regeneration, pacing, what a row falls back to, the `AUDIT_LEADERBOARD` switch, copies without inputs | [ADR 0025](../adr/0025-live-leaderboard.md) |
 | A failing address stops the snapshot build | [Leaderboard 6.2](06-leaderboard-snapshot.md) |
 

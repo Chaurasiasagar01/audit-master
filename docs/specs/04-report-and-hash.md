@@ -20,7 +20,7 @@ See [ADR 0007](../adr/0007-report-hashing.md).
 
 | Hash | Over what | Where it appears |
 | --- | --- | --- |
-| `inputsHash` | SHA-256 of the canonical JSON of the raw inputs (every API response a figure is built from, after paging and de-duplication). Since method 1.1.0 this includes the ledger, which the event timeline is built from. **[Proposed]** ([ADR 0023](../adr/0023-event-timeline.md)) | Inside the report **[Plan: "each report carries a hash of its inputs"]** |
+| `inputsHash` | SHA-256 of the canonical JSON of the raw inputs (every API response a figure is built from, after paging and de-duplication). Since method 1.1.0 this includes the ledger, which the return index (since 2.0.0) and the event timeline are built from. **[Proposed]** ([ADR 0023](../adr/0023-event-timeline.md)) | Inside the report **[Plan: "each report carries a hash of its inputs"]** |
 | Report hash | SHA-256 of the canonical report bytes, which are exactly the downloadable file | On the audit page next to the download, and in the `X-Report-SHA256` response header **[Plan: "downloadable JSON report with its SHA-256 hash"]** |
 | Snapshot hash | SHA-256 of the canonical leaderboard snapshot file | On `/leaderboard`, on `/method`, and in the repo **[Plan; "site and repo only" Decided]** |
 
@@ -37,12 +37,12 @@ Fills are not embedded (up to 10,000 of them). They are covered by `inputsHash`,
 
 ## 4.4 Shape
 
-Field names are final for `schemaVersion: 2` once this spec is accepted. Version 2 added `timeline`. Ratios are fractions. Times are integer milliseconds UTC. `null` means "not computable", with a matching entry in `flags`.
+Field names are final for `schemaVersion: 3` once this spec is accepted. Version 2 added `timeline`. Version 3 added the flag `flows_estimated` and renamed `steps_skipped_zero_value` to `steps_skipped_low_capital` ([ADR 0026](../adr/0026-flow-adjusted-return.md)). Ratios are fractions. Times are integer milliseconds UTC. `null` means "not computable", with a matching entry in `flags`.
 
 ```jsonc
 {
-  "schemaVersion": 2,
-  "methodVersion": "1.1.0",
+  "schemaVersion": 3,
+  "methodVersion": "2.0.0",
   "asOf": 1797742831028,
   "inputsHash": "<sha256 hex>",
 
@@ -110,7 +110,8 @@ Field names are final for `schemaVersion: 2` once this spec is accepted. Version
   },
 
   "flags": [
-    // { "code": "steps_skipped_zero_value", "count": 1 }
+    // { "code": "steps_skipped_low_capital", "count": 1 }
+    // { "code": "flows_estimated", "count": 3 }
     // { "code": "step_floored", "count": 1 }
     // { "code": "fills_capped" }
     // { "code": "stitch_window_skipped", "window": "week" }

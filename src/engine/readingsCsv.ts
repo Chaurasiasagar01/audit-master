@@ -1,13 +1,15 @@
 import type { AuditInputs } from "./inputs";
 import type { Report } from "./report";
+import { ledgerFlows } from "./flows";
 import { buildReturnIndex } from "./returnIndex";
-import { parseDecimal } from "./round";
 import { stitchReadings } from "./stitch";
 
 /**
  * The readings behind a report, as CSV, so the return-index figures can be
  * recomputed by hand in a spreadsheet (spec 03.10, day-2 check). Values are
  * unrounded except PnL, which is the 6-decimal value the index is built from.
+ * Each step carries its working: PnL, money moved, the part the ledger dates,
+ * and the money at work it is divided by (ADR 0026).
  */
 export function readingsCsv(inputs: AuditInputs): string {
   const header = [
@@ -16,6 +18,10 @@ export function readingsCsv(inputs: AuditInputs): string {
     "time_utc",
     "account_value",
     "pnl_alltime_basis",
+    "step_pnl",
+    "step_net_flow",
+    "step_ledger_flow",
+    "step_capital",
     "step_return",
     "step_rule",
     "index",
@@ -23,7 +29,10 @@ export function readingsCsv(inputs: AuditInputs): string {
     "drawdown",
   ];
   const lines = [header.join(",")];
-  const returnIndex = buildReturnIndex(stitchReadings(inputs.portfolio).readings);
+  const returnIndex = buildReturnIndex(
+    stitchReadings(inputs.portfolio).readings,
+    ledgerFlows(inputs.ledger, inputs.address),
+  );
   if (returnIndex === null) return `${lines.join("\n")}\n`;
 
   let peak = 1;
@@ -31,14 +40,17 @@ export function readingsCsv(inputs: AuditInputs): string {
     const value = returnIndex.index[i]!;
     if (value > peak) peak = value;
     const step = returnIndex.steps[i];
+    const detail = returnIndex.details[i];
     let rule = "start";
-    if (i > 0) {
-      const previous = returnIndex.readings[i - 1]!;
-      if (step === null || step === undefined) rule = "skipped_zero_value";
-      else if ((reading.pnl - previous.pnl) / parseDecimal(previous.accountValue) < -1)
-        rule = "floored";
+    if (detail !== null && detail !== undefined) {
+      if (step === null || step === undefined) rule = "skipped_low_capital";
+      else if (detail.pnl / detail.capital < -1) rule = "floored";
       else rule = "ok";
     }
+    const working =
+      detail === null || detail === undefined
+        ? ["", "", "", ""]
+        : [detail.pnl, detail.netFlow, detail.ledgerFlow, detail.capital];
     lines.push(
       [
         i + 1,
@@ -46,6 +58,7 @@ export function readingsCsv(inputs: AuditInputs): string {
         new Date(reading.t).toISOString(),
         reading.accountValue,
         reading.pnl,
+        ...working,
         step === null || step === undefined ? "" : step,
         rule,
         value,

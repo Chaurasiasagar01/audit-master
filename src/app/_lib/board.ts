@@ -1,6 +1,6 @@
 import { cacheLife } from "next/cache";
 import { cache } from "react";
-import { SCHEMA_VERSION } from "@/engine/constants";
+import { METHOD_VERSION, SCHEMA_VERSION } from "@/engine/constants";
 import { createClient } from "@/hyperliquid/client";
 import { fetchInputs } from "@/hyperliquid/fetchInputs";
 import { fixtureMode } from "@/hyperliquid/fixtureMode";
@@ -126,9 +126,12 @@ function fromDailyCopy(address: string): AgentOutcome | null {
   const copy = frozenReport(address);
   if (copy === null) return null;
   try {
-    if ((JSON.parse(copy.json) as { schemaVersion?: unknown }).schemaVersion !== SCHEMA_VERSION) {
-      return null;
-    }
+    // A row computed by another method does not belong on this board.
+    const { schemaVersion, methodVersion } = JSON.parse(copy.json) as {
+      schemaVersion?: unknown;
+      methodVersion?: unknown;
+    };
+    if (schemaVersion !== SCHEMA_VERSION || methodVersion !== METHOD_VERSION) return null;
   } catch {
     return null;
   }

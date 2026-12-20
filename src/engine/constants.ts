@@ -5,9 +5,9 @@
  */
 
 /** Changes when the report's shape changes. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 /** Changes when any definition or constant changes. */
-export const METHOD_VERSION = "1.1.0";
+export const METHOD_VERSION = "2.0.0";
 
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
@@ -21,6 +21,18 @@ export const DAILY_RESOLUTION_MAX_GAP_HOURS = 36;
 /** Windows spliced over `allTime`, coarsest first. [Decided] (ADR 0004) */
 export const STITCH_WINDOWS = ["month", "week", "day"] as const;
 export const BASE_WINDOW = "allTime";
+
+/**
+ * A step with less money at work than this is skipped: a few cents of PnL on
+ * an emptied account is not a return. [Decided 2026-12-20] (ADR 0026)
+ */
+export const MIN_STEP_CAPITAL_USD = 1;
+
+/**
+ * A step is counted as estimated when the money the ledger does not date is
+ * more than this share of the money at work. [Proposed] (ADR 0026)
+ */
+export const FLOW_ESTIMATED_MIN_SHARE = 0.01;
 
 /** A record is short under this many days, or under this many closing fills. [Plan] */
 export const SHORT_RECORD_MIN_DAYS = 30;
