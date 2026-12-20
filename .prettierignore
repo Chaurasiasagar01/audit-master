@@ -1,0 +1,11 @@
+.next
+node_modules
+pnpm-lock.yaml
+data
+tests/fixtures
+playwright-report
+test-results
+next-env.d.ts
+docs
+AGENTS.md
+tests/golden/leaderboard.fixtures.json

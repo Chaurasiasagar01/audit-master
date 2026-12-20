@@ -16,16 +16,52 @@ Nothing below is settled. Each item says who can settle it and what it blocks. T
 | Ranking with negative return or zero worst drop? | Plain ratio; zero-drop listed unranked. | [ADR 0006](../adr/0006-leaderboard-ranking.md) |
 | How are `portfolio` readings spaced? (plan's day-1 question) | Measured: see [data sources](02-data-sources.md). | [ADR 0004](../adr/0004-stitched-history-resolution.md) |
 
-## Needs a measurement (developer, day 1 work still owed)
+## Measured on 2026-12-20, second pass (day-1 work)
 
-1. **Does `portfolio` cumulative PnL include funding, fees and unrealised PnL?** The plan's reconciliation check answers this. Blocks: the reconciliation tolerance ([metrics 3.7](03-metrics.md)), and whether verdicts may say "after fees".
-2. **Does the `allTime` series start at the account's first trade?** From the plan. Blocks: the wording of "record length".
-3. **Re-confirm the stitching identity on 3 accounts.** It held exactly on the one account checked. Blocks: trusting stitched figures.
-4. **What does `userRole` return for an agent wallet and for a sub-account?** Only `vault` and `missing` were observed. Blocks: [ADR 0012](../adr/0012-address-resolution.md) moving from Proposed to Accepted, and whether the agent-wallet message can link to the master account. If `userRole` does not identify agent wallets, the fallback is the plan's behaviour: an address with no history gets one message covering both cases.
+Evidence is in [data sources, day-1 measurements](02-data-sources.md#day-1-measurements-measured).
+
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Does `portfolio` cumulative PnL include funding, fees and unrealised PnL? | Yes to all three: net of fees, including funding, including unrealised PnL on open positions. Two of four records reconcile to within 0.05% once unrealised PnL is added; the other two fail for known reasons (a position that entered without a fill; missing older fills and spot holdings). |
+| 2 | Does the `allTime` series start at the account's first trade? | No. It starts with a zero anchor 0.6 to 6.3 days after the first activity, and the next reading is one hour later. PnL from before the anchor is inside the second reading's PnL. |
+| 3 | Stitching identity on 3 accounts | Holds exactly on 3 accounts and 1 vault. |
+| 4 | `userRole` for an agent wallet and a sub-account | `agent` with the master's address; `subAccount` with the master's address. [ADR 0012](../adr/0012-address-resolution.md) is Accepted. |
+
+## Settled on 2026-12-20 after the measurements
+
+| # | Question | Answer | Recorded in |
+| --- | --- | --- | --- |
+| 18 | Which fills to keep for a busy account? | Page to the end in the snapshot, 5 pages live, and state the coverage on the report. | [ADR 0014](../adr/0014-fill-coverage.md) |
+| 19 | Fees paid: add `builderFee`? | No. Sum `fee` only; it already includes the builder fee. | [ADR 0015](../adr/0015-fees-are-the-fee-field.md) |
+| 20 | PnL from before the first positive reading? | In dollar profit, not in the return index; said on the method page. | [ADR 0016](../adr/0016-profit-includes-early-pnl.md) |
+| 21 | Reconciliation status on reports? | `not_checked` on every v1 report; numbers recorded; evidence on the method page. | [ADR 0017](../adr/0017-reconciliation-not-checked-in-v1.md) |
+| 23 | Flag for incomplete fills? | Yes: `fills_start_mid_position`. | [ADR 0014](../adr/0014-fill-coverage.md) |
+
+Still open from the measurements (Priyansh): **22. "After fees" wording.** It is accurate and may be used ([ADR 0017](../adr/0017-reconciliation-not-checked-in-v1.md)); whether the sentence should also say that open positions are counted at current prices is a wording choice.
+
+## Raised by building the engine (Sagar)
+
+24. **The −100% floor fires on deposits, not wipeouts.** Settled on 2026-12-20: a floored record is not computable. See [ADR 0018](../adr/0018-floored-records-not-computable.md).
+25. **The same limit inflates gains.** A deposit inside a step also makes gains look larger: the recorded account `0xb865…8980` shows +148% on $42,323 of profit while depositing repeatedly. No rule catches this direction. Still open after ADR 0018.
+26. **A vault that does not trade itself is a short record.** The HLP parent vault has no fills of its own (its child vaults trade), so it has 0 closing fills, is a short record under the plan's rule, and would be unranked on the leaderboard.
+
+## Raised by building the web app (Sagar)
+
+27. **Settled on 2026-12-20: `inputsHash` does not cover the ledger.** See [ADR 0020](../adr/0020-ledger-not-in-inputs-hash.md). The question as raised: **`inputsHash` covers the ledger, which the live path does not fetch.** The committed golden hashes were built from inputs recorded with the ledger, so the same account audited live (ledger `null`) has a different `inputsHash` and report hash. The end-to-end tests replay the ledger recordings to reproduce the golden hashes. Either re-export the golden hashes without the ledger, or leave the ledger out of `inputsHash` while no figure uses it. The snapshot script must make the same choice as the live route, or a leaderboard row and its live audit will never share a hash.
+28. **The decisions in [ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md) are Proposed:** the 60-second hold on transient errors, the blocking audit page, the `internal_error` code, and the content security policy without a nonce.
+
+## Raised by building the leaderboard and the share image (Sagar)
+
+29. **Settled on 2026-12-20: which reason an unranked row shows.** Not computable, then short record, then zero worst drop. See [ADR 0006](../adr/0006-leaderboard-ranking.md).
+30. **The decisions in [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) are Proposed:** what `inputs/<address>.json` holds, the fixture snapshot used by the tests, the share image's look and caching, and the `NEXT_PUBLIC_SITE_URL` setting.
+31. **The agent list has not arrived.** `data/agents.json` is Priyansh's. Until it is committed and `pnpm snapshot` has been run once against the live API, the site says no snapshot has been published.
+32. **Question 8 is built only in part.** Audit pages are live, and the leaderboard says its figures are frozen on the snapshot date. The fallback to the frozen report when a live fetch fails is not built.
+33. **Question 13 is built as proposed:** the snapshot's inputs are committed with it. For the six recorded accounts they are 4.5 MB.
+34. **A link preview of a cold address runs a live audit.** A crawler is a visitor like any other; question 5 covers both.
 
 ## Needs a product decision (Priyansh)
 
-5. **Should the live route be rate-limited per visitor?** The plan covers caching and backing off on 429s, not abuse. Without a limit, a script can make the site spend Hyperliquid's goodwill. A limit needs either the host's firewall rules or a small key-value store, which would be the first piece of state in the stack.
+5. **Should the live route be rate-limited per visitor?** The plan covers caching and backing off on 429s, not abuse. Measured: Hyperliquid allows 1,200 weight per minute per IP and one audit at full page budget can use more than that, so concurrent audits of busy accounts will back off and some will fail with `rate_limited`. Without a limit, a script can make the site spend Hyperliquid's goodwill. A limit needs either the host's firewall rules or a small key-value store, which would be the first piece of state in the stack.
 6. **Fees not paid in USDC.** Fills carry a `feeToken`. Proposed: sum only USDC fees as dollars and report the count of fills with other fee tokens. Alternative: convert at the fill price where the fee token is the traded coin.
 7. **Chart.** The plan says "account-value chart with drawdowns shaded", but drawdowns are defined on the return index. Proposed: draw account value and shade the periods the index is below its peak. Alternative: chart the return index itself.
 8. **Audit pages for leaderboard addresses: live or frozen?** As specified, `/a/<address>` is always live, so its figures can differ from the leaderboard row by up to the time since the snapshot. Proposed: keep live, show "leaderboard figures as of <date>" on the row, and fall back to the frozen report if the live fetch fails.
@@ -54,8 +90,11 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 | Report embeds its readings and BTC closes; fills are hashed, not embedded | [Report 4.3](04-report-and-hash.md) |
 | Report has no wall-clock time; `asOf` is the last reading | [Report 4.1](04-report-and-hash.md) |
 | Error codes and HTTP statuses for the API route | [Web app 5.6](05-web-app.md) |
+| Live cache lifetimes, transient-error hold, blocking audit page | [ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md) |
 | Leaderboard columns; top 10 on the home page | [Web app 5.2, 5.4](05-web-app.md) |
 | Ties and unranked order break by address | [Leaderboard 6.4](06-leaderboard-snapshot.md) |
+| Snapshot files, the list schema, the kind check, the hash check at build | [Leaderboard 6.1 to 6.3](06-leaderboard-snapshot.md), [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) |
+| Share image content, metadata and caching; the site URL setting | [Web app 5.3](05-web-app.md), [Engineering 7.6](07-engineering.md), [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) |
 | A failing address stops the snapshot build | [Leaderboard 6.2](06-leaderboard-snapshot.md) |
 
 ## Wording owed by Priyansh **[Plan]**
@@ -65,3 +104,5 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 - Plain-English text for each flag code.
 - Error-state messages.
 - The method page and the list of banned recommendation words.
+- The leaderboard's wording (`src/content/leaderboard.ts`) and the ranking and snapshot paragraphs of the method page.
+- Every stand-in is marked `placeholder: true` in `src/content`; `pnpm placeholders` lists them.

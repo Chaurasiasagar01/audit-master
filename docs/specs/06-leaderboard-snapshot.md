@@ -28,30 +28,38 @@ Rules:
 - Every "AI agent" label needs its source link. No source, no label. **[Plan]**
 - Keep only accounts with 30+ days of history. **[Plan]**
 - Agent wallets are flagged during list building and replaced by the master address. **[Plan, day 3]**
-- The list file is validated in CI: address format, no duplicates, source is an https URL. **[Proposed]**
+- The list file is validated in CI: address format (lower case), no duplicates, source is an https URL, kind is `account` or `vault`, no unknown fields. **[Proposed]** The schema is `src/snapshot/agents.ts`; the script validates the list before it fetches anything.
+- The file is a JSON array of entries. **[Proposed]**
+- `kind` in the list is checked against Hyperliquid: an entry whose kind disagrees stops the build. The kind on the leaderboard is the engine's. **[Proposed]**
 - If too few AI agents publish addresses, the list widens to "strategy vaults and top accounts", labelled AI only where sourced, and the page says how many were found. **[Plan]**
 
 ## 6.2 The build script
 
-`pnpm snapshot` **[Proposed name]**:
+`pnpm snapshot --date <YYYY-MM-DD>` **[Proposed name]** (`scripts/snapshot.ts`; options `--list`, `--out`, `--cache`):
 
 1. Reads `data/agents.json`.
 2. Runs the engine for each address, one at a time, with a disk cache so a rerun does not refetch. **[Plan: "disk cache", "cache permanently for the frozen snapshot"]**
 3. Writes one canonical report per address and one leaderboard file.
 4. Prints the snapshot hash.
 
+It uses the snapshot page budgets ([ADR 0014](../adr/0014-fill-coverage.md)), does not fetch the ledger ([ADR 0020](../adr/0020-ledger-not-in-inputs-hash.md)), and spaces its requests 1.5 seconds apart. The snapshot date is an argument; the clock is read once, only to bound the BTC candle request. **[Proposed]**
+
+`pnpm snapshot --verify` reruns the engine over the inputs of the published snapshot and compares every file byte for byte. **[Proposed]**
+
 Output **[Proposed layout]**:
 
 ```
 data/snapshots/<YYYY-MM-DD>/
-  inputs/<address>.json      raw API responses the reports were built from
+  inputs/<address>.json      the inputs the report was built from: the API responses after paging and de-duplication, canonical JSON
   reports/<address>.json     canonical report, same bytes the live route would serve
   leaderboard.json           canonical leaderboard file
-  SHA256SUMS                 hash of every file above
+  SHA256SUMS                 hash of every file above, in `shasum -a 256 -c` format
 data/snapshots/current.json  { "date": "<YYYY-MM-DD>", "leaderboardSha256": "…" }
 ```
 
-Keeping the raw inputs lets anyone rerun the engine on them and get the same bytes. That is how the day-3 check ("same inputs give a byte-identical report on two runs") is enforced in CI. (open question 13 covers whether the inputs are committed or stored elsewhere, given their size.)
+Keeping the raw inputs lets anyone rerun the engine on them and get the same bytes. That is how the day-3 check ("same inputs give a byte-identical report on two runs") is enforced in CI. (open question 13 covers whether the inputs are committed or stored elsewhere, given their size. As built, they are committed with the snapshot.)
+
+The site reads `current.json` and the `leaderboard.json` it names, and refuses to build when the file's SHA-256 is not the value in `current.json`. **[Proposed]** ([ADR 0021](../adr/0021-snapshot-layout-and-share-image.md))
 
 An address that fails (for example an agent wallet left in the list) stops the build with a message naming it. A snapshot is never published with silent gaps. **[Proposed]**
 
@@ -70,8 +78,8 @@ An address that fails (for example an agent wallet left in the list) stops the b
       "address": "0x…",
       "name": "…",
       "kind": "vault",
-      "aiClaim": { "source": "https://…", "claimedBy": "…" },
-      "reportSha256": "…",
+      "aiClaim": { "source": "https://…", "claimedBy": "…" },   // null when the list has no sourced claim
+      "reportSha256": "…",       // SHA-256 of reports/<address>.json
       "asOf": 0,
       "return": 0.12,
       "worstDrop": 0.31,
@@ -85,6 +93,8 @@ An address that fails (for example an agent wallet left in the list) stops the b
 
 The file contains no wall-clock time other than `snapshotDate`, which is an argument to the script.
 
+`name` and `aiClaim` come from the list. Everything else in a row comes from the report, including `kind`. `listed` is the number of rows. The leaderboard's `schemaVersion` is its own (`LEADERBOARD_SCHEMA_VERSION`). **[Proposed]**
+
 ## 6.4 Ranking **[Plan; tie and edge rules Decided]** ([ADR 0006](../adr/0006-leaderboard-ranking.md))
 
 1. Ranked rows are sorted by `riskAdjustedReturn`, highest first. The ratio is used as defined, so accounts with a negative return sort below profitable ones by their negative ratio.
@@ -93,6 +103,9 @@ The file contains no wall-clock time other than `snapshotDate`, which is an argu
    - worst drop of zero, where the ratio shows as "n/a" **[Decided]**;
    - return-index figures not computable **[Proposed]**.
 3. Ties, and the order within the unranked group, break by address ascending, so the order is reproducible. **[Proposed]**
+4. A row with more than one reason shows the first that applies of `not_computable`, `short_record`, `zero_worst_drop`. **[Decided]** (`UNRANKED_REASON_PRECEDENCE`)
+
+The whole rule is one pure function, `rankRows` in `src/engine/leaderboard.ts`.
 
 ## 6.5 Publishing the hash **[Plan; Decided]**
 

@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import { backoffDelayMs, createClient } from "@/hyperliquid/client";
+import { AuditError } from "@/hyperliquid/errors";
+
+function fakeFetch(responses: Array<Response | Error>) {
+  const calls: Array<{ url: string; init: RequestInit }> = [];
+  const impl = (async (url: string, init: RequestInit) => {
+    calls.push({ url, init });
+    const next = responses.shift();
+    if (next === undefined) throw new Error("fakeFetch ran out of responses");
+    if (next instanceof Error) throw next;
+    return next;
+  }) as unknown as typeof fetch;
+  return { impl, calls };
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+async function caught(promise: Promise<unknown>): Promise<AuditError> {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof AuditError) return error;
+    throw error;
+  }
+  throw new Error("expected the call to fail");
+}
+
+describe("client", () => {
+  it("POSTs the request as JSON and returns the parsed body", async () => {
+    const { impl, calls } = fakeFetch([json({ role: "user" })]);
+    const client = createClient({ fetchImpl: impl });
+    expect(await client.post({ type: "userRole", user: "0xabc" })).toEqual({ role: "user" });
+    expect(calls[0]?.url).toBe("https://api.hyperliquid.xyz/info");
+    expect(calls[0]?.init.method).toBe("POST");
+    expect(calls[0]?.init.body).toBe('{"type":"userRole","user":"0xabc"}');
+    expect(client.stats).toEqual({ requests: 1, retries: 0 });
+  });
+
+  it("retries a 429 with growing delays and then succeeds", async () => {
+    const { impl } = fakeFetch([json(null, 429), json(null, 429), json([1])]);
+    const sleeps: number[] = [];
+    const client = createClient({
+      fetchImpl: impl,
+      sleep: async (ms) => void sleeps.push(ms),
+      random: () => 0.5,
+      backoffBaseMs: 100,
+    });
+    expect(await client.post({ type: "portfolio" })).toEqual([1]);
+    expect(sleeps).toEqual([100, 200]);
+    expect(client.stats).toEqual({ requests: 3, retries: 2 });
+  });
+
+  it("gives up with rate_limited after 4 attempts", async () => {
+    const { impl, calls } = fakeFetch([
+      json(null, 429),
+      json(null, 429),
+      json(null, 429),
+      json(null, 429),
+    ]);
+    const sleeps: number[] = [];
+    const client = createClient({
+      fetchImpl: impl,
+      sleep: async (ms) => void sleeps.push(ms),
+      random: () => 0,
+    });
+    const error = await caught(client.post({ type: "portfolio" }));
+    expect(error.code).toBe("rate_limited");
+    expect(calls).toHaveLength(4);
+    expect(sleeps).toHaveLength(3);
+  });
+
+  it("applies jitter between half and one and a half times the base delay", () => {
+    expect(backoffDelayMs(1, 500, 0)).toBe(250);
+    expect(backoffDelayMs(1, 500, 0.999)).toBe(750);
+    expect(backoffDelayMs(3, 500, 0.5)).toBe(2000);
+  });
+
+  it("does not retry other HTTP errors", async () => {
+    const { impl, calls } = fakeFetch([json("Failed to deserialize", 422)]);
+    const error = await caught(createClient({ fetchImpl: impl }).post({ type: "portfolio" }));
+    expect(error.code).toBe("upstream_error");
+    expect(error.details).toMatchObject({
+      status: 422,
+      reason: "http_status",
+      requestType: "portfolio",
+    });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("reports a timeout as upstream_error", async () => {
+    const timeout = Object.assign(new Error("timed out"), { name: "TimeoutError" });
+    const { impl } = fakeFetch([timeout]);
+    const error = await caught(createClient({ fetchImpl: impl }).post({ type: "portfolio" }));
+    expect(error.code).toBe("upstream_error");
+    expect(error.details.reason).toBe("timeout");
+  });
+
+  it("really aborts a request that outlives the timeout", async () => {
+    const hanging = ((_url: string, init: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      })) as unknown as typeof fetch;
+    const error = await caught(
+      createClient({ fetchImpl: hanging, timeoutMs: 20 }).post({ type: "portfolio" }),
+    );
+    expect(error.details.reason).toBe("timeout");
+  });
+
+  it("reports a network failure and a non-JSON body as upstream_error", async () => {
+    const network = await caught(
+      createClient({ fetchImpl: fakeFetch([new TypeError("fetch failed")]).impl }).post({
+        type: "x",
+      }),
+    );
+    expect(network.details.reason).toContain("network");
+    const notJson = await caught(
+      createClient({ fetchImpl: fakeFetch([new Response("<html>", { status: 200 })]).impl }).post({
+        type: "x",
+      }),
+    );
+    expect(notJson.details.reason).toBe("invalid_json");
+  });
+
+  it("spaces requests by minIntervalMs", async () => {
+    const { impl } = fakeFetch([json(1), json(2)]);
+    let clock = 1_000;
+    const sleeps: number[] = [];
+    const client = createClient({
+      fetchImpl: impl,
+      minIntervalMs: 300,
+      now: () => clock,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+        clock += ms;
+      },
+    });
+    await client.post({ type: "a" });
+    clock += 100;
+    await client.post({ type: "b" });
+    expect(sleeps).toEqual([200]);
+  });
+});

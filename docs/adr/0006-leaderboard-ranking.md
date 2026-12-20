@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-20
-- Source: plan (rank by risk-adjusted return; short records unranked); Sagar's answer on 2026-12-20 for the edge cases.
+- Source: plan (rank by risk-adjusted return; short records unranked); Sagar's answers on 2026-12-20 for the edge cases and for the precedence of unranked reasons.
 
 ## Context
 
@@ -14,6 +14,7 @@ Risk-adjusted return is return divided by worst drop. The plan does not say what
 - An account with a worst drop of zero shows the ratio as "n/a" and is listed unranked.
 - Short-record accounts are listed unranked (plan).
 - Ties and the order of unranked rows break by address, so the order is reproducible.
+- A row with more than one reason to be unranked shows the first that applies of: figures not computable, short record, worst drop of zero. (Sagar, 2026-12-20.) Not-computable rows are defined in [ADR 0018](0018-floored-records-not-computable.md).
 
 ## Alternatives considered
 

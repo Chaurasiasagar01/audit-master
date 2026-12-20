@@ -1,0 +1,50 @@
+import type { NextRequest } from "next/server";
+import { audit } from "@/app/_lib/audit";
+import { ERROR_STATUS } from "@/app/_lib/errorStatus";
+import { ERROR_TEXTS } from "@/content/errors";
+import { LIVE_CACHE_SECONDS, TRANSIENT_ERROR_SECONDS } from "@/hyperliquid/platformCache";
+
+function errorResponse(
+  status: number,
+  error: { code: string; message: string; master?: string },
+  headers: Record<string, string> = {},
+): Response {
+  return Response.json({ error }, { status, headers: { "Cache-Control": "no-store", ...headers } });
+}
+
+/**
+ * GET /api/audit?address=<address> (spec 05.6): the canonical report bytes,
+ * exactly the downloadable file, with its SHA-256 in a header.
+ * Runs on the Node runtime (the engine hashes with node:crypto).
+ */
+export async function GET(request: NextRequest): Promise<Response> {
+  const address = request.nextUrl.searchParams.get("address") ?? "";
+  let result;
+  try {
+    result = await audit(address);
+  } catch {
+    // Not one of the spec's five cases: a fault on our side. Already logged by `audit`.
+    return errorResponse(500, { code: "internal_error", message: "The audit failed." });
+  }
+
+  if (result.ok) {
+    return new Response(result.json, {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "X-Report-SHA256": result.sha256,
+        "Cache-Control": `public, s-maxage=${LIVE_CACHE_SECONDS}`,
+      },
+    });
+  }
+
+  return errorResponse(
+    ERROR_STATUS[result.code],
+    {
+      code: result.code,
+      message: ERROR_TEXTS[result.code].text,
+      ...(result.master === undefined ? {} : { master: result.master }),
+    },
+    result.code === "rate_limited" ? { "Retry-After": String(TRANSIENT_ERROR_SECONDS) } : {},
+  );
+}

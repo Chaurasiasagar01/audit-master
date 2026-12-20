@@ -13,15 +13,15 @@ Next.js on Vercel, with the audit logic in TypeScript in the same app. The Hyper
 | `/leaderboard` | Static | Frozen snapshot **[Plan]** |
 | `/method` | Static | Definitions, limits, constants, flag meanings, changelog **[Plan]** |
 | `/api/audit?address=` | Route handler, cached 10 minutes | The canonical report JSON **[Plan: route and cache from the diagram]** |
-| `/a/<address>/opengraph-image` | Generated image, cached | Share image **[Plan: "share image for each report"; route Proposed]** |
+| `/a/<address>/opengraph-image` | Generated image, cached 10 minutes | Share image, 1200 by 630 PNG **[Plan: "share image for each report"; route Proposed]** |
 
 Every page carries the line "not financial advice, past data only". **[Plan]**
 
 ## 5.2 Home **[Plan]**
 
 - One search box labelled "Paste a Hyperliquid address or vault".
-- The top of the leaderboard. Top 10 rows, with a link to the full list. **[Proposed: 10]**
-- Submitting a valid address goes to `/a/<address>`. An invalid one shows an inline message and does not navigate. **[Proposed]**
+- The top of the leaderboard. Top 10 rows, with a link to the full list. **[Proposed: 10]** The rows are the first 10 of the frozen file, so unranked rows appear when fewer than 10 are ranked. **[Proposed]**
+- Submitting a valid address goes to `/a/<address>`. An invalid one shows an inline message and does not navigate. **[Proposed]** Without JavaScript the form goes to `/search?address=`, which redirects to `/a/<input>`; an invalid input then shows the audit page's "not an address" state. **[Proposed]**
 
 ## 5.3 Audit page **[Plan]**
 
@@ -45,6 +45,14 @@ Chart details **[Proposed]**:
 
 Share **[Plan; behaviour Proposed]**: the button copies the page URL and offers a prefilled X post. The share image shows the brand, the shortened address, the verdict sentence and the "past data only" line. It is first in the cut order.
 
+Rules added while building the share image **[Proposed]** ([ADR 0021](../adr/0021-snapshot-layout-and-share-image.md)):
+
+- The image shows those four things and nothing else: no figures, no rank, no chart, no logo, no colour.
+- Every state is an image, answered `200`: for an error state the sentence is the error sentence of 5.6 and there is no verdict; for a malformed address there is no address.
+- The page's metadata carries `og:image` and `twitter:image` (both the image route, as absolute URLs), a large-image card, a title and a description. The description is the verdict sentence, or the error sentence. The page stays `noindex`.
+- Absolute URLs are built from the site URL setting (7.6).
+- The image reads the page's cached report and adds no upstream request.
+
 Event timeline **[Plan]**: deposits, withdrawals, transfers and liquidations from ledger updates. Third in the cut order, and its content is not defined further in the plan. (open question 10)
 
 ## 5.4 Leaderboard **[Plan]**
@@ -52,7 +60,11 @@ Event timeline **[Plan]**: deposits, withdrawals, transfers and liquidations fro
 - 25+ known AI agents and vaults.
 - Columns **[Proposed set]**: rank, name, shortened address, kind (account or vault), "AI agent" claim source (link), return, worst drop, risk-adjusted return, vs BTC, record length.
 - Sorted by risk-adjusted return. Ranking rules are in [leaderboard snapshot](06-leaderboard-snapshot.md).
-- Short-record and zero-drop entries are listed below the ranked ones without a rank. **[Plan; Decided]**
+- Short-record, zero-drop and not-computable entries are listed below the ranked ones without a rank, with the reason shown. **[Plan; Decided]**
+- A figure that is `null` shows "n/a", never a blank. **[Proposed]**
+- The "AI agent" claim column shows a link to the source, or says there is no sourced claim. The page says how many listed addresses have one. **[Plan: "the page says how many were found"]**
+- The figures are the frozen snapshot's; the row's audit page is live and can differ, and the page says so. **[Proposed]** (open question 8)
+- Until a snapshot is published the page says so. **[Proposed]**
 - Every row links to `/a/<address>`. **[Plan]**
 - The snapshot date and snapshot hash are shown on the page. **[Plan]**
 - No wording that reads as a recommendation. **[Plan]**
@@ -66,6 +78,7 @@ Written by Priyansh; never cut. It must contain, generated from the same constan
 - the constants (36-hour daily-resolution gap, 30 days, 20 closing fills, 10,000 fills, 20% BTC fall, 6 decimals);
 - every flag code in plain English;
 - how to verify a report hash and the snapshot hash;
+- the one-line ranking rule, the reasons a row is unranked, and that the ratio is only informative for profitable accounts ([ADR 0006](../adr/0006-leaderboard-ranking.md));
 - the changelog.
 
 ## 5.6 API route
@@ -84,7 +97,15 @@ Errors: body `{ "error": { "code", "message", ...details } }`. **[Proposed]**
 | Hyperliquid rate limit after retries **[Plan]** | 503 | `rate_limited` | "Hyperliquid is busy. Try again in a minute." with `Retry-After` |
 | Hyperliquid error, timeout or unexpected shape | 502 | `upstream_error` | "Couldn't reach Hyperliquid." |
 
-Short record is not an error: it is a `200` with the badge. **[Plan]**
+Short record is not an error: it is a `200` with the badge. **[Plan]** So is a record that is not computable. **[Decided]** ([ADR 0018](../adr/0018-floored-records-not-computable.md))
+
+Rules added while building the route **[Proposed]** ([ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md)):
+
+- The error body carries `code`, `message` (the visitor sentence) and, for `agent_wallet`, `master`. Internal details (`reason`, upstream status) go to the log, not the response.
+- `Retry-After` is 60 seconds. A `rate_limited` or `upstream_error` result is held for at most 60 seconds; every other result for 10 minutes.
+- Error responses are `Cache-Control: no-store`.
+- A failure that is none of the five cases is a `500` with code `internal_error`.
+- The page `/a/<address>` answers `200` for every state, including errors; the statuses above are the API route's.
 
 The visitor-facing sentences above are placeholders for Priyansh's wording.
 
@@ -92,7 +113,8 @@ All error states are tested, and no page breaks on a bad address. **[Plan, day-6
 
 ## 5.7 Non-functional **[Proposed]**
 
-- Works without client-side JavaScript for reading a report (server-rendered); the chart, ⓘ popovers and share are progressive.
+- Works without client-side JavaScript for reading a report (server-rendered); the chart, ⓘ popovers and share are progressive. The audit page therefore renders in one piece, with no streamed loading state. **[Proposed]** ([ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md))
+- The download button saves the bytes the page was rendered from, so the file always matches the hash shown beside it. **[Proposed]**
 - Responsive from 360 px wide.
 - Accessibility: keyboard-reachable ⓘ popovers, a text table of the chart's data, colour not the only carrier of meaning.
 - Audit pages for addresses not on the leaderboard are `noindex`. (open question 11)

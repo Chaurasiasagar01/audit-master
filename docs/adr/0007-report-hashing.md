@@ -14,7 +14,7 @@ Re-fetching from Hyperliquid later does not return the same inputs, because the 
 
 - Reports are serialised in a canonical form: UTF-8, sorted keys, no insignificant whitespace, derived figures rounded to 6 decimals, raw API values kept as the strings the API returned, no wall-clock time.
 - Three hashes, all SHA-256:
-  - `inputsHash`, inside the report, over the canonical raw inputs;
+  - `inputsHash`, inside the report, over the canonical raw inputs, without the ledger ([ADR 0020](0020-ledger-not-in-inputs-hash.md));
   - the report hash, over the canonical report bytes, shown beside the download and sent as a response header;
   - the snapshot hash, over the leaderboard file.
 - The report embeds the readings and BTC closes its return-index figures were built from. Fills are covered by `inputsHash` and summarised, not embedded.

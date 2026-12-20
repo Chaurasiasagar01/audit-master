@@ -1,0 +1,230 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { sha256Hex } from "@/engine/hash";
+import { SNAPSHOT_FILLS_MAX_PAGES, SNAPSHOT_FUNDING_MAX_PAGES } from "@/engine/constants";
+import { diskCache } from "@/hyperliquid/cache";
+import { fetchInputs } from "@/hyperliquid/fetchInputs";
+import { type Agent, parseAgentList } from "@/snapshot/agents";
+import { buildSnapshot, type Snapshot, SnapshotError } from "@/snapshot/build";
+import {
+  readPublishedSnapshot,
+  SNAPSHOT_ROOT,
+  verifySnapshot,
+  writeSnapshot,
+} from "@/snapshot/files";
+import { fixture, manifest, offlineClient, RESPONSES_DIR } from "../../fixtures/replay";
+
+const ROOT = path.resolve(__dirname, "../../..");
+const DATE = "2026-12-20";
+const fixtureAgents = parseAgentList(
+  JSON.parse(readFileSync(path.join(ROOT, "tests/fixtures/agents.json"), "utf8")),
+);
+const goldenHashes = JSON.parse(
+  readFileSync(path.join(ROOT, "tests/golden/report-hashes.json"), "utf8"),
+) as Record<string, { address: string; reportSha256: string }>;
+const goldenLeaderboard = readFileSync(
+  path.join(ROOT, "tests/golden/leaderboard.fixtures.json"),
+  "utf8",
+);
+
+/** What `pnpm snapshot` does, against the recordings: the snapshot budgets, no ledger, no network. */
+const replay = (address: string) =>
+  fetchInputs(address, diskCache(RESPONSES_DIR), {
+    client: offlineClient,
+    now: () => manifest.recordedAt,
+    fillsMaxPages: SNAPSHOT_FILLS_MAX_PAGES,
+    fundingMaxPages: SNAPSHOT_FUNDING_MAX_PAGES,
+  });
+
+const build = (agents: readonly Agent[] = fixtureAgents): Promise<Snapshot> =>
+  buildSnapshot({ snapshotDate: DATE, agents, fetchInputs: replay });
+
+const temporary: string[] = [];
+function tempRoot(): string {
+  const directory = mkdtempSync(path.join(tmpdir(), "snapshot-test-"));
+  temporary.push(directory);
+  return directory;
+}
+afterAll(() => {
+  for (const directory of temporary) rmSync(directory, { recursive: true, force: true });
+});
+
+describe("snapshot determinism (spec 06.2, spec 07.5)", () => {
+  it("two runs write identical bytes for every file", async () => {
+    const first = await build();
+    const second = await build([...fixtureAgents].reverse());
+    expect([...second.files.keys()].sort()).toEqual([...first.files.keys()].sort());
+    for (const [file, content] of first.files) {
+      expect(Buffer.from(second.files.get(file)!).equals(Buffer.from(content)), file).toBe(true);
+    }
+    expect(second.leaderboardSha256).toBe(first.leaderboardSha256);
+    expect(second.current).toBe(first.current);
+  });
+
+  it("writes one input and one report per address, the leaderboard and SHA256SUMS", async () => {
+    const snapshot = await build();
+    const expected = fixtureAgents.flatMap(({ address }) => [
+      `inputs/${address}.json`,
+      `reports/${address}.json`,
+    ]);
+    expect([...snapshot.files.keys()].sort()).toEqual(
+      [...expected, "leaderboard.json", "SHA256SUMS"].sort(),
+    );
+    const sums = snapshot.files.get("SHA256SUMS")!.trimEnd().split("\n");
+    expect(sums).toHaveLength(snapshot.files.size - 1);
+    for (const line of sums) {
+      const [hash, file] = line.split("  ");
+      expect(sha256Hex(snapshot.files.get(file!)!), file).toBe(hash);
+    }
+  });
+
+  it("reproduces the committed fixture leaderboard and its hash", async () => {
+    const snapshot = await build();
+    expect(snapshot.files.get("leaderboard.json")).toBe(goldenLeaderboard);
+    expect(snapshot.leaderboardSha256).toBe(sha256Hex(goldenLeaderboard));
+    expect(JSON.parse(snapshot.current)).toEqual({
+      date: DATE,
+      leaderboardSha256: sha256Hex(goldenLeaderboard),
+    });
+  });
+
+  it("every row's report is the bytes the live route serves for that address", async () => {
+    // Same engine, same inputs (ADR 0002, ADR 0020): the row's hash is the audit page's hash.
+    const snapshot = await build();
+    const byAddress = new Map(Object.values(goldenHashes).map((g) => [g.address, g.reportSha256]));
+    expect(snapshot.leaderboard.rows).toHaveLength(6);
+    for (const row of snapshot.leaderboard.rows) {
+      expect(row.reportSha256).toBe(byAddress.get(row.address));
+      expect(sha256Hex(snapshot.files.get(`reports/${row.address}.json`)!)).toBe(row.reportSha256);
+    }
+  });
+
+  it("ranks the two computable long records and gives the other four their reasons", async () => {
+    const { leaderboard } = await build();
+    const label = (address: string) => manifest.accounts.find((a) => a.address === address)!.label;
+    expect(
+      leaderboard.rows.map((row) => [label(row.address), row.rank, row.unrankedReason]),
+    ).toEqual([
+      ["account-active", 1, null],
+      ["vault-small", 2, null],
+      ["vault-young", null, "not_computable"],
+      ["account-perp-only", null, "not_computable"],
+      ["account-long-record", null, "not_computable"],
+      ["vault-hlp", null, "short_record"],
+    ]);
+    const unranked = leaderboard.rows.filter((row) => row.rank === null).map((row) => row.address);
+    expect(unranked).toEqual([...unranked].sort());
+    expect(leaderboard.rows.every((row) => row.aiClaim === null)).toBe(true);
+  });
+});
+
+describe("a snapshot never has silent gaps (spec 06.2)", () => {
+  const listed = (label: string, kind: "account" | "vault" = "account"): Agent => ({
+    address: fixture(label).address,
+    name: `Listed ${label}`,
+    kind,
+    addedOn: DATE,
+  });
+
+  it("stops at an agent wallet left in the list, and names it", async () => {
+    const agents = [
+      listed("account-active"),
+      listed("agent-wallet"),
+      listed("vault-small", "vault"),
+    ];
+    const error = await build(agents).then(
+      () => null,
+      (reason: unknown) => reason,
+    );
+    expect(error).toBeInstanceOf(SnapshotError);
+    const message = (error as Error).message;
+    expect(message).toContain(fixture("agent-wallet").address);
+    expect(message).toContain("Listed agent-wallet");
+    expect(message).toContain("agent_wallet");
+  });
+
+  it("stops at an address with no history, and names it", async () => {
+    await expect(build([listed("never-used")])).rejects.toThrow(
+      new RegExp(`${fixture("never-used").address}.*no_history`),
+    );
+  });
+
+  it("stops when the list's kind is not what Hyperliquid says", async () => {
+    await expect(build([listed("vault-small", "account")])).rejects.toThrow(
+      /the list says "account" but Hyperliquid says "vault"/,
+    );
+  });
+
+  it("refuses a snapshot date that is not a date", async () => {
+    await expect(
+      buildSnapshot({ snapshotDate: "today", agents: fixtureAgents, fetchInputs: replay }),
+    ).rejects.toThrow(/YYYY-MM-DD/);
+  });
+});
+
+describe("the snapshot on disk", () => {
+  it("is absent until one is published", () => {
+    expect(readPublishedSnapshot(tempRoot())).toBeNull();
+  });
+
+  it("reads back what was written, and reproduces from its inputs", async () => {
+    const root = tempRoot();
+    const snapshot = await build();
+    writeSnapshot(root, snapshot);
+    for (const [file, content] of snapshot.files) {
+      expect(readFileSync(path.join(root, DATE, file), "utf8"), file).toBe(content);
+    }
+    const published = readPublishedSnapshot(root)!;
+    expect(published.date).toBe(DATE);
+    expect(published.leaderboardSha256).toBe(snapshot.leaderboardSha256);
+    expect(published.leaderboard).toEqual(snapshot.leaderboard);
+    expect(verifySnapshot(root)).toEqual([]);
+  });
+
+  it("refuses a leaderboard whose bytes do not match the published hash", async () => {
+    const root = tempRoot();
+    const snapshot = await build();
+    writeSnapshot(root, snapshot);
+    const file = path.join(root, DATE, "leaderboard.json");
+    writeFileSync(file, readFileSync(file, "utf8").replace('"rank":1', '"rank":7'));
+    expect(() => readPublishedSnapshot(root)).toThrow(/hashes to/);
+  });
+
+  it("the determinism check names a report or an input that was changed", async () => {
+    const root = tempRoot();
+    const snapshot = await build();
+    writeSnapshot(root, snapshot);
+    const { address } = fixture("account-active");
+
+    const reportPath = path.join(root, DATE, `reports/${address}.json`);
+    const original = readFileSync(reportPath, "utf8");
+    writeFileSync(reportPath, original.replace('"schemaVersion":1', '"schemaVersion":2'));
+    expect(verifySnapshot(root)).toEqual([
+      `reports/${address}.json is not what the engine produces.`,
+    ]);
+    writeFileSync(reportPath, original);
+    expect(verifySnapshot(root)).toEqual([]);
+
+    // A changed input changes its report, the leaderboard and the hash.
+    const inputsPath = path.join(root, DATE, `inputs/${address}.json`);
+    const inputs = readFileSync(inputsPath, "utf8");
+    writeFileSync(inputsPath, inputs.replace('"fillsComplete":true', '"fillsComplete":false'));
+    const problems = verifySnapshot(root);
+    expect(problems).toContain(`reports/${address}.json is not what the engine produces.`);
+    expect(problems).toContain("leaderboard.json is not what the engine produces.");
+    expect(problems.some((problem) => problem.startsWith("The snapshot hash is"))).toBe(true);
+  });
+});
+
+describe("the committed snapshot (spec 07.5)", () => {
+  const root = path.join(ROOT, SNAPSHOT_ROOT);
+  // No snapshot is committed until the real list has been run.
+  it.skipIf(!existsSync(path.join(root, "current.json")))(
+    "data/snapshots reproduces from its committed inputs: every report and the leaderboard hash",
+    () => {
+      expect(verifySnapshot(root)).toEqual([]);
+    },
+  );
+});

@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm lint
+      # Unit, contract and determinism tests. They never call the live API.
+      - run: pnpm test
+      # Includes agent-list validation and the snapshot determinism check (spec 07.5).
+      # The production build, with the snapshot committed in data/snapshots (none yet).
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      # Rebuilds in fixture mode against a snapshot of the recorded fixtures, then runs Playwright.
+      - run: pnpm e2e
