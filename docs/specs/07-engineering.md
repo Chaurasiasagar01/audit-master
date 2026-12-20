@@ -55,6 +55,7 @@ src/
 scripts/
   snapshot.ts             builds the frozen leaderboard
   reconcile.ts            day-1 reconciliation check on named accounts
+  record-fixtures.ts      records tests/fixtures/responses from the live API
 data/
   agents.json
   snapshots/
@@ -123,9 +124,9 @@ Each day ends with a check, and nothing moves on until it passes. Dates are from
 
 | Day | Developer | Check that ends the day | Status |
 | --- | --- | --- | --- |
-| 1 (Sat 19 Dec) | Fetch layer for the six request types, with paging and a disk cache. Pull 5 known accounts end to end | Spacing of portfolio readings measured; PnL reconciles with fills, fees and funding on 3 accounts | Spacing measured. Reconciliation not done. No code yet. |
-| 2 (Sun 20 Dec) | Return index, worst drop, days underwater, worst week, BTC comparison | Figures match a hand calculation in a spreadsheet for 2 accounts | Not started |
-| 3 (Mon 21 Dec) | Trade figures, short-record rule, report JSON and its hash | Same inputs give a byte-identical report on two runs | Not started |
+| 1 (Sat 19 Dec) | Fetch layer for the six request types, with paging and a disk cache. Pull 5 known accounts end to end | Spacing of portfolio readings measured; PnL reconciles with fills, fees and funding on 3 accounts | Spacing measured. Fetch layer built; 8 addresses recorded as fixtures. Reconciliation run on 3 accounts and 1 vault: 2 reconcile within 0.05%, 2 fail for known reasons ([evidence](02-data-sources.md#day-1-measurements-measured)). |
+| 2 (Sun 20 Dec) | Return index, worst drop, days underwater, worst week, BTC comparison | Figures match a hand calculation in a spreadsheet for 2 accounts | Engine built. Readings for 2 accounts exported to `tests/golden/*.readings.csv`; an independent decimal recomputation matches to 6 decimals. The hand calculation in a spreadsheet is still owed by a person. |
+| 3 (Mon 21 Dec) | Trade figures, short-record rule, report JSON and its hash | Same inputs give a byte-identical report on two runs | Passes for all 6 recorded accounts, against committed hashes (`tests/golden/report-hashes.json`). |
 | 4 (Tue 22 Dec) | Audit page and the API route | Someone who isn't us reads a report and explains it back correctly | Not started |
 | 5 (Wed 23 Dec) | Leaderboard: run the list, freeze the snapshot, rank | Every leaderboard row opens its audit page; the snapshot hash is published | Not started |
 | 6 (Thu 24 Dec) | Share image, error states, rate-limit handling | All error states tested; no page breaks on a bad address | Not started |

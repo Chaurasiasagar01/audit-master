@@ -1,0 +1,259 @@
+import type { z } from "zod";
+import type {
+  AuditInputs,
+  Candle,
+  Fill,
+  FundingItem,
+  LedgerItem,
+  Portfolio,
+  SubjectKind,
+  UserRole,
+  VaultMeta,
+} from "@/engine/inputs";
+import {
+  FILLS_PAGE_SIZE,
+  FUNDING_PAGE_SIZE,
+  LIVE_FILLS_MAX_PAGES,
+  LIVE_FUNDING_MAX_PAGES,
+} from "@/engine/constants";
+import { normalizeAddress } from "./address";
+import { cacheKey, type ResponseCache } from "./cache";
+import { createClient, type InfoClient, type InfoRequest } from "./client";
+import { AuditError } from "./errors";
+import { pageForward } from "./paging";
+import {
+  candlesSchema,
+  fillsSchema,
+  fundingSchema,
+  ledgerSchema,
+  portfolioSchema,
+  userRoleSchema,
+  vaultDetailsSchema,
+} from "./schemas";
+
+/** Ledger paging. A page of 2,000 was returned [Measured 2026-12-20]; the plan said 500. */
+export const LEDGER_PAGE_SIZE = 2_000;
+export const LEDGER_MAX_PAGES = 5; // [Proposed]
+
+const DAY_MS = 86_400_000;
+
+export type FetchInputsOptions = {
+  client?: InfoClient;
+  /** The clock, used only to bound the BTC candle request. */
+  now?: () => number;
+  /** Also fetch ledger updates (event timeline, reconcile script). */
+  includeLedger?: boolean;
+  /** Page budgets (ADR 0014). Default: the live budgets. The snapshot script passes larger ones. */
+  fillsMaxPages?: number;
+  fundingMaxPages?: number;
+};
+
+/** One request: answered from the cache, or fetched, validated and then cached. */
+export async function request<Schema extends z.ZodType>(
+  client: InfoClient,
+  cache: ResponseCache,
+  body: InfoRequest,
+  schema: Schema,
+): Promise<z.infer<Schema>> {
+  const key = cacheKey(body);
+  const cached = await cache.get(key);
+  const raw = cached === undefined ? await client.post(body) : cached;
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const where = issue ? `${issue.path.join(".")}: ${issue.message}` : "unknown";
+    throw new AuditError(
+      "upstream_error",
+      `Hyperliquid's ${body.type} response did not match the expected shape.`,
+      { reason: `shape: ${where}`, requestType: body.type },
+    );
+  }
+  // Only responses that passed validation are cached.
+  if (cached === undefined) await cache.set(key, raw);
+  return parsed.data;
+}
+
+export type Subject = { kind: SubjectKind };
+
+/**
+ * Address resolution (ADR 0012): what to do with an address, given its role.
+ * Throws for addresses that cannot be audited.
+ */
+export function resolveSubject(role: UserRole): Subject {
+  switch (role.role) {
+    case "vault":
+      return { kind: "vault" };
+    case "agent": {
+      const master = role.data?.user;
+      throw new AuditError(
+        "agent_wallet",
+        "This is an agent (API) wallet. Agent wallets hold no history.",
+        master === undefined ? {} : { master: master.toLowerCase() },
+      );
+    }
+    case "missing":
+      throw new AuditError("no_history", "No trading history found for this address.");
+    default:
+      // "user", "subAccount" and any role not seen yet are audited as an account.
+      return { kind: "account" };
+  }
+}
+
+/** End of the current UTC day: a candle request bound that is stable all day, so it caches. */
+export function candleEndTime(nowMs: number): number {
+  return Math.floor(nowMs / DAY_MS) * DAY_MS + DAY_MS;
+}
+
+export async function fetchBtcCandles(
+  client: InfoClient,
+  cache: ResponseCache,
+  nowMs: number,
+): Promise<Candle[]> {
+  return request(
+    client,
+    cache,
+    {
+      type: "candleSnapshot",
+      req: { coin: "BTC", interval: "1d", startTime: 0, endTime: candleEndTime(nowMs) },
+    },
+    candlesSchema,
+  );
+}
+
+export async function fetchFills(
+  client: InfoClient,
+  cache: ResponseCache,
+  address: string,
+  maxPages: number = LIVE_FILLS_MAX_PAGES,
+): Promise<{ fills: Fill[]; complete: boolean }> {
+  const result = await pageForward<Fill>({
+    fetchPage: (startTime) =>
+      request(client, cache, { type: "userFillsByTime", user: address, startTime }, fillsSchema),
+    timeOf: (fill) => fill.time,
+    identityOf: (fill) => String(fill.tid),
+    pageSize: FILLS_PAGE_SIZE,
+    maxPages,
+    startTime: 0,
+  });
+  return { fills: result.items, complete: result.complete };
+}
+
+export async function fetchFunding(
+  client: InfoClient,
+  cache: ResponseCache,
+  address: string,
+  startTime: number,
+  maxPages: number = LIVE_FUNDING_MAX_PAGES,
+): Promise<{ funding: FundingItem[]; complete: boolean }> {
+  const result = await pageForward<FundingItem>({
+    fetchPage: (from) =>
+      request(
+        client,
+        cache,
+        { type: "userFunding", user: address, startTime: from },
+        fundingSchema,
+      ),
+    timeOf: (item) => item.time,
+    identityOf: (item) => `${item.time}|${item.delta.coin}`,
+    pageSize: FUNDING_PAGE_SIZE,
+    maxPages,
+    startTime,
+  });
+  return { funding: result.items, complete: result.complete };
+}
+
+export async function fetchLedger(
+  client: InfoClient,
+  cache: ResponseCache,
+  address: string,
+): Promise<{ ledger: LedgerItem[]; complete: boolean }> {
+  const result = await pageForward<LedgerItem>({
+    fetchPage: (startTime) =>
+      request(
+        client,
+        cache,
+        { type: "userNonFundingLedgerUpdates", user: address, startTime },
+        ledgerSchema,
+      ),
+    timeOf: (item) => item.time,
+    identityOf: (item) => `${item.time}|${item.hash}|${item.delta.type}`,
+    pageSize: LEDGER_PAGE_SIZE,
+    maxPages: LEDGER_MAX_PAGES,
+    startTime: 0,
+  });
+  return { ledger: result.items, complete: result.complete };
+}
+
+/**
+ * All the I/O of one audit (ADR 0002). Requests run one at a time, to stay
+ * well inside Hyperliquid's unpublished rate limits.
+ */
+export async function fetchInputs(
+  addressInput: string,
+  cache: ResponseCache,
+  options: FetchInputsOptions = {},
+): Promise<AuditInputs> {
+  const client = options.client ?? createClient();
+  const now = options.now ?? Date.now;
+  const address = normalizeAddress(addressInput);
+
+  const role = await request(client, cache, { type: "userRole", user: address }, userRoleSchema);
+  const { kind } = resolveSubject(role);
+
+  let portfolio: Portfolio;
+  let vault: VaultMeta | null = null;
+  if (kind === "vault") {
+    const details = await request(
+      client,
+      cache,
+      { type: "vaultDetails", vaultAddress: address },
+      vaultDetailsSchema,
+    );
+    // The portfolio is lifted out; `followers` is dropped (not a reliable count, spec 02).
+    const { portfolio: vaultPortfolio, followers: _followers, ...meta } = details;
+    portfolio = vaultPortfolio;
+    vault = meta;
+  } else {
+    portfolio = await request(client, cache, { type: "portfolio", user: address }, portfolioSchema);
+  }
+
+  const { fills, complete: fillsComplete } = await fetchFills(
+    client,
+    cache,
+    address,
+    options.fillsMaxPages,
+  );
+
+  // Funding is bounded to the fills window on purpose (spec 02).
+  const firstFill = fills[0];
+  let funding: FundingItem[] = [];
+  let fundingComplete = false;
+  if (firstFill !== undefined) {
+    const result = await fetchFunding(
+      client,
+      cache,
+      address,
+      firstFill.time,
+      options.fundingMaxPages,
+    );
+    funding = result.funding;
+    fundingComplete = result.complete;
+  }
+
+  const ledger = options.includeLedger ? (await fetchLedger(client, cache, address)).ledger : null;
+  const btcCandles = await fetchBtcCandles(client, cache, now());
+
+  return {
+    address,
+    kind,
+    role,
+    portfolio,
+    vault,
+    fills,
+    fillsComplete,
+    funding,
+    fundingComplete,
+    ledger,
+    btcCandles,
+  };
+}

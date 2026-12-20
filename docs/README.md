@@ -42,8 +42,13 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0009](adr/0009-templated-verdict.md) | Verdicts are templates describing the past; no LLM text | Accepted |
 | [0010](adr/0010-vault-subject.md) | A vault audit covers the vault's own account | Accepted |
 | [0011](adr/0011-brand.md) | Brand is "Quartermaster \| Agent Audit" | Accepted |
-| [0012](adr/0012-address-resolution.md) | Classify addresses with userRole before auditing | Proposed |
+| [0012](adr/0012-address-resolution.md) | Classify addresses with userRole before auditing | Accepted |
 | [0013](adr/0013-fresh-implementation.md) | Write the maths fresh; no code ported from Quartermaster or Launch Lab | Accepted |
+| [0014](adr/0014-fill-coverage.md) | Page fills to the end for the snapshot, keep a small budget live, and state the coverage | Accepted |
+| [0015](adr/0015-fees-are-the-fee-field.md) | Fees paid is the sum of `fee`; `builderFee` is not added | Accepted |
+| [0016](adr/0016-profit-includes-early-pnl.md) | Dollar profit counts all PnL; the return index starts at the first positive reading | Accepted |
+| [0017](adr/0017-reconciliation-not-checked-in-v1.md) | Reports carry reconciliation numbers but no reconciliation verdict in v1 | Accepted |
+| [0018](adr/0018-floored-records-not-computable.md) | A floored record has no return-index figures | Accepted |
 
 ## Architecture
 

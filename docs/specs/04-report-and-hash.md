@@ -101,12 +101,18 @@ Field names are final for `schemaVersion: 1` once this spec is accepted. Ratios 
     // { "code": "fills_capped" }
     // { "code": "stitch_window_skipped", "window": "week" }
     // { "code": "no_positive_closed_pnl" }
+    // { "code": "fills_start_mid_position", "count": 1 }
+    // { "code": "no_closing_fills" }
+    // { "code": "zero_worst_drop" }
+    // { "code": "worst_week_not_available" }
+    // { "code": "btc_not_available" }
+    // { "code": "not_computable" }
   ],
 
   "verdict": { "templateId": "gain_behind_btc", "text": "…" },
 
   "series": {
-    "readings": [[1719439920068, "14321.395991", "14319.80268", 1.0]],  // t, accountValue, pnl (allTime basis), index
+    "readings": [[1719439920068, "14321.395991", 14319.80268, 1.0]],    // t, accountValue (raw string), pnl (allTime basis, number), index
     "btcDailyCloses": [[1719446400000, "61000.0"]]                        // candle close time, close
   }
 }
@@ -114,7 +120,17 @@ Field names are final for `schemaVersion: 1` once this spec is accepted. Ratios 
 
 The numbers above illustrate the shape only.
 
-Flags are sorted by `code`. Every flag code has a plain-English line on the method page.
+Flags are sorted by `code`, then by `window`. Every flag code has a plain-English line on the method page.
+
+Rules added while building the engine **[Proposed]**:
+
+- `series.readings` holds the record only (from the first positive reading). `pnl` is a number, not a raw string, because spliced windows are rebased onto the `allTime` basis; it is rounded to 6 decimals, and the return index is computed from these rounded values, so a reader recomputes the same index from the file.
+- `series.btcDailyCloses` runs from the candle that prices the record start to the candle that prices its end.
+- Figures are computed from unrounded intermediate values and rounded once, on output.
+- When no reading has a positive account value, or fewer than two readings remain, the return-index figures and the `record` dates are `null`, the flag is `not_computable`, and the record counts as short.
+- When any step is floored, the return-index figures are `null` and the flags are `step_floored` and `not_computable`; the record dates, profit, BTC return, trade figures and the embedded readings are kept. **[Decided]** ([ADR 0018](../adr/0018-floored-records-not-computable.md))
+- Every `null` figure has a flag: `zero_worst_drop` (risk-adjusted return), `worst_week_not_available`, `btc_not_available`, `no_closing_fills` (win rate), `no_positive_closed_pnl` (luck check).
+- `trades.fillsFrom` and `trades.fillsTo` are `null` when there are no fills.
 
 ## 4.5 Verdict **[Plan]** ([ADR 0009](../adr/0009-templated-verdict.md))
 
@@ -128,7 +144,7 @@ Rules:
 - Template choice is a pure function of the figures, so it is covered by the report hash.
 - A template only describes the past. A lint test rejects any template containing recommendation wording; the banned list is agreed with Priyansh. **[Proposed]**
 - Cases that need a template **[Proposed list; wording pending]**: gain ahead of BTC; gain behind BTC; loss; index floored to zero; short record; figures not computable.
-- The phrase "after fees" stays in a template only once the day-1 check confirms that `portfolio` PnL is net of fees. (open question 1)
+- The phrase "after fees" may be used: the day-1 check confirmed that `portfolio` PnL is net of fees and funding **[Measured]**. It also includes unrealised PnL (open question 22).
 
 ## 4.6 Versioning **[Proposed]**
 

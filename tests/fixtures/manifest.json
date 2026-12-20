@@ -1,0 +1,79 @@
+{
+  "recordedAt": 1797745735588,
+  "accounts": [
+    {
+      "address": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303",
+      "label": "vault-hlp",
+      "expect": "vault",
+      "fills": 0,
+      "fillsComplete": true,
+      "funding": 0,
+      "fundingComplete": false,
+      "ledger": 9996
+    },
+    {
+      "address": "0x8b82d6e0b60e8a8cda97afcdf1aaae569e3747b8",
+      "label": "vault-small",
+      "expect": "vault",
+      "fills": 654,
+      "fillsComplete": true,
+      "funding": 905,
+      "fundingComplete": true,
+      "ledger": 20
+    },
+    {
+      "address": "0x5580ac4fc2d0b5e1792edf0b3ede4f97edca57b1",
+      "label": "vault-young",
+      "expect": "vault",
+      "fills": 204,
+      "fillsComplete": true,
+      "funding": 751,
+      "fundingComplete": true,
+      "ledger": 13
+    },
+    {
+      "address": "0xc410292a3994fbf4af75587fb51c82f04c5e7fa9",
+      "label": "account-perp-only",
+      "expect": "account",
+      "fills": 3698,
+      "fillsComplete": true,
+      "funding": 313,
+      "fundingComplete": true,
+      "ledger": 5
+    },
+    {
+      "address": "0xb8658b787e988494de815fec7f575cca79ab8980",
+      "label": "account-active",
+      "expect": "account",
+      "fills": 728,
+      "fillsComplete": true,
+      "funding": 288,
+      "fundingComplete": true,
+      "ledger": 31
+    },
+    {
+      "address": "0xc965e4fc96e905be274d371a8e502b4dd1a6c698",
+      "label": "account-long-record",
+      "expect": "account",
+      "fills": 503,
+      "fillsComplete": true,
+      "funding": 470,
+      "fundingComplete": true,
+      "ledger": 283
+    },
+    {
+      "address": "0x59bfd4343ee1c0386e9473ae7a520706c9f07ec3",
+      "label": "agent-wallet",
+      "expect": "agent_wallet",
+      "details": {
+        "master": "0x85ecf584f25db6f146718b86d493e33c5af72052"
+      }
+    },
+    {
+      "address": "0x00000000000000000000000000000000000000ff",
+      "label": "never-used",
+      "expect": "no_history",
+      "details": {}
+    }
+  ]
+}

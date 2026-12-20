@@ -1,0 +1,32 @@
+{
+  "vault-hlp": {
+    "address": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303",
+    "reportSha256": "ae691fd1bd0f686f4a327e92b21850cf32af8f925823cef992d03ab3bb3a2a1a",
+    "inputsHash": "d2c7d499cec7add0e21299fafe44dadbd6676e1f295d674ffe32849c857ee5d8"
+  },
+  "vault-small": {
+    "address": "0x8b82d6e0b60e8a8cda97afcdf1aaae569e3747b8",
+    "reportSha256": "3df22fe1b4b8809915b5ad2c5df24788f9ec64fa4c2866939987ceaceda7e79b",
+    "inputsHash": "4f8e23419487f49337acd524e5508b979174ce8b7914409767b66475d0a95c7a"
+  },
+  "vault-young": {
+    "address": "0x5580ac4fc2d0b5e1792edf0b3ede4f97edca57b1",
+    "reportSha256": "072af6d3ad5b535387bd5574c840fb0fac2383f676ea9cc06a1ee019fac59433",
+    "inputsHash": "603da47d485bf3436763abe33cae758ad05b520bd4122252914871367342e6cd"
+  },
+  "account-perp-only": {
+    "address": "0xc410292a3994fbf4af75587fb51c82f04c5e7fa9",
+    "reportSha256": "2cd04a9070c443150150e8b58ebc695e795572c6b270ae4c2ba0b22433003a2c",
+    "inputsHash": "eb21a72d64d1754b31442f3351a6b6fed6af4a33b9a3d09bf3a3f0b5a77165bf"
+  },
+  "account-active": {
+    "address": "0xb8658b787e988494de815fec7f575cca79ab8980",
+    "reportSha256": "fc8edbc879e9f8addda91392854347ef3db11353d3ee59a5f1e9abd048ae9a44",
+    "inputsHash": "58e7192714565bf2725369526f535ccd0109f39918ec4012341b8aaeeb44b050"
+  },
+  "account-long-record": {
+    "address": "0xc965e4fc96e905be274d371a8e502b4dd1a6c698",
+    "reportSha256": "e5cf59921f13e4792eff9751f9c8e426235b892228ed34c07e2d960f530a057c",
+    "inputsHash": "2b98ac1e01149f0b27c7dd885710756101ac48ecce7394e7c5d4a5d4e876016d"
+  }
+}

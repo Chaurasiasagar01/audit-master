@@ -53,9 +53,9 @@ Rules for steps the formula does not cover **[Decided]**:
 | Case | Rule | Flag on the report |
 | --- | --- | --- |
 | `AccountValue_{t−1} ≤ 0` | The step is skipped: `I_t = I_{t−1}`. Skipped steps are counted. | `steps_skipped_zero_value` with the count |
-| `r_t < −1` | The step return is floored at −1. The index goes to 0 and stays there. | `step_floored` with the count |
+| `r_t < −1` | The step return is floored at −1. The index goes to 0 and stays there. The report's return-index figures are then `null`: a floored step is nearly always a deposit inside the step, not a wipeout. ([ADR 0018](../adr/0018-floored-records-not-computable.md)) | `step_floored` with the count, and `not_computable` |
 
-The record starts at the first reading with a positive account value. Readings before it are dropped. **[Proposed]**
+The record starts at the first reading with a positive account value. Readings before it are dropped. **[Proposed]** Measured: the first `allTime` reading is a zero anchor placed up to about 6 days after the account's first trade, and PnL from before it sits in the next reading. That PnL is in profit (USD) and not in the return index. **[Decided]** ([ADR 0016](../adr/0016-profit-includes-early-pnl.md))
 
 Known limit, to be stated on the method page: a deposit or withdrawal inside a step makes `AccountValue_{t−1}` a stale denominator for that step, and the coarser the readings, the larger that error. **[Proposed wording, limit implied by Plan]**
 
@@ -66,10 +66,10 @@ Known limit, to be stated on the method page: a deposit or withdrawal inside a s
 | Figure | Plain English (the ⓘ text) **[Plan]** | Definition |
 | --- | --- | --- |
 | Return | What $100 following this account would be worth now | `I_end − 1` **[Plan]** |
-| Profit (USD) | Dollars made or lost from trading | Last cumulative PnL minus first, on the `allTime` basis **[Plan]** |
+| Profit (USD) | Dollars made or lost from trading | Last cumulative PnL minus first, over the whole `allTime` series, including readings before the record start **[Plan; Decided]** ([ADR 0016](../adr/0016-profit-includes-early-pnl.md)) |
 | vs holding BTC | Did it beat simply holding Bitcoin over the same dates? | Return minus BTC's price change over the same window **[Plan]**; see 3.4 |
 | Worst drop | The biggest fall from a high a follower would have sat through | Max drawdown of the return index: `max over t of (1 − I_t / max_{s≤t} I_s)` **[Plan]**. Measured on the stitched readings, so it is a floor: falls between readings are not seen. Reported with the reading spacing. **[Decided]** |
-| Days underwater | Longest stretch spent below a previous high | Longest time, in days, from a reading that sets a running peak to the next reading at or above that peak (or to the last reading if it never recovers). Taken from reading timestamps, so its precision is the reading spacing. **[Plan definition; timestamp method Proposed]** |
+| Days underwater | Longest stretch spent below a previous high | Longest time, in days, from a reading that sets a running peak to the next reading at or above that peak (or to the last reading if it never recovers). Only stretches with at least one reading below the peak count, and when several readings in a row sit exactly at the peak the stretch starts at the last of them; a record that never falls has 0. Taken from reading timestamps, so its precision is the reading spacing. **[Plan definition; timestamp method and the two clarifications Proposed]** |
 | Worst week | The single worst 7 days | Lowest 7-day change in the daily-close index, within the daily-resolution span only; see 3.5 **[Plan definition; span limit Decided]** |
 | Worst period between readings | (ⓘ text needed from Priyansh) | Lowest single-step return over the whole record, with its two dates. Shown where the record is not at daily resolution throughout. **[Decided]** |
 | Risk-adjusted return | Return earned per unit of pain | `Return ÷ Worst drop` (a Calmar-style ratio). Ranks the leaderboard. `null` when worst drop is 0. **[Plan; null rule Decided]** |
@@ -98,14 +98,15 @@ The page labels the figure with the dates it covers ("worst week since 20 Nov"),
 
 ## 3.6 Trade-level figures
 
-Built from fills, which the API caps: at most the 10,000 most recent fills. The report says when the cap was hit. Everything built on the return index covers the full history. **[Plan]**
+Built from the fills the fetch layer retrieved: up to 10,000 for a live audit, all retrievable fills for the snapshot. The report says which period they cover and whether the budget ran out (`fills_capped`), and flags fills that start mid-position (`fills_start_mid_position`). **[Decided]** ([ADR 0014](../adr/0014-fill-coverage.md)) Everything built on the return index covers the full history. **[Plan]**
 
 **Closing fill:** a fill whose `closedPnl` is not zero. **[Decided]** ([ADR 0005](../adr/0005-closing-fill-definition.md)) Exact break-even closes are therefore not counted.
 
 - **Trades:** count of closing fills.
+- **Summation order:** sums run over fills in the order the fetch layer returns them (ascending time), so they are reproducible. **[Proposed]**
 - **Win rate:** closing fills with `closedPnl > 0` ÷ count of closing fills. `null` when the count is 0.
 - **Luck check:** sum of the 3 largest `closedPnl` values among closing fills ÷ sum of `closedPnl` over all closing fills. With fewer than 3 closing fills, all of them are used. **[Plan]** When total closed PnL is zero or negative the ratio has no meaning and is `null` with the reason `no_positive_closed_pnl`. **[Proposed]**
-- <a id="fees-paid"></a>**Fees paid:** sum of `fee` plus `builderFee` (when present) over all fills, not only closing fills. **[Plan]** Fills carry a `feeToken` **[Measured]**: only fees with `feeToken` equal to `USDC` are summed as dollars; fills with any other fee token are counted in `feesNonUsdcFillCount` and not converted. **[Proposed]** (open question 6)
+- <a id="fees-paid"></a>**Fees paid:** sum of `fee` over all fills, not only closing fills. `builderFee` is not added, because `fee` already includes it **[Measured]**. **[Decided]** ([ADR 0015](../adr/0015-fees-are-the-fee-field.md)) Rebates are negative fees, so the figure is net. Fills carry a `feeToken` **[Measured]**: only fees with `feeToken` equal to `USDC` are summed as dollars; fills with any other fee token are counted in `feesNonUsdcFillCount` and not converted. **[Proposed]** (open question 6)
 
 ## 3.7 Reconciliation **[Plan: engine step 2 and day-1 check]**
 
@@ -116,7 +117,7 @@ Check that the change in cumulative PnL roughly equals closed PnL minus fees plu
 - `observed = PnL(end) − PnL(window start)`, with PnL at the window start linearly interpolated between readings. **[Proposed]**
 - Result on the report: `ok`, `mismatch` or `not_checked` (for example when the funding page budget ran out).
 
-The tolerance separating `ok` from `mismatch` is **not set yet**. It depends on the day-1 answer to whether `portfolio` PnL includes funding, fees and unrealised PnL. Until it is set, the engine records the two numbers and reports `not_checked`. (open question 1)
+The tolerance separating `ok` from `mismatch` is **not set yet**. The day-1 answer is in: `portfolio` PnL is net of fees and includes funding and unrealised PnL **[Measured]**, so this formula only matches when unrealised PnL is added, the fills are complete and there are no spot holdings ([evidence](02-data-sources.md#day-1-measurements-measured)). Every v1 report records the two numbers when fills and funding were paged to the end, and reports `not_checked`. **[Decided]** ([ADR 0017](../adr/0017-reconciliation-not-checked-in-v1.md))
 
 ## 3.8 Short record **[Plan]**
 

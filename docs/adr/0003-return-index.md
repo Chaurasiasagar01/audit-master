@@ -1,6 +1,6 @@
 # ADR 0003: Figures use a PnL-based return index, with rules for broken steps
 
-- Status: Accepted
+- Status: Accepted, amended by [ADR 0018](0018-floored-records-not-computable.md) (a floored record has no return-index figures)
 - Date: 2026-12-20
 - Source: plan (Metrics section) for the index; Sagar's answer on 2026-12-20 for the broken-step rules.
 
