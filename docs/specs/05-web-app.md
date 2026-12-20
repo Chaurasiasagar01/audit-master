@@ -47,7 +47,7 @@ Share **[Plan; behaviour Proposed]**: the button copies the page URL and offers 
 
 Rules added while building the share image **[Proposed]** ([ADR 0021](../adr/0021-snapshot-layout-and-share-image.md)):
 
-- The image shows those four things and nothing else: no figures, no rank, no chart, no logo, no colour.
+- The image shows those four things and nothing else: no figures, no rank, no chart, no logo. It is drawn in the site's theme. **[Decided]** ([ADR 0022](../adr/0022-visual-theme.md))
 - Every state is an image, answered `200`: for an error state the sentence is the error sentence of 5.6 and there is no verdict; for a malformed address there is no address.
 - The page's metadata carries `og:image` and `twitter:image` (both the image route, as absolute URLs), a large-image card, a title and a description. The description is the verdict sentence, or the error sentence. The page stays `noindex`.
 - Absolute URLs are built from the site URL setting (7.6).
@@ -102,7 +102,8 @@ Short record is not an error: it is a `200` with the badge. **[Plan]** So is a r
 Rules added while building the route **[Proposed]** ([ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md)):
 
 - The error body carries `code`, `message` (the visitor sentence) and, for `agent_wallet`, `master`. Internal details (`reason`, upstream status) go to the log, not the response.
-- `Retry-After` is 60 seconds. A `rate_limited` or `upstream_error` result is held for at most 60 seconds; every other result for 10 minutes.
+- `Retry-After` is 60 seconds. A `rate_limited` or `upstream_error` result is held for 60 seconds (`TRANSIENT_ERROR_LIFE`); every other result for 10 minutes.
+- One live audit spends at most 45 seconds on Hyperliquid (`AUDIT_DEADLINE_MS`), then answers `upstream_error`. The routes that run an audit set `maxDuration` to 60 seconds.
 - Error responses are `Cache-Control: no-store`.
 - A failure that is none of the five cases is a `500` with code `internal_error`.
 - The page `/a/<address>` answers `200` for every state, including errors; the statuses above are the API route's.
@@ -116,6 +117,8 @@ All error states are tested, and no page breaks on a bad address. **[Plan, day-6
 - Works without client-side JavaScript for reading a report (server-rendered); the chart, ⓘ popovers and share are progressive. The audit page therefore renders in one piece, with no streamed loading state. **[Proposed]** ([ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md))
 - The download button saves the bytes the page was rendered from, so the file always matches the hash shown beside it. **[Proposed]**
 - Responsive from 360 px wide.
+- One dark theme in the Hyperliquid palette. **[Decided]** ([ADR 0022](../adr/0022-visual-theme.md))
+- The home page's search button shows that an audit is running, since the audit page itself has no loading state.
 - Accessibility: keyboard-reachable ⓘ popovers, a text table of the chart's data, colour not the only carrier of meaning.
 - Audit pages for addresses not on the leaderboard are `noindex`. (open question 11)
 - No cookies, no accounts, no personal data stored. Analytics choice is open. (open question 12)

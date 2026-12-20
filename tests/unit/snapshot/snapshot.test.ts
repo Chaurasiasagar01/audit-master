@@ -183,6 +183,22 @@ describe("the snapshot on disk", () => {
     expect(verifySnapshot(root)).toEqual([]);
   });
 
+  it("a file of an address that is not listed fails the check, and a rebuild removes it", async () => {
+    const root = tempRoot();
+    const snapshot = await build();
+    writeSnapshot(root, snapshot);
+    const stray = "0x00000000000000000000000000000000000000aa.json";
+    for (const folder of ["inputs", "reports"]) {
+      writeFileSync(path.join(root, DATE, folder, stray), "{}", "utf8");
+    }
+    expect(verifySnapshot(root)).toEqual([
+      `inputs/${stray} does not belong to any listed address.`,
+      `reports/${stray} does not belong to any listed address.`,
+    ]);
+    writeSnapshot(root, snapshot);
+    expect(verifySnapshot(root)).toEqual([]);
+  });
+
   it("refuses a leaderboard whose bytes do not match the published hash", async () => {
     const root = tempRoot();
     const snapshot = await build();

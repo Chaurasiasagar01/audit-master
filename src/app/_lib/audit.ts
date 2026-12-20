@@ -6,7 +6,23 @@ import { createClient } from "@/hyperliquid/client";
 import { isAuditError, type AuditErrorCode } from "@/hyperliquid/errors";
 import { fetchInputs } from "@/hyperliquid/fetchInputs";
 import { fixtureMode } from "@/hyperliquid/fixtureMode";
-import { LIVE_CACHE_LIFE, platformCache, TRANSIENT_ERROR_CODES } from "@/hyperliquid/platformCache";
+import {
+  LIVE_CACHE_LIFE,
+  platformCache,
+  TRANSIENT_ERROR_CODES,
+  TRANSIENT_ERROR_LIFE,
+} from "@/hyperliquid/platformCache";
+
+/**
+ * The longest one live audit may spend on Hyperliquid before it gives up
+ * with `upstream_error`. A busy account makes up to 28 calls, each with its
+ * own 10-second timeout and retries, so without this a slow upstream would
+ * run the function until the host kills it, with no JSON error and nothing
+ * cached. Kept under AUDIT_MAX_DURATION_SECONDS so our own answer wins.
+ */
+export const AUDIT_DEADLINE_MS = 45_000;
+/** `maxDuration` of every route that runs an audit. */
+export const AUDIT_MAX_DURATION_SECONDS = 60;
 
 /**
  * A live audit, as a value: the canonical report bytes with their hash, or
@@ -24,6 +40,9 @@ function logAudit(entry: {
   retries: number;
   errorCode: string | null;
   reason?: string | undefined;
+  /** The upstream HTTP status and the request that failed (spec 05.6: log, not response). */
+  status?: number | undefined;
+  requestType?: string | undefined;
 }): void {
   console.log(JSON.stringify({ event: "audit", ...entry }));
 }
@@ -40,7 +59,7 @@ async function cachedAudit(address: string): Promise<AuditResult> {
   "use cache: remote";
   const started = performance.now();
   const fixtures = fixtureMode();
-  const client = fixtures?.client ?? createClient();
+  const client = fixtures?.client ?? createClient({ deadlineMs: AUDIT_DEADLINE_MS });
   const elapsed = () => Math.round(performance.now() - started);
   try {
     const inputs = await fetchInputs(address, platformCache, {
@@ -69,7 +88,7 @@ async function cachedAudit(address: string): Promise<AuditResult> {
       });
       throw error;
     }
-    if (TRANSIENT_ERROR_CODES.includes(error.code)) cacheLife("seconds");
+    if (TRANSIENT_ERROR_CODES.includes(error.code)) cacheLife(TRANSIENT_ERROR_LIFE);
     else cacheLife(LIVE_CACHE_LIFE);
     logAudit({
       address,
@@ -78,6 +97,8 @@ async function cachedAudit(address: string): Promise<AuditResult> {
       retries: client.stats.retries,
       errorCode: error.code,
       reason: error.details.reason,
+      status: error.details.status,
+      requestType: error.details.requestType,
     });
     return error.details.master === undefined
       ? { ok: false, code: error.code }

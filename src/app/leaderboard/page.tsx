@@ -18,8 +18,11 @@ export default function LeaderboardPage() {
   if (snapshot === null) {
     return (
       <>
-        <h1 className="text-2xl font-semibold sm:text-3xl">{t.title.text}</h1>
-        <p className="mt-3 text-muted-foreground" data-testid="leaderboard-empty">
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t.title.text}</h1>
+        <p
+          className="panel mt-6 border-dashed px-5 py-10 text-center text-sm text-muted-foreground"
+          data-testid="leaderboard-empty"
+        >
           {t.empty.text}
         </p>
       </>
@@ -34,30 +37,40 @@ export default function LeaderboardPage() {
   };
   return (
     <>
-      <h1 className="text-2xl font-semibold sm:text-3xl">{t.title.text}</h1>
-      <p className="mt-2 max-w-3xl text-muted-foreground">{fill(t.lead.text, slots)}</p>
+      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t.title.text}</h1>
+      <p className="mt-3 max-w-3xl text-muted-foreground">{fill(t.lead.text, slots)}</p>
       <p className="mt-1 max-w-3xl text-muted-foreground" data-testid="claim-count">
         {fill(t.claimCount.text, slots)}
       </p>
-      <p className="mt-4 text-sm" data-testid="snapshot-date" data-date={date}>
-        {fill(t.snapshot.text, slots)}
+      <p
+        className="mt-5 flex max-w-3xl gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-muted-foreground"
+        data-testid="snapshot-date"
+        data-date={date}
+      >
+        <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
+        <span>{fill(t.snapshot.text, slots)}</span>
       </p>
 
       <div className="mt-6">
         <LeaderboardTable rows={leaderboard.rows} snapshotDate={slots.date} />
       </div>
 
-      <dl className="mt-8 text-sm">
-        <dt className="font-medium">{t.hashLabel.text}</dt>
-        <dd className="mt-1 font-mono break-all" data-testid="snapshot-hash">
-          {leaderboardSha256}
-        </dd>
-      </dl>
-      <p className="mt-2 text-sm">
-        <Link href="/method#verify-snapshot" className="underline underline-offset-2">
-          {t.hashHelp.text}
-        </Link>
-      </p>
+      <div className="panel mt-8 p-5">
+        <dl className="text-sm">
+          <dt className="eyebrow">{t.hashLabel.text}</dt>
+          <dd
+            className="mt-2 rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs break-all text-mint sm:text-sm"
+            data-testid="snapshot-hash"
+          >
+            {leaderboardSha256}
+          </dd>
+        </dl>
+        <p className="mt-3 text-sm">
+          <Link href="/method#verify-snapshot" className="link">
+            {t.hashHelp.text}
+          </Link>
+        </p>
+      </div>
     </>
   );
 }

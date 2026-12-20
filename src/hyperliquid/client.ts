@@ -31,8 +31,14 @@ export type ClientOptions = {
   random?: () => number;
   /** Minimum gap between requests, for scripts that make many calls. Default 0. */
   minIntervalMs?: number;
-  /** The clock used for `minIntervalMs`. */
+  /** The clock used for `minIntervalMs` and `deadlineMs`. */
   now?: () => number;
+  /**
+   * A budget for everything this client does, counted from its creation. A
+   * request or retry that would start after it fails with `upstream_error`
+   * (reason `deadline`). Default: none, for scripts that page to the end.
+   */
+  deadlineMs?: number;
 };
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -54,8 +60,16 @@ export function createClient(options: ClientOptions = {}): InfoClient {
   const now = options.now ?? Date.now;
   const stats: ClientStats = { requests: 0, retries: 0 };
   let lastRequestAt = Number.NEGATIVE_INFINITY;
+  const deadlineAt =
+    options.deadlineMs === undefined ? Number.POSITIVE_INFINITY : now() + options.deadlineMs;
 
   async function attemptOnce(body: InfoRequest): Promise<Response> {
+    if (now() >= deadlineAt) {
+      throw new AuditError("upstream_error", "Hyperliquid took too long to answer.", {
+        reason: "deadline",
+        requestType: body.type,
+      });
+    }
     const wait = lastRequestAt + minIntervalMs - now();
     if (wait > 0) await sleep(wait);
     lastRequestAt = now();
@@ -95,6 +109,8 @@ export function createClient(options: ClientOptions = {}): InfoClient {
           });
         }
         stats.retries += 1;
+        // Release the connection before waiting: the body of a 429 is never read.
+        await response.body?.cancel().catch(() => {});
         await sleep(backoffDelayMs(attempt, backoffBaseMs, random()));
         continue;
       }

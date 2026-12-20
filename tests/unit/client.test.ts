@@ -141,4 +141,41 @@ describe("client", () => {
     await client.post({ type: "b" });
     expect(sleeps).toEqual([200]);
   });
+
+  it("gives up with upstream_error once its deadline has passed, before asking again", async () => {
+    const { impl, calls } = fakeFetch([json([1]), json([2])]);
+    let clock = 0;
+    const client = createClient({ fetchImpl: impl, now: () => clock, deadlineMs: 1_000 });
+    clock = 999;
+    expect(await client.post({ type: "a" })).toEqual([1]);
+    clock = 1_000;
+    const error = await caught(client.post({ type: "userFillsByTime" }));
+    expect(error.code).toBe("upstream_error");
+    expect(error.details).toEqual({ reason: "deadline", requestType: "userFillsByTime" });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("the deadline also ends a run of 429 retries", async () => {
+    const { impl, calls } = fakeFetch([json(null, 429), json(null, 429), json([1])]);
+    let clock = 0;
+    const client = createClient({
+      fetchImpl: impl,
+      now: () => clock,
+      deadlineMs: 1_000,
+      sleep: async (ms) => {
+        clock += ms + 1_000;
+      },
+    });
+    const error = await caught(client.post({ type: "portfolio" }));
+    expect(error.details.reason).toBe("deadline");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("has no deadline unless one is given", async () => {
+    const { impl } = fakeFetch([json([1])]);
+    let clock = 0;
+    const client = createClient({ fetchImpl: impl, now: () => clock });
+    clock = Number.MAX_SAFE_INTEGER;
+    expect(await client.post({ type: "a" })).toEqual([1]);
+  });
 });

@@ -17,10 +17,12 @@ import { useHydrated } from "./useHydrated";
 
 export type ChartPoint = { t: number; value: number; index: number };
 
-const SERIES = "#257de0";
-const SHADE = "#191919";
-const GRID = "#e5e5e5";
-const AXIS = "#666666";
+// The theme's colours (src/app/globals.css). SVG attributes take values, not classes.
+const SERIES = "#50d2c1";
+const SHADE = "#ed7088";
+const GRID = "#1d2e35";
+const AXIS = "#94a3a1";
+const SURFACE = "#0f1a1f";
 
 function compactUsd(value: number): string {
   const size = Math.abs(value);
@@ -43,7 +45,7 @@ function ChartTooltip({
   const point = payload?.[0]?.payload;
   if (!active || point === undefined) return null;
   return (
-    <div className="rounded-md bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md ring-1 ring-foreground/10">
+    <div className="rounded-lg bg-popover px-3 py-2 text-xs leading-relaxed text-popover-foreground shadow-xl shadow-black/40 ring-1 ring-input">
       <div className="text-muted-foreground">{formatDateTime(point.t)}</div>
       <div>
         {AUDIT_UI.tableValue.text}: <strong>{formatUsd(point.value)}</strong>
@@ -78,7 +80,7 @@ export function AccountValueChart({
   const hydrated = useHydrated();
   if (!hydrated) {
     return (
-      <p className="flex h-72 items-center justify-center rounded-lg border border-dashed border-border px-4 text-center text-sm text-muted-foreground">
+      <p className="flex h-72 items-center justify-center rounded-lg border border-dashed border-input px-4 text-center text-sm text-muted-foreground sm:h-80">
         {AUDIT_UI.chartLoading.text}
       </p>
     );
@@ -88,17 +90,17 @@ export function AccountValueChart({
   if (first === undefined || last === undefined) return null;
 
   return (
-    <div className="h-72 w-full" data-testid="account-value-chart">
+    <div className="h-72 w-full sm:h-80" data-testid="account-value-chart">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={points} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
-          <CartesianGrid stroke={GRID} vertical={false} />
+          <CartesianGrid stroke={GRID} strokeDasharray="2 4" vertical={false} />
           {periods.map((period) => (
             <ReferenceArea
               key={period.from}
               x1={period.from}
               x2={period.to}
               fill={SHADE}
-              fillOpacity={0.08}
+              fillOpacity={0.1}
               stroke="none"
               ifOverflow="hidden"
             />
@@ -125,7 +127,7 @@ export function AccountValueChart({
           />
           <Tooltip
             content={<ChartTooltip showIndex={showIndex} />}
-            cursor={{ stroke: AXIS, strokeWidth: 1 }}
+            cursor={{ stroke: AXIS, strokeWidth: 1, strokeDasharray: "3 3" }}
             isAnimationActive={false}
           />
           <Line
@@ -136,7 +138,7 @@ export function AccountValueChart({
             strokeLinejoin="round"
             strokeLinecap="round"
             dot={points.length <= 120 ? { r: 2, fill: SERIES, strokeWidth: 0 } : false}
-            activeDot={{ r: 5, stroke: "#ffffff", strokeWidth: 2 }}
+            activeDot={{ r: 5, fill: SERIES, stroke: SURFACE, strokeWidth: 2 }}
             isAnimationActive={false}
           />
         </LineChart>

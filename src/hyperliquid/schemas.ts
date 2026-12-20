@@ -68,6 +68,12 @@ export const portfolioSchema = z
         context.addIssue({ code: "custom", message: `expected exactly one "${required}" window` });
       }
     }
+    // The base window is the record itself: stitching has nothing to start from without a
+    // reading (spec 03.1), so an empty one is an unexpected shape, not a fault of ours.
+    const base = windows.find(([name]) => name === "allTime")?.[1];
+    if (base !== undefined && base.accountValueHistory.length === 0) {
+      context.addIssue({ code: "custom", message: 'the "allTime" window has no readings' });
+    }
   });
 
 export const vaultDetailsSchema = z.looseObject({

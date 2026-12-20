@@ -4,7 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useHydrated } from "./useHydrated";
 
 const TRIGGER =
-  "inline-flex size-6 cursor-pointer list-none items-center justify-center rounded-full text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden";
+  "inline-flex size-6 cursor-pointer list-none items-center justify-center rounded-full text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden";
 
 /**
  * The ⓘ beside a figure (spec 05.3). Progressive (spec 05.7): the server
@@ -28,7 +28,7 @@ export function InfoPopover({ label, text }: { label: string; text: string }) {
       <PopoverTrigger className={TRIGGER} aria-label={label}>
         <span aria-hidden="true">ⓘ</span>
       </PopoverTrigger>
-      <PopoverContent align="start" className="font-normal">
+      <PopoverContent align="start" className="font-normal leading-relaxed">
         <p>{text}</p>
       </PopoverContent>
     </Popover>

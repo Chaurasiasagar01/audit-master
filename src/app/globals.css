@@ -5,7 +5,14 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-sans:
+    var(--font-inter), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+  --color-mint: var(--mint);
+  --color-surface: var(--surface);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -47,83 +54,96 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * One theme, dark (ADR 0022): the palette of the Hyperliquid app, whose data
+ * every page is built from. Deep teal-black surfaces, the aqua accent, and
+ * the venue's own green and red for gains and losses. Colour never carries a
+ * meaning alone (spec 05.7): every signed figure also prints its sign.
+ */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  color-scheme: dark;
+  --background: #0a1216;
+  --surface: #0d171b;
+  --foreground: #f6fefd;
+  --card: #0f1a1f;
+  --card-foreground: #f6fefd;
+  --popover: #142329;
+  --popover-foreground: #f6fefd;
+  --primary: #50d2c1;
+  --primary-foreground: #04201c;
+  --secondary: #16252b;
+  --secondary-foreground: #f6fefd;
+  --muted: #142127;
+  --muted-foreground: #94a3a1;
+  --accent: #16252b;
+  --accent-foreground: #f6fefd;
+  --destructive: #ed7088;
+  --border: #1d2e35;
+  --input: #2a3f47;
+  --ring: #50d2c1;
+  --mint: #97fce4;
+  --positive: #2fd3a6;
+  --negative: #ed7088;
+  --warning: #f2c063;
+  --chart-1: #50d2c1;
+  --chart-2: #97fce4;
+  --chart-3: #ed7088;
+  --chart-4: #f2c063;
+  --chart-5: #94a3a1;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: #0f1a1f;
+  --sidebar-foreground: #f6fefd;
+  --sidebar-primary: #50d2c1;
+  --sidebar-primary-foreground: #04201c;
+  --sidebar-accent: #16252b;
+  --sidebar-accent-foreground: #f6fefd;
+  --sidebar-border: #1d2e35;
+  --sidebar-ring: #50d2c1;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    scroll-behavior: smooth;
+    scrollbar-color: var(--input) transparent;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection {
+    background-color: color-mix(in oklab, var(--primary) 35%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+@layer components {
+  /* A raised surface: figure cards, tables, the report header. */
+  .panel {
+    @apply rounded-xl border border-border bg-card;
+  }
+  /* Text links. Underlined, so colour is not what marks them (spec 05.7). */
+  .link {
+    @apply rounded-sm text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:text-mint hover:decoration-mint focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none;
+  }
+  .eyebrow {
+    @apply text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase;
+  }
+  .btn {
+    @apply inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-secondary px-4 text-sm font-medium text-foreground transition-colors hover:border-primary/60 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply border-transparent bg-primary text-primary-foreground hover:border-transparent hover:bg-mint;
+  }
+  /* Small label chips: kind of subject, error code. */
+  .chip {
+    @apply inline-flex h-6 items-center rounded-md border border-border bg-muted px-2 text-xs font-medium whitespace-nowrap text-muted-foreground;
   }
 }

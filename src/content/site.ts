@@ -4,6 +4,10 @@
  */
 export const BRAND = "Quartermaster | Agent Audit";
 
+/** The two halves of the brand, for the places that set them apart visually. */
+const [org = BRAND, product = ""] = BRAND.split(" | ");
+export const BRAND_PARTS = { org, product } as const;
+
 /** Spec 01, guardrail 6: this line appears on every page. [Plan] */
 export const DISCLAIMER = "Not financial advice, past data only.";
 

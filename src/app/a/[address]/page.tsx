@@ -23,6 +23,9 @@ import { listedRow } from "@/snapshot/published";
  */
 export const instant = false;
 
+/** An audit gives up on Hyperliquid at 45 s (AUDIT_DEADLINE_MS); the host must outlast that. */
+export const maxDuration = 60;
+
 /**
  * Link-preview metadata (spec 05.3). The description is the verdict (or the
  * error sentence), from the same cached audit the page renders; the image

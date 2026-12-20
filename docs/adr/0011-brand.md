@@ -17,4 +17,4 @@ The name is one configuration value used by page titles, the header, the share i
 ## Consequences
 
 - The brand string is not part of the report JSON, so renaming never changes a report hash.
-- Logo, colours and domain are not specified in the plan and remain open (open question 15).
+- Colours were decided on 2026-12-20: [ADR 0022](0022-visual-theme.md). Logo and domain are not specified in the plan and remain open (open question 15).

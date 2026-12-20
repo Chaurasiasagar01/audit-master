@@ -30,7 +30,7 @@ Spec 06 fixes the snapshot's files and ranking, and spec 05 the share image's co
 ### Share image
 
 12. **One function decides what the image says.** `shareImageContent` returns the brand, the shortened address, the sentence and the disclaimer. The image is drawn from that value and adds no wording. Its alt text is the same four strings.
-13. **Black on white, the font `next/og` ships.** No logo, no colour, nothing fetched over the network (open question 15).
+13. **The font `next/og` ships; no logo; nothing fetched over the network** (open question 15). First built black on white; it now uses the site's dark theme ([ADR 0022](0022-visual-theme.md)).
 14. **The description of a link preview is the verdict sentence**, or the error sentence. The title is the page title. So the preview adds no new wording either.
 15. **Caching.** The image reads `audit`, so it shares the page's cached report. The drawn PNG is cached by its content under `use cache: remote` with the report's lifetime, and the response is `s-maxage=600` (60 for a rate limit or upstream failure, `no-store` for a fault of ours).
 16. **One audit per render.** `audit` is wrapped in React's `cache`, because the page and its metadata both ask for it.
