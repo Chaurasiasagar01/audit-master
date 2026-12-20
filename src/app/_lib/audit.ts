@@ -1,4 +1,5 @@
 import { cacheLife } from "next/cache";
+import { cache } from "react";
 import { buildReport, hashReport, serializeReport } from "@/engine/report";
 import { isAddress } from "@/hyperliquid/address";
 import { createClient } from "@/hyperliquid/client";
@@ -45,7 +46,6 @@ async function cachedAudit(address: string): Promise<AuditResult> {
     const inputs = await fetchInputs(address, platformCache, {
       client,
       now: fixtures?.now ?? Date.now,
-      includeLedger: fixtures?.includeLedger ?? false,
     });
     const json = serializeReport(buildReport(inputs));
     cacheLife(LIVE_CACHE_LIFE);
@@ -85,9 +85,19 @@ async function cachedAudit(address: string): Promise<AuditResult> {
   }
 }
 
-/** The one entry point for the page and the API route. A malformed address never reaches the cache. */
+/**
+ * One render asks for the same address more than once (the page and its
+ * metadata). React's `cache` makes those one call, so a cold address is
+ * never fetched twice side by side.
+ */
+const auditOnce = cache(cachedAudit);
+
+/**
+ * The one entry point for the page, its metadata, the share image and the
+ * API route. A malformed address never reaches the cache.
+ */
 export async function audit(addressInput: string): Promise<AuditResult> {
   const trimmed = addressInput.trim();
   if (!isAddress(trimmed)) return { ok: false, code: "invalid_address" };
-  return cachedAudit(trimmed.toLowerCase());
+  return auditOnce(trimmed.toLowerCase());
 }

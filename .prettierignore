@@ -8,3 +8,4 @@ test-results
 next-env.d.ts
 docs
 AGENTS.md
+tests/golden/leaderboard.fixtures.json

@@ -1,32 +1,32 @@
 {
   "vault-hlp": {
     "address": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303",
-    "reportSha256": "ae691fd1bd0f686f4a327e92b21850cf32af8f925823cef992d03ab3bb3a2a1a",
-    "inputsHash": "d2c7d499cec7add0e21299fafe44dadbd6676e1f295d674ffe32849c857ee5d8"
+    "reportSha256": "e9b80a7f4c428af4ccceebf5d89ecf0679a6b1b76b3ade1c795cad697eecb0a8",
+    "inputsHash": "f45271346106f9e1ca8c7790dbd2a093b9bd2138aa99e1751aa007f6fc613733"
   },
   "vault-small": {
     "address": "0x8b82d6e0b60e8a8cda97afcdf1aaae569e3747b8",
-    "reportSha256": "3df22fe1b4b8809915b5ad2c5df24788f9ec64fa4c2866939987ceaceda7e79b",
-    "inputsHash": "4f8e23419487f49337acd524e5508b979174ce8b7914409767b66475d0a95c7a"
+    "reportSha256": "f899c49d8b255f5a693244cc9e19a4090f712f689af23d1ad5ed6bc03f95bcbd",
+    "inputsHash": "2788acc223565467be786e1851956d79c03f6c0f1a4815fc691191076f629d19"
   },
   "vault-young": {
     "address": "0x5580ac4fc2d0b5e1792edf0b3ede4f97edca57b1",
-    "reportSha256": "072af6d3ad5b535387bd5574c840fb0fac2383f676ea9cc06a1ee019fac59433",
-    "inputsHash": "603da47d485bf3436763abe33cae758ad05b520bd4122252914871367342e6cd"
+    "reportSha256": "853e8a2305a6eb41a1cfb8b0e2197830442ee7a0e2e2e9085c2a35ab9ce4813e",
+    "inputsHash": "4259c75c42df94352cc09ea9c833d7b1d5beeca188d4993b6b4320fd6415d851"
   },
   "account-perp-only": {
     "address": "0xc410292a3994fbf4af75587fb51c82f04c5e7fa9",
-    "reportSha256": "2cd04a9070c443150150e8b58ebc695e795572c6b270ae4c2ba0b22433003a2c",
-    "inputsHash": "eb21a72d64d1754b31442f3351a6b6fed6af4a33b9a3d09bf3a3f0b5a77165bf"
+    "reportSha256": "7726c3feb833f4cd97bcb4c8841a0f0cf44d7aba2ea9e88bab3698eaa9965dbc",
+    "inputsHash": "f81af590326d2aafa3d2b2a7e400630384b00823ecd0cee954a35134733eaa50"
   },
   "account-active": {
     "address": "0xb8658b787e988494de815fec7f575cca79ab8980",
-    "reportSha256": "fc8edbc879e9f8addda91392854347ef3db11353d3ee59a5f1e9abd048ae9a44",
-    "inputsHash": "58e7192714565bf2725369526f535ccd0109f39918ec4012341b8aaeeb44b050"
+    "reportSha256": "f91f1acdf0d37946972eaec35d8869393b68ff22a20d19b901d0d3f96d8d78d0",
+    "inputsHash": "e8a4e4fe0e45c656049b6c389281ae5aae41d7729f5f20049c7d6c74c7d08568"
   },
   "account-long-record": {
     "address": "0xc965e4fc96e905be274d371a8e502b4dd1a6c698",
-    "reportSha256": "e5cf59921f13e4792eff9751f9c8e426235b892228ed34c07e2d960f530a057c",
-    "inputsHash": "2b98ac1e01149f0b27c7dd885710756101ac48ecce7394e7c5d4a5d4e876016d"
+    "reportSha256": "135c9a19d38593da01a6805e0e76b392ef679413b510246c9dae40e00500f25d",
+    "inputsHash": "cdb66ffa732eeb446c7ecae011171c9156e64dc76540468441a284e722643ef4"
   }
 }

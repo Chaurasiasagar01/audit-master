@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectPageIntact, watchForBreakage } from "./helpers";
+import { expectPageIntact, fixtureSnapshot, sha256, watchForBreakage } from "./helpers";
 
 const FLAG_CODES = [
   "btc_not_available",
@@ -54,10 +54,29 @@ test("method: every figure, constant, flag, limit, the evidence, hash check and 
   await expect(page.getByTestId("reconciliation-table").locator("tbody tr")).toHaveCount(11);
   await expect(page.locator("#reconciliation")).toContainText("not_checked");
 
-  // How to verify a report hash; the snapshot hash is a marked slot until milestone 6.
+  // How to verify a report hash.
   await expect(page.locator("#verify")).toContainText("shasum -a 256");
   await expect(page.locator("#verify")).toContainText("X-Report-SHA256");
-  await expect(page.getByTestId("snapshot-hash-slot")).toBeVisible();
+
+  // The one-line ranking rule and its limit for losing accounts (ADR 0006).
+  await expect(page.getByTestId("ranking-rule")).toHaveText(
+    "Ranked rows are sorted by risk-adjusted return (return divided by worst drop), highest first, and ties break by address.",
+  );
+  await expect(page.getByTestId("ranking-limit")).toContainText(
+    "only informative for profitable accounts",
+  );
+  await expect(page.locator("#ranking")).toContainText("not a recommendation");
+
+  // The snapshot hash and how to verify it (spec 05.5, 06.5).
+  const { current, bytes } = fixtureSnapshot();
+  const snapshot = page.locator("#verify-snapshot");
+  await expect(snapshot.getByTestId("snapshot-hash")).toHaveText(current.leaderboardSha256);
+  await expect(snapshot.getByTestId("snapshot-hash")).toHaveText(sha256(bytes));
+  await expect(snapshot.getByTestId("snapshot-date")).toHaveText(current.date);
+  await expect(snapshot).toContainText(
+    `shasum -a 256 data/snapshots/${current.date}/leaderboard.json`,
+  );
+  await expect(snapshot).toContainText("shasum -a 256 -c SHA256SUMS");
 
   await expect(page.getByTestId("changelog")).toContainText("1.0.0");
   done();

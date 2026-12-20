@@ -48,3 +48,39 @@ export async function expectPageIntact(page: Page): Promise<void> {
   await expect(page.getByText(DISCLAIMER)).toBeVisible();
   await expect(page.getByText("Application error")).toHaveCount(0);
 }
+
+/**
+ * The snapshot `pnpm build:e2e` builds from the recorded fixtures, which is
+ * the one the app under test was built from (tests/fixtures/snapshots).
+ */
+export type SnapshotRow = {
+  rank: number | null;
+  unrankedReason: string | null;
+  address: string;
+  name: string;
+  reportSha256: string;
+  return: number | null;
+};
+
+export function fixtureSnapshot(): {
+  current: { date: string; leaderboardSha256: string };
+  bytes: Buffer;
+  rows: SnapshotRow[];
+  listed: number;
+} {
+  const root = path.join(ROOT, "fixtures/snapshots");
+  const current = JSON.parse(readFileSync(path.join(root, "current.json"), "utf8")) as {
+    date: string;
+    leaderboardSha256: string;
+  };
+  const bytes = readFileSync(path.join(root, current.date, "leaderboard.json"));
+  const leaderboard = JSON.parse(bytes.toString("utf8")) as { listed: number; rows: SnapshotRow[] };
+  return { current, bytes, rows: leaderboard.rows, listed: leaderboard.listed };
+}
+
+/** Width and height from a PNG's header, after checking it is a PNG. */
+export function pngSize(bytes: Buffer): { width: number; height: number } {
+  expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+  expect(bytes.subarray(12, 16).toString("ascii")).toBe("IHDR");
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}

@@ -45,3 +45,9 @@ export const LIVE_FILLS_MAX_PAGES = 5;
 export const LIVE_FUNDING_MAX_PAGES = 20;
 export const SNAPSHOT_FILLS_MAX_PAGES = 100;
 export const SNAPSHOT_FUNDING_MAX_PAGES = 400;
+
+/** Changes when the shape of leaderboard.json changes (spec 06.3). */
+export const LEADERBOARD_SCHEMA_VERSION = 1;
+
+/** Rows of the leaderboard shown on the home page. [Proposed] (spec 05.2) */
+export const HOME_LEADERBOARD_ROWS = 10;

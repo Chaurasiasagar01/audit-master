@@ -1,0 +1,8 @@
+[
+  { "address": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303", "name": "Recorded fixture vault-hlp", "kind": "vault", "addedOn": "2026-12-20" },
+  { "address": "0x8b82d6e0b60e8a8cda97afcdf1aaae569e3747b8", "name": "Recorded fixture vault-small", "kind": "vault", "addedOn": "2026-12-20" },
+  { "address": "0x5580ac4fc2d0b5e1792edf0b3ede4f97edca57b1", "name": "Recorded fixture vault-young", "kind": "vault", "addedOn": "2026-12-20" },
+  { "address": "0xc410292a3994fbf4af75587fb51c82f04c5e7fa9", "name": "Recorded fixture account-perp-only", "kind": "account", "addedOn": "2026-12-20" },
+  { "address": "0xb8658b787e988494de815fec7f575cca79ab8980", "name": "Recorded fixture account-active", "kind": "account", "addedOn": "2026-12-20" },
+  { "address": "0xc965e4fc96e905be274d371a8e502b4dd1a6c698", "name": "Recorded fixture account-long-record", "kind": "account", "addedOn": "2026-12-20" }
+]

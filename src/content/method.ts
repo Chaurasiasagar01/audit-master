@@ -166,16 +166,50 @@ export const METHOD_TEXT = {
       "To check it, download the file without opening or re-saving it and run the command below. The output must equal the hash on the audit page.",
     ),
     placeholder(
-      "Inside the report, inputsHash is the SHA-256 of the raw Hyperliquid responses the report was built from. The report also embeds its readings and the BTC daily closes, so the return-index figures can be recomputed from the file alone.",
+      "Inside the report, inputsHash is the SHA-256 of the raw Hyperliquid responses the report was built from: the role, the history, the fills, the funding payments and the BTC candles. Deposits, withdrawals and other ledger entries are not covered, because no figure is built from them. The report also embeds its readings and the BTC daily closes, so the return-index figures can be recomputed from the file alone.",
     ),
     placeholder(
       "A live audit is cached for 10 minutes, and Hyperliquid's history changes as time passes, so a report downloaded later is a different file with a different hash.",
     ),
   ],
   verifyCommand: "shasum -a 256 agent-audit-<address>.json",
-  snapshotSlot: placeholder(
-    "The leaderboard snapshot hash and how to verify it go here. They arrive with the frozen snapshot (milestone 6).",
+
+  rankingHeading: placeholder("How the leaderboard is ordered"),
+  // One line, as ADR 0006 asks.
+  rankingRule: placeholder(
+    "Ranked rows are sorted by risk-adjusted return (return divided by worst drop), highest first, and ties break by address.",
   ),
+  rankingUnranked: placeholder(
+    "A row has no rank when its return figures are not computable, when it is a short record, or when its worst drop is zero, so the ratio cannot be divided. When more than one applies, the first in that order is the reason shown. Unranked rows are listed after the ranked ones, in address order.",
+  ),
+  // The limit ADR 0006 says this page must state.
+  rankingLimit: placeholder(
+    "The ratio is only informative for profitable accounts. Among losing accounts it orders oddly: the same loss with a deeper worst drop gives a ratio closer to zero, so it sorts higher.",
+  ),
+  rankingNotAdvice: placeholder("The order is a sort of past figures. It is not a recommendation."),
+
+  snapshotHeading: placeholder("How to verify the leaderboard snapshot"),
+  snapshot: [
+    placeholder(
+      "The leaderboard is a frozen file, leaderboard.json, in the same fixed form as a report. It is built by one run of the same engine over the listed addresses and committed to the repository with each address's report and the raw inputs the report was built from.",
+    ),
+    placeholder(
+      "The snapshot hash is the SHA-256 of leaderboard.json. It is shown here, on the leaderboard, and in data/snapshots/current.json in the repository. Nothing is written onchain.",
+    ),
+    placeholder(
+      "To check it, take the snapshot folder from the repository and run the commands below. The first must print the hash above. The second checks every report and input file against SHA256SUMS; each row's reportSha256 is the hash of that address's report file.",
+    ),
+    placeholder(
+      "A leaderboard row is frozen on the snapshot date. The audit page it opens is live, reads fewer fills for a busy account, and can show different figures and a different report hash.",
+    ),
+  ],
+  snapshotDateLabel: placeholder("Snapshot date"),
+  snapshotHashLabel: placeholder("Snapshot SHA-256"),
+  snapshotCommands: [
+    "shasum -a 256 data/snapshots/{date}/leaderboard.json",
+    "cd data/snapshots/{date} && shasum -a 256 -c SHA256SUMS",
+  ],
+  snapshotNone: placeholder("No leaderboard snapshot has been published yet."),
 
   changelogHeading: placeholder("Changelog"),
   changelogLead: placeholder(
@@ -220,6 +254,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     version: "1.0.0",
     date: "2026-12-20",
-    changes: [placeholder("First published method.")],
+    changes: [
+      placeholder("First published method."),
+      placeholder(
+        "Before anything was published: inputsHash no longer covers ledger entries (deposits, withdrawals, transfers), because no figure is built from them. No figure changed.",
+      ),
+    ],
   },
 ];

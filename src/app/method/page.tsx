@@ -25,6 +25,7 @@ import {
 } from "@/engine/constants";
 import { FLAG_CODES } from "@/engine/report";
 import { fill, formatNumber } from "@/lib/format";
+import { publishedSnapshot } from "@/snapshot/published";
 
 export const metadata: Metadata = { title: METHOD_TEXT.title.text };
 
@@ -121,6 +122,8 @@ const TD = "border-b border-border px-3 py-2 align-top";
 
 export default function MethodPage() {
   const text = (copy: { text: string }) => fill(copy.text, SLOTS);
+  // Static: read from the repo while the page is built.
+  const snapshot = publishedSnapshot();
   return (
     <article className="max-w-3xl">
       <h1 className="text-2xl font-semibold sm:text-3xl">{t.title.text}</h1>
@@ -172,6 +175,13 @@ export default function MethodPage() {
 
       <Section id="short-record" title={t.shortHeading.text}>
         <p>{text(t.short)}</p>
+      </Section>
+
+      <Section id="ranking" title={t.rankingHeading.text}>
+        <p data-testid="ranking-rule">{t.rankingRule.text}</p>
+        <p>{t.rankingUnranked.text}</p>
+        <p data-testid="ranking-limit">{t.rankingLimit.text}</p>
+        <p>{t.rankingNotAdvice.text}</p>
       </Section>
 
       <Section id="limits" title={t.limitsHeading.text}>
@@ -281,13 +291,33 @@ export default function MethodPage() {
         {t.verify.slice(3).map((copy) => (
           <p key={copy.text}>{text(copy)}</p>
         ))}
-        {/* MILESTONE 6 SLOT: snapshot hash and how to verify it (spec 05.5). */}
-        <p
-          className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground"
-          data-testid="snapshot-hash-slot"
-        >
-          {t.snapshotSlot.text}
-        </p>
+      </Section>
+
+      <Section id="verify-snapshot" title={t.snapshotHeading.text}>
+        {t.snapshot.map((copy) => (
+          <p key={copy.text}>{text(copy)}</p>
+        ))}
+        {snapshot === null ? (
+          <p className="text-muted-foreground" data-testid="snapshot-none">
+            {t.snapshotNone.text}
+          </p>
+        ) : (
+          <>
+            <dl className="text-sm">
+              <dt className="font-medium">{t.snapshotDateLabel.text}</dt>
+              <dd className="font-mono" data-testid="snapshot-date">
+                {snapshot.date}
+              </dd>
+              <dt className="mt-2 font-medium">{t.snapshotHashLabel.text}</dt>
+              <dd className="font-mono break-all" data-testid="snapshot-hash">
+                {snapshot.leaderboardSha256}
+              </dd>
+            </dl>
+            <pre className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-sm">
+              {t.snapshotCommands.map((line) => fill(line, { date: snapshot.date })).join("\n")}
+            </pre>
+          </>
+        )}
       </Section>
 
       <Section id="changelog" title={t.changelogHeading.text}>

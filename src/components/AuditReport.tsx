@@ -9,6 +9,8 @@ import {
   SHORT_RECORD_MIN_CLOSING_FILLS,
   SHORT_RECORD_MIN_DAYS,
 } from "@/engine/constants";
+import { LEADERBOARD_UI } from "@/content/leaderboard";
+import type { AiClaim } from "@/engine/leaderboard";
 import type { FlagCode, Report } from "@/engine/report";
 import {
   fill,
@@ -31,6 +33,7 @@ import {
 } from "@/lib/present";
 import { AccountValueChart } from "./AccountValueChart";
 import { InfoPopover } from "./InfoPopover";
+import { ClaimLink } from "./LeaderboardTable";
 import { ShareBar } from "./ShareBar";
 
 const btcFall = formatPercent(BTC_FALL_THRESHOLD).replace(".0%", "%");
@@ -97,10 +100,13 @@ export function AuditReport({
   report,
   json,
   sha256,
+  aiClaim = null,
 }: {
   report: Report;
   json: string;
   sha256: string;
+  /** From the leaderboard list, for a listed address. Not part of the report. */
+  aiClaim?: AiClaim | null;
 }) {
   const { subject, record, figures, trades, flags, series } = report;
   const unusable = indexUnusable(report);
@@ -145,6 +151,14 @@ export function AuditReport({
       <p className="mt-1 font-mono text-sm break-all" data-testid="subject-address">
         {subject.address}
       </p>
+
+      {/* An "AI agent" claim is shown only with its source (spec 05.3; no source, no label). */}
+      {aiClaim ? (
+        <p className="mt-1 text-sm text-muted-foreground" data-testid="ai-claim">
+          {fill(LEADERBOARD_UI.auditClaim.text, { claimedBy: aiClaim.claimedBy })}{" "}
+          <ClaimLink claim={aiClaim} text={LEADERBOARD_UI.auditClaimSource.text} />
+        </p>
+      ) : null}
 
       {/* 1. Verdict */}
       <h1 className="mt-4 text-2xl leading-snug font-semibold sm:text-3xl" data-testid="verdict">

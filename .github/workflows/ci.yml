@@ -26,6 +26,9 @@ jobs:
       - run: pnpm lint
       # Unit, contract and determinism tests. They never call the live API.
       - run: pnpm test
+      # Includes agent-list validation and the snapshot determinism check (spec 07.5).
+      # The production build, with the snapshot committed in data/snapshots (none yet).
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
+      # Rebuilds in fixture mode against a snapshot of the recorded fixtures, then runs Playwright.
       - run: pnpm e2e

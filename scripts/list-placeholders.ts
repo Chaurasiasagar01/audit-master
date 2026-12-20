@@ -9,6 +9,7 @@ import * as audit from "../src/content/audit";
 import * as errors from "../src/content/errors";
 import * as figures from "../src/content/figures";
 import * as flags from "../src/content/flags";
+import * as leaderboard from "../src/content/leaderboard";
 import * as method from "../src/content/method";
 import { BANNED_VERDICT_WORDING, VERDICT_TEMPLATES } from "../src/content/verdicts";
 
@@ -33,6 +34,7 @@ collect(flags, "flags", out);
 collect(figures, "figures", out);
 collect(audit, "audit", out);
 collect(method, "method", out);
+collect(leaderboard, "leaderboard", out);
 
 for (const [path, text] of out) console.log(`${path}\n    ${text}`);
 console.log(`\n${out.length} placeholder strings in src/content.`);

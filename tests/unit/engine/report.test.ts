@@ -410,6 +410,17 @@ describe("determinism and hashes", () => {
     expect(serializeReport(buildReport(reversed))).toBe(serializeReport(buildReport(original)));
   });
 
+  it("leaves the ledger out of the inputs hash, so fetching it changes no hash (ADR 0020)", () => {
+    const original = build();
+    const withLedger = {
+      ...original,
+      ledger: [{ time: 1, hash: "0xabc", delta: { type: "deposit" } }],
+    };
+    expect(original.ledger).toBeNull();
+    expect(hashInputs(withLedger)).toBe(hashInputs(original));
+    expect(serializeReport(buildReport(withLedger))).toBe(serializeReport(buildReport(original)));
+  });
+
   it("changes the inputs hash and the report hash when one raw value changes", () => {
     const original = build();
     const changed = { ...original, fills: [...original.fills] };

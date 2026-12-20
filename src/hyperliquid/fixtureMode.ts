@@ -30,12 +30,6 @@ export type FixtureMode = {
   cache: ResponseCache;
   client: InfoClient;
   now: () => number;
-  /**
-   * The fixtures were recorded with the ledger, and `inputsHash` covers it,
-   * so the committed report hashes (tests/golden) are only reproduced when
-   * the ledger recordings are read too.
-   */
-  includeLedger: true;
 };
 
 /** A client that never reaches the network: a request without a recording is an upstream error. */
@@ -72,6 +66,5 @@ export function fixtureMode(): FixtureMode | null {
     cache: diskCache(path.join(root, "responses")),
     client: offlineClient(),
     now: () => manifest.recordedAt,
-    includeLedger: true,
   };
 }

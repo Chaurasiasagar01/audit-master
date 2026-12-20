@@ -82,9 +82,5 @@ export const HOME_UI = {
   intro: placeholder(
     "A report card for a Hyperliquid account or vault, built only from its public trading history.",
   ),
-  leaderboardHeading: placeholder("Leaderboard"),
-  leaderboardSlot: placeholder(
-    "The top 10 of the leaderboard goes here. It arrives with the frozen snapshot (milestone 6).",
-  ),
   navMethod: placeholder("Method"),
 } satisfies Record<string, Copy>;

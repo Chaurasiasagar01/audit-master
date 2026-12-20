@@ -163,3 +163,5 @@ playwright-report/
 test-results/
 # Disk cache of Hyperliquid responses used by scripts (not the snapshot inputs)
 .hl-cache/
+# The fixture snapshot, built from the recordings by `pnpm build:e2e`
+tests/fixtures/snapshots/

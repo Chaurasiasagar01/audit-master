@@ -20,7 +20,7 @@ See [ADR 0007](../adr/0007-report-hashing.md).
 
 | Hash | Over what | Where it appears |
 | --- | --- | --- |
-| `inputsHash` | SHA-256 of the canonical JSON of the raw inputs (every API response used, after paging and de-duplication) | Inside the report **[Plan: "each report carries a hash of its inputs"]** |
+| `inputsHash` | SHA-256 of the canonical JSON of the raw inputs (every API response a figure is built from, after paging and de-duplication). The ledger is not covered, because no figure uses it. **[Decided]** ([ADR 0020](../adr/0020-ledger-not-in-inputs-hash.md)) | Inside the report **[Plan: "each report carries a hash of its inputs"]** |
 | Report hash | SHA-256 of the canonical report bytes, which are exactly the downloadable file | On the audit page next to the download, and in the `X-Report-SHA256` response header **[Plan: "downloadable JSON report with its SHA-256 hash"]** |
 | Snapshot hash | SHA-256 of the canonical leaderboard snapshot file | On `/leaderboard`, on `/method`, and in the repo **[Plan; "site and repo only" Decided]** |
 

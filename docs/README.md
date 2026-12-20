@@ -50,6 +50,8 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0017](adr/0017-reconciliation-not-checked-in-v1.md) | Reports carry reconciliation numbers but no reconciliation verdict in v1 | Accepted |
 | [0018](adr/0018-floored-records-not-computable.md) | A floored record has no return-index figures | Accepted |
 | [0019](adr/0019-live-cache-and-audit-page-rendering.md) | Live results cached as values with `use cache: remote`; the audit page renders in one piece | Proposed |
+| [0020](adr/0020-ledger-not-in-inputs-hash.md) | `inputsHash` does not cover the ledger | Accepted |
+| [0021](adr/0021-snapshot-layout-and-share-image.md) | How the snapshot is stored and tested, and how the share image is made | Proposed |
 
 ## Architecture
 

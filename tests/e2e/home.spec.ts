@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { expectPageIntact, fixture, watchForBreakage } from "./helpers";
+import { expectPageIntact, fixture, fixtureSnapshot, watchForBreakage } from "./helpers";
 
 const LABEL = "Paste a Hyperliquid address or vault";
 
-test("home: the brand, one search box, the leaderboard slot and the disclaimer", async ({
+test("home: the brand, one search box, the top of the leaderboard and the disclaimer", async ({
   page,
 }) => {
   const done = watchForBreakage(page);
@@ -12,8 +12,35 @@ test("home: the brand, one search box, the leaderboard slot and the disclaimer",
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Agent Audit");
   await expect(page.getByRole("textbox")).toHaveCount(1);
   await expect(page.getByLabel(LABEL)).toBeVisible();
-  await expect(page.getByTestId("leaderboard-slot")).toBeVisible();
+
+  // The top rows of the frozen snapshot, in its order (spec 05.2: top 10).
+  const { rows, listed } = fixtureSnapshot();
+  const top = rows.slice(0, 10);
+  const section = page.getByTestId("home-leaderboard");
+  await expect(section.getByRole("heading", { level: 2 })).toHaveText("Leaderboard");
+  const shown = section.getByTestId("leaderboard-row");
+  await expect(shown).toHaveCount(top.length);
+  for (const [i, row] of top.entries()) {
+    await expect(shown.nth(i)).toHaveAttribute("data-address", row.address);
+    await expect(shown.nth(i)).toHaveAttribute(
+      "data-rank",
+      row.rank === null ? "" : String(row.rank),
+    );
+    await expect(shown.nth(i).getByRole("link", { name: row.name })).toHaveAttribute(
+      "href",
+      `/a/${row.address}`,
+    );
+  }
+  await expect(section).toContainText(`The first ${top.length} of ${listed} rows`);
   done();
+
+  // And a link to the full list.
+  await section.getByRole("link", { name: "See the full leaderboard" }).click();
+  await expect(page).toHaveURL("/leaderboard");
+  // Visible rows only: after a client-side navigation Next keeps the previous page hidden in the DOM.
+  await expect(page.getByTestId("leaderboard-row").filter({ visible: true })).toHaveCount(
+    rows.length,
+  );
 });
 
 test("a valid address goes to its audit page, lower-cased", async ({ page }) => {

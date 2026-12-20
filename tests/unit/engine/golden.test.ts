@@ -34,6 +34,16 @@ describe("determinism on recorded fixtures (spec 03.10, day 3)", () => {
   );
 });
 
+describe("the ledger is not hashed (ADR 0020)", () => {
+  it("account-active: the report is the same bytes with and without the ledger recordings", async () => {
+    const without = await loadFixtureInputs("account-active");
+    const withLedger = await loadFixtureInputs("account-active", { includeLedger: true });
+    expect(without.ledger).toBeNull();
+    expect(withLedger.ledger?.length).toBeGreaterThan(0);
+    expect(serializeReport(buildReport(withLedger))).toBe(serializeReport(buildReport(without)));
+  });
+});
+
 describe("golden CSV exports (spec 03.10, day 2)", () => {
   it.each(GOLDEN_CSV_LABELS)(
     "%s: the committed CSVs are what the engine produces",

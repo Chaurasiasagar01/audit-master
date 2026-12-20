@@ -34,7 +34,7 @@ Versions are the current stable releases when the app is scaffolded, pinned by t
 
 ```
 src/
-  app/                    routes: /, /a/[address], /leaderboard, /method, /api/audit
+  app/                    routes: /, /a/[address] (+ opengraph-image), /leaderboard, /method, /api/audit
   components/             figures, chart, badges, search box, leaderboard table
   lib/                    display formatting and pure presentation helpers
   engine/                 pure, no I/O
@@ -45,7 +45,9 @@ src/
     reconcile.ts          reconciliation numbers
     verdict.ts            template selection and fill
     report.ts             assemble, round, canonicalise, hash
+    leaderboard.ts        ranking and the leaderboard file
     constants.ts          every threshold, used by the engine and the method page
+  snapshot/               the agent-list schema; building, writing, reading and verifying a snapshot
   hyperliquid/            I/O
     client.ts             POST, timeout, retry on 429
     schemas.ts            Zod schemas for each response
@@ -63,7 +65,8 @@ data/
   agents.json
   snapshots/
 tests/
-  fixtures/               recorded API responses
+  fixtures/               recorded API responses; agents.json, the fixture list
+  golden/                 committed hashes and the fixture leaderboard
   e2e/
 docs/
 ```
@@ -98,10 +101,14 @@ Protecting the live route from being used to hammer Hyperliquid (per-visitor rat
 | Determinism | Build each fixture's report twice and compare bytes; compare against the committed hash | **[Plan, day 3]** |
 | Contract | Recorded API responses parse against the schemas | **[Proposed]** |
 | Verdict lint | No template contains recommendation wording | **[Proposed]** |
-| End-to-end | Every leaderboard row opens its audit page; every error state renders; a bad address breaks no page | **[Plan, days 5 and 6]** |
+| Leaderboard | Ranking edges, list validation, two snapshot runs with identical bytes, the fixture leaderboard against its committed copy | **[Proposed]** |
+| Share image | The function that returns the image's text, for every state | **[Proposed]** |
+| End-to-end | Every leaderboard row opens its audit page; every error state renders; a bad address breaks no page; the share image is a 1200 by 630 PNG in every state | **[Plan, days 5 and 6]** |
 | Smoke | After deploy: home, one audit, leaderboard, method, one error state | **[Plan, day 7]** |
 
 Tests never call the live API. Fixtures are recorded responses. **[Proposed]** Playwright runs the built app with `AUDIT_FIXTURES_DIR=tests/fixtures`, which makes the server replay the recordings with the clock fixed to the recording time; two reserved addresses force `rate_limited` and `upstream_error`. ([ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md))
+
+The leaderboard is tested against a snapshot of the six recorded accounts. `pnpm e2e` first runs `pnpm build:e2e`, which builds that snapshot from `tests/fixtures/agents.json` into `tests/fixtures/snapshots` (not committed) and builds the app in fixture mode, so the static pages read it. The fixture list carries no AI-agent claim and is not `data/agents.json`. ([ADR 0021](../adr/0021-snapshot-layout-and-share-image.md))
 
 One check is human: someone who is not on the team reads a report and explains it back correctly. **[Plan, day 4]**
 
@@ -109,12 +116,14 @@ One check is human: someone who is not on the team reads a report and explains i
 
 On every pull request: install, typecheck, lint, unit tests, determinism check, agent-list validation, build, end-to-end tests against the build.
 
-The determinism check also proves the committed snapshot: rerunning the engine over `data/snapshots/<date>/inputs` must reproduce every committed report and the leaderboard hash.
+The determinism check also proves the committed snapshot: rerunning the engine over `data/snapshots/<date>/inputs` must reproduce every committed report and the leaderboard hash. It is a unit test (`tests/unit/snapshot/snapshot.test.ts`), as is the agent-list validation; both are skipped, by name, until `data/agents.json` and a snapshot are committed.
 
 ## 7.6 Deployment **[Plan: Vercel; details Proposed]**
 
 - Production deploys from `main`; every pull request gets a preview deployment.
 - No environment secrets. The only configuration is public: site URL and brand name.
+- The site URL is `NEXT_PUBLIC_SITE_URL` (`src/content/site.ts`). It defaults to `http://localhost:3000` and **must be set for a deployment**: link previews need absolute URLs, and the domain is not decided (open question 15). **[Proposed]**
+- `AUDIT_FIXTURES_DIR` must never be set in a deployment.
 - Security headers: content security policy, `X-Content-Type-Options`, `Referrer-Policy`, frame denial. Set in `next.config.ts`. The policy has no nonce, so static pages stay static; it allows the app's own inline scripts and styles. **[Proposed]**
 - Rollback is Vercel's instant rollback to the previous deployment.
 - Logging: structured server logs for each audit (address, duration, upstream calls, error code). Addresses are public data.
@@ -131,8 +140,8 @@ Each day ends with a check, and nothing moves on until it passes. Dates are from
 | 2 (Sun 20 Dec) | Return index, worst drop, days underwater, worst week, BTC comparison | Figures match a hand calculation in a spreadsheet for 2 accounts | Engine built. Readings for 2 accounts exported to `tests/golden/*.readings.csv`; an independent decimal recomputation matches to 6 decimals. The hand calculation in a spreadsheet is still owed by a person. |
 | 3 (Mon 21 Dec) | Trade figures, short-record rule, report JSON and its hash | Same inputs give a byte-identical report on two runs | Passes for all 6 recorded accounts, against committed hashes (`tests/golden/report-hashes.json`). |
 | 4 (Tue 22 Dec) | Audit page and the API route | Someone who isn't us reads a report and explains it back correctly | Audit page, API route, home search and method page built; Playwright covers them against the fixtures. The read-back by an outsider is still owed by a person. |
-| 5 (Wed 23 Dec) | Leaderboard: run the list, freeze the snapshot, rank | Every leaderboard row opens its audit page; the snapshot hash is published | Not started |
-| 6 (Thu 24 Dec) | Share image, error states, rate-limit handling | All error states tested; no page breaks on a bad address | Error states built and tested. Share image not started. |
+| 5 (Wed 23 Dec) | Leaderboard: run the list, freeze the snapshot, rank | Every leaderboard row opens its audit page; the snapshot hash is published | Script, ranking, pages and the determinism check built; Playwright passes against a snapshot of the six recorded fixtures. **No real snapshot yet:** `data/agents.json` has not arrived and the list has not been run. |
+| 6 (Thu 24 Dec) | Share image, error states, rate-limit handling | All error states tested; no page breaks on a bad address | Error states built and tested. Share image built: a 1200 by 630 PNG in every state, tested. |
 | 7 (Fri 25 Dec) | Deploy, smoke test, fix | Live, and the thread is out | Not started |
 
 The repo held only a README and `.gitignore` when these specs were written, so the build is about a day behind the plan's dates.

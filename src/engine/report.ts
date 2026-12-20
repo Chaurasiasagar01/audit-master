@@ -136,9 +136,16 @@ function sortFlags(flags: Flag[]): Flag[] {
   );
 }
 
-/** SHA-256 over the canonical JSON of the raw inputs (spec 04.2). */
+/**
+ * SHA-256 over the canonical JSON of the raw inputs (spec 04.2).
+ *
+ * The ledger is left out (ADR 0020): no figure is built from it, and only
+ * some callers fetch it, so covering it would give the same account two
+ * hashes. It joins the hash, with a METHOD_VERSION bump, when a figure uses it.
+ */
 export function hashInputs(inputs: AuditInputs): string {
-  return sha256Hex(canonicalJson(inputs));
+  const { ledger: _ledger, ...hashed } = inputs;
+  return sha256Hex(canonicalJson(hashed));
 }
 
 /**

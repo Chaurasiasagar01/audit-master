@@ -34,6 +34,11 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // The audit page reads the published leaderboard at request time (the "AI
+  // agent" claim of a listed address), so those files ship with its function.
+  outputFileTracingIncludes: {
+    "/a/*": ["data/snapshots/current.json", "data/snapshots/*/leaderboard.json"],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

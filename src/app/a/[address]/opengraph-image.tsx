@@ -1,0 +1,50 @@
+import { audit, type AuditResult } from "@/app/_lib/audit";
+import { shareImagePng } from "@/app/_lib/shareImage";
+import {
+  LIVE_CACHE_SECONDS,
+  TRANSIENT_ERROR_CODES,
+  TRANSIENT_ERROR_SECONDS,
+} from "@/hyperliquid/platformCache";
+import { SHARE_IMAGE_SIZE, SHARE_IMAGE_TYPE, shareImageContent } from "@/lib/shareImage";
+
+export const size = SHARE_IMAGE_SIZE;
+export const contentType = SHARE_IMAGE_TYPE;
+
+/**
+ * GET /a/<address>/opengraph-image (spec 05.1): the share image.
+ *
+ * It reads `audit`, the same cached result the page shows, so it adds no
+ * upstream request. Every state is an image, never an error response: a
+ * report shows its verdict, an error shows its sentence.
+ * Runs on the Node runtime (the engine hashes with node:crypto).
+ */
+export default async function Image({
+  params,
+}: {
+  params: Promise<{ address: string }>;
+}): Promise<Response> {
+  const { address } = await params;
+  let result: AuditResult | null;
+  try {
+    result = await audit(address);
+  } catch {
+    // Not one of the spec's five cases. Already logged by `audit`.
+    result = null;
+  }
+  const png = await shareImagePng(shareImageContent(address, result));
+
+  // Like /api/audit: a report is cacheable for its 10 minutes; a rate limit
+  // or upstream failure only as long as it is held; our own fault not at all.
+  const cacheControl =
+    result === null
+      ? "no-store"
+      : `public, s-maxage=${
+          !result.ok && TRANSIENT_ERROR_CODES.includes(result.code)
+            ? TRANSIENT_ERROR_SECONDS
+            : LIVE_CACHE_SECONDS
+        }`;
+  return new Response(Buffer.from(png, "base64"), {
+    status: 200,
+    headers: { "Content-Type": SHARE_IMAGE_TYPE, "Cache-Control": cacheControl },
+  });
+}

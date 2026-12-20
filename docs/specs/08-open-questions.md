@@ -47,8 +47,17 @@ Still open from the measurements (Priyansh): **22. "After fees" wording.** It is
 
 ## Raised by building the web app (Sagar)
 
-27. **`inputsHash` covers the ledger, which the live path does not fetch.** The committed golden hashes were built from inputs recorded with the ledger, so the same account audited live (ledger `null`) has a different `inputsHash` and report hash. The end-to-end tests replay the ledger recordings to reproduce the golden hashes. Either re-export the golden hashes without the ledger, or leave the ledger out of `inputsHash` while no figure uses it. The snapshot script must make the same choice as the live route, or a leaderboard row and its live audit will never share a hash.
+27. **Settled on 2026-12-20: `inputsHash` does not cover the ledger.** See [ADR 0020](../adr/0020-ledger-not-in-inputs-hash.md). The question as raised: **`inputsHash` covers the ledger, which the live path does not fetch.** The committed golden hashes were built from inputs recorded with the ledger, so the same account audited live (ledger `null`) has a different `inputsHash` and report hash. The end-to-end tests replay the ledger recordings to reproduce the golden hashes. Either re-export the golden hashes without the ledger, or leave the ledger out of `inputsHash` while no figure uses it. The snapshot script must make the same choice as the live route, or a leaderboard row and its live audit will never share a hash.
 28. **The decisions in [ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md) are Proposed:** the 60-second hold on transient errors, the blocking audit page, the `internal_error` code, and the content security policy without a nonce.
+
+## Raised by building the leaderboard and the share image (Sagar)
+
+29. **Settled on 2026-12-20: which reason an unranked row shows.** Not computable, then short record, then zero worst drop. See [ADR 0006](../adr/0006-leaderboard-ranking.md).
+30. **The decisions in [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) are Proposed:** what `inputs/<address>.json` holds, the fixture snapshot used by the tests, the share image's look and caching, and the `NEXT_PUBLIC_SITE_URL` setting.
+31. **The agent list has not arrived.** `data/agents.json` is Priyansh's. Until it is committed and `pnpm snapshot` has been run once against the live API, the site says no snapshot has been published.
+32. **Question 8 is built only in part.** Audit pages are live, and the leaderboard says its figures are frozen on the snapshot date. The fallback to the frozen report when a live fetch fails is not built.
+33. **Question 13 is built as proposed:** the snapshot's inputs are committed with it. For the six recorded accounts they are 4.5 MB.
+34. **A link preview of a cold address runs a live audit.** A crawler is a visitor like any other; question 5 covers both.
 
 ## Needs a product decision (Priyansh)
 
@@ -84,6 +93,8 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 | Live cache lifetimes, transient-error hold, blocking audit page | [ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md) |
 | Leaderboard columns; top 10 on the home page | [Web app 5.2, 5.4](05-web-app.md) |
 | Ties and unranked order break by address | [Leaderboard 6.4](06-leaderboard-snapshot.md) |
+| Snapshot files, the list schema, the kind check, the hash check at build | [Leaderboard 6.1 to 6.3](06-leaderboard-snapshot.md), [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) |
+| Share image content, metadata and caching; the site URL setting | [Web app 5.3](05-web-app.md), [Engineering 7.6](07-engineering.md), [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) |
 | A failing address stops the snapshot build | [Leaderboard 6.2](06-leaderboard-snapshot.md) |
 
 ## Wording owed by Priyansh **[Plan]**
@@ -93,4 +104,5 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 - Plain-English text for each flag code.
 - Error-state messages.
 - The method page and the list of banned recommendation words.
+- The leaderboard's wording (`src/content/leaderboard.ts`) and the ranking and snapshot paragraphs of the method page.
 - Every stand-in is marked `placeholder: true` in `src/content`; `pnpm placeholders` lists them.

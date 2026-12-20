@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HOME_UI } from "@/content/audit";
-import { BRAND, DISCLAIMER } from "@/content/site";
+import { LEADERBOARD_UI } from "@/content/leaderboard";
+import { BRAND, DISCLAIMER, siteUrl } from "@/content/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // Absolute URLs for link previews come from the one site URL setting (spec 07.6).
+  metadataBase: siteUrl(),
   title: { default: BRAND, template: `%s · ${BRAND}` },
   description: DISCLAIMER,
 };
@@ -17,7 +20,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Link href="/" className="font-semibold">
             {BRAND}
           </Link>
-          <nav>
+          <nav className="flex gap-4">
+            <Link href="/leaderboard" className="underline underline-offset-2">
+              {LEADERBOARD_UI.nav.text}
+            </Link>
             <Link href="/method" className="underline underline-offset-2">
               {HOME_UI.navMethod.text}
             </Link>
