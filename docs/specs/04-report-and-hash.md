@@ -1,0 +1,136 @@
+# 4. Report JSON, verdict and hashing
+
+Tags are explained in the [docs index](../README.md).
+
+The engine's one output is a report. The snapshot script and the live route produce the same report JSON, so a live audit and a leaderboard row for the same address and dates agree to the decimal. **[Plan]**
+
+## 4.1 Determinism rules
+
+"Same inputs give a byte-identical report on two runs" is the day-3 check. **[Plan]** To make it hold:
+
+1. The report is a pure function of the fetched inputs. It contains **no wall-clock time**: its `asOf` is the timestamp of the last reading. **[Proposed]**
+2. Arithmetic uses IEEE-754 doubles with `+ − × ÷` only (no `pow`, `exp`, `log`), in a fixed order of operations. **[Proposed]**
+3. Derived figures are rounded to 6 decimals **[Plan]** with `Number(x.toFixed(6))`; negative zero becomes `0`. **[Proposed]**
+4. Raw API values that are copied into the report stay as the decimal strings the API returned. **[Proposed]**
+5. Canonical form: UTF-8, object keys sorted by code point, no insignificant whitespace, arrays in defined order, numbers as `JSON.stringify` prints them. **[Proposed]**
+
+See [ADR 0007](../adr/0007-report-hashing.md).
+
+## 4.2 Hashes
+
+| Hash | Over what | Where it appears |
+| --- | --- | --- |
+| `inputsHash` | SHA-256 of the canonical JSON of the raw inputs (every API response used, after paging and de-duplication) | Inside the report **[Plan: "each report carries a hash of its inputs"]** |
+| Report hash | SHA-256 of the canonical report bytes, which are exactly the downloadable file | On the audit page next to the download, and in the `X-Report-SHA256` response header **[Plan: "downloadable JSON report with its SHA-256 hash"]** |
+| Snapshot hash | SHA-256 of the canonical leaderboard snapshot file | On `/leaderboard`, on `/method`, and in the repo **[Plan; "site and repo only" Decided]** |
+
+A report hash cannot sit inside the file it hashes, which is why it travels beside the file.
+
+## 4.3 What the report embeds **[Proposed]**
+
+The plan says the report JSON lets anyone recompute the figures. Re-fetching later does not reproduce the inputs, because `allTime` readings are resampled as an account ages **[Measured]**. So the report embeds the inputs the return-index figures were built from:
+
+- the stitched readings;
+- the BTC daily closes for the window.
+
+Fills are not embedded (up to 10,000 of them). They are covered by `inputsHash`, and the report gives their count, time range and whether the cap was hit.
+
+## 4.4 Shape
+
+Field names are final for `schemaVersion: 1` once this spec is accepted. Ratios are fractions. Times are integer milliseconds UTC. `null` means "not computable", with a matching entry in `flags`.
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "methodVersion": "1.0.0",
+  "asOf": 1797742831028,
+  "inputsHash": "<sha256 hex>",
+
+  "subject": {
+    "address": "0x…",                // lower case
+    "kind": "account",               // "account" | "vault"
+    "vault": null                    // for a vault: { "name", "leader", "description" }
+  },
+
+  "record": {
+    "start": 1719439920068,          // first reading with positive account value
+    "end": 1797742831028,
+    "days": 906.284851,
+    "readings": 142,
+    "medianGapHours": 336.0,
+    "maxGapHours": 338.03,
+    "dailyResolutionFrom": 1795132021942,
+    "includesBtcFall20": true,
+    "shortRecord": false,
+    "shortRecordReasons": []         // "under_30_days" | "under_20_closing_fills"
+  },
+
+  "figures": {
+    "return": 0.12,
+    "profitUsd": 14321.4,
+    "btcReturn": 0.3,
+    "vsBtc": -0.18,
+    "worstDrop": 0.31,
+    "daysUnderwater": 88.5,
+    "worstWeek": { "value": -0.09, "from": 0, "to": 0 },        // or null
+    "worstPeriod": { "value": -0.21, "from": 0, "to": 0 },
+    "riskAdjustedReturn": 0.387097                               // or null
+  },
+
+  "trades": {
+    "fillsCount": 838,
+    "fillsCapped": false,
+    "fillsFrom": 0,
+    "fillsTo": 0,
+    "closingFills": 412,
+    "winRate": 0.56068,
+    "luckCheck": 0.41,               // or null
+    "feesUsd": 1203.5,
+    "feesNonUsdcFillCount": 0
+  },
+
+  "reconciliation": {
+    "status": "not_checked",         // "ok" | "mismatch" | "not_checked"
+    "expectedUsd": null,
+    "observedUsd": null
+  },
+
+  "flags": [
+    // { "code": "steps_skipped_zero_value", "count": 1 }
+    // { "code": "step_floored", "count": 1 }
+    // { "code": "fills_capped" }
+    // { "code": "stitch_window_skipped", "window": "week" }
+    // { "code": "no_positive_closed_pnl" }
+  ],
+
+  "verdict": { "templateId": "gain_behind_btc", "text": "…" },
+
+  "series": {
+    "readings": [[1719439920068, "14321.395991", "14319.80268", 1.0]],  // t, accountValue, pnl (allTime basis), index
+    "btcDailyCloses": [[1719446400000, "61000.0"]]                        // candle close time, close
+  }
+}
+```
+
+The numbers above illustrate the shape only.
+
+Flags are sorted by `code`. Every flag code has a plain-English line on the method page.
+
+## 4.5 Verdict **[Plan]** ([ADR 0009](../adr/0009-templated-verdict.md))
+
+One sentence at the top of the audit page, produced from a template, never LLM text. The plan's example:
+
+> "Made 12% after fees since March, against 30% for holding BTC, and fell 31% from its high along the way."
+
+Rules:
+
+- Templates live in one file of data (id, condition, sentence with named slots). Wording is Priyansh's (day 2). **[Plan]**
+- Template choice is a pure function of the figures, so it is covered by the report hash.
+- A template only describes the past. A lint test rejects any template containing recommendation wording; the banned list is agreed with Priyansh. **[Proposed]**
+- Cases that need a template **[Proposed list; wording pending]**: gain ahead of BTC; gain behind BTC; loss; index floored to zero; short record; figures not computable.
+- The phrase "after fees" stays in a template only once the day-1 check confirms that `portfolio` PnL is net of fees. (open question 1)
+
+## 4.6 Versioning **[Proposed]**
+
+- `schemaVersion` changes when the shape changes.
+- `methodVersion` changes when any definition or constant changes. Every change is listed in a public changelog on the method page, which is also where corrections after a dispute go. **[Plan: "Corrections go in a public changelog"]**

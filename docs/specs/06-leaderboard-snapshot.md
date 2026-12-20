@@ -1,0 +1,108 @@
+# 6. Leaderboard snapshot
+
+Tags are explained in the [docs index](../README.md).
+
+The same engine that serves live audits runs once in a script that builds and freezes the leaderboard. **[Plan]** The frozen snapshot is JSON committed to the repo. **[Plan]**
+
+## 6.1 The agent list **[Plan]**
+
+Owned by Priyansh. One file, `data/agents.json`, reviewed like code.
+
+Entry fields **[Proposed shape]**:
+
+```jsonc
+{
+  "address": "0x…",            // the master, sub-account or vault address, never an agent wallet
+  "name": "…",
+  "kind": "account",           // "account" | "vault"
+  "aiClaim": {                 // omit when there is no source: no source, no label
+    "source": "https://…",     // link to who claims it is an AI agent
+    "claimedBy": "…"
+  },
+  "addedOn": "2026-12-21"
+}
+```
+
+Rules:
+
+- Every "AI agent" label needs its source link. No source, no label. **[Plan]**
+- Keep only accounts with 30+ days of history. **[Plan]**
+- Agent wallets are flagged during list building and replaced by the master address. **[Plan, day 3]**
+- The list file is validated in CI: address format, no duplicates, source is an https URL. **[Proposed]**
+- If too few AI agents publish addresses, the list widens to "strategy vaults and top accounts", labelled AI only where sourced, and the page says how many were found. **[Plan]**
+
+## 6.2 The build script
+
+`pnpm snapshot` **[Proposed name]**:
+
+1. Reads `data/agents.json`.
+2. Runs the engine for each address, one at a time, with a disk cache so a rerun does not refetch. **[Plan: "disk cache", "cache permanently for the frozen snapshot"]**
+3. Writes one canonical report per address and one leaderboard file.
+4. Prints the snapshot hash.
+
+Output **[Proposed layout]**:
+
+```
+data/snapshots/<YYYY-MM-DD>/
+  inputs/<address>.json      raw API responses the reports were built from
+  reports/<address>.json     canonical report, same bytes the live route would serve
+  leaderboard.json           canonical leaderboard file
+  SHA256SUMS                 hash of every file above
+data/snapshots/current.json  { "date": "<YYYY-MM-DD>", "leaderboardSha256": "…" }
+```
+
+Keeping the raw inputs lets anyone rerun the engine on them and get the same bytes. That is how the day-3 check ("same inputs give a byte-identical report on two runs") is enforced in CI. (open question 13 covers whether the inputs are committed or stored elsewhere, given their size.)
+
+An address that fails (for example an agent wallet left in the list) stops the build with a message naming it. A snapshot is never published with silent gaps. **[Proposed]**
+
+## 6.3 `leaderboard.json` **[Proposed shape]**
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "methodVersion": "1.0.0",
+  "snapshotDate": "2026-12-23",
+  "listed": 27,
+  "rows": [
+    {
+      "rank": 1,                 // null when unranked
+      "unrankedReason": null,    // "short_record" | "zero_worst_drop" | "not_computable"
+      "address": "0x…",
+      "name": "…",
+      "kind": "vault",
+      "aiClaim": { "source": "https://…", "claimedBy": "…" },
+      "reportSha256": "…",
+      "asOf": 0,
+      "return": 0.12,
+      "worstDrop": 0.31,
+      "riskAdjustedReturn": 0.387097,
+      "vsBtc": -0.18,
+      "recordDays": 906.284851
+    }
+  ]
+}
+```
+
+The file contains no wall-clock time other than `snapshotDate`, which is an argument to the script.
+
+## 6.4 Ranking **[Plan; tie and edge rules Decided]** ([ADR 0006](../adr/0006-leaderboard-ranking.md))
+
+1. Ranked rows are sorted by `riskAdjustedReturn`, highest first. The ratio is used as defined, so accounts with a negative return sort below profitable ones by their negative ratio.
+2. Unranked rows follow, with `rank: null`:
+   - short record **[Plan]**;
+   - worst drop of zero, where the ratio shows as "n/a" **[Decided]**;
+   - return-index figures not computable **[Proposed]**.
+3. Ties, and the order within the unranked group, break by address ascending, so the order is reproducible. **[Proposed]**
+
+## 6.5 Publishing the hash **[Plan; Decided]**
+
+The snapshot hash is the SHA-256 of `leaderboard.json`. It is shown on `/leaderboard` and `/method` and committed in `data/snapshots/current.json`. Nothing is written onchain in v1.
+
+## 6.6 Refreshing
+
+A new snapshot is a new dated folder and a change to `current.json`, made by pull request. Submitted agents go into the next snapshot. **[Plan]** How often snapshots are cut after launch is not stated in the plan. (open question 14)
+
+## 6.7 Acceptance **[Plan, day 5]**
+
+- Every leaderboard row opens its audit page.
+- The frozen snapshot's hash is published.

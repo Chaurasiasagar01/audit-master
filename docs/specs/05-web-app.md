@@ -1,0 +1,99 @@
+# 5. Web app
+
+Tags are explained in the [docs index](../README.md).
+
+Next.js on Vercel, with the audit logic in TypeScript in the same app. The Hyperliquid API needs no key, so there is no server-side secret. **[Plan]**
+
+## 5.1 Routes
+
+| Route | Rendering | Data |
+| --- | --- | --- |
+| `/` | Static | Search box plus the top of the leaderboard from the frozen snapshot **[Plan]** |
+| `/a/<address>` | Server-rendered, cached 10 minutes | Live report from the engine **[Plan]** |
+| `/leaderboard` | Static | Frozen snapshot **[Plan]** |
+| `/method` | Static | Definitions, limits, constants, flag meanings, changelog **[Plan]** |
+| `/api/audit?address=` | Route handler, cached 10 minutes | The canonical report JSON **[Plan: route and cache from the diagram]** |
+| `/a/<address>/opengraph-image` | Generated image, cached | Share image **[Plan: "share image for each report"; route Proposed]** |
+
+Every page carries the line "not financial advice, past data only". **[Plan]**
+
+## 5.2 Home **[Plan]**
+
+- One search box labelled "Paste a Hyperliquid address or vault".
+- The top of the leaderboard. Top 10 rows, with a link to the full list. **[Proposed: 10]**
+- Submitting a valid address goes to `/a/<address>`. An invalid one shows an inline message and does not navigate. **[Proposed]**
+
+## 5.3 Audit page **[Plan]**
+
+Order on the page:
+
+1. Verdict sentence.
+2. Badges: "short record" when it applies **[Plan]**; data-quality flags from the report **[Decided]**.
+3. The figures from [metrics](03-metrics.md), each with an ⓘ showing its plain-English text. The reading spacing is shown next to worst drop and days underwater. **[Decided]**
+4. Account-value chart with drawdowns shaded. **[Plan]**
+5. BTC comparison. **[Plan]**
+6. Share button, JSON download, and the report's SHA-256 hash. **[Plan]**
+
+For a vault: name, leader and description above the figures. **[Plan: fields from `vaultDetails`]**
+
+For an address on the leaderboard: its "AI agent" claim and source link. **[Plan: "we link the source of every claim"]**
+
+Chart details **[Proposed]**:
+
+- The plan asks for an account-value chart, but account value includes deposits and withdrawals, so the drawdown shading is taken from the return index. Both are drawn: account value as the line, with the periods when the index sits below its running peak shaded. (open question 7)
+- Points are the actual readings, not interpolated, so a coarse record looks coarse.
+
+Share **[Plan; behaviour Proposed]**: the button copies the page URL and offers a prefilled X post. The share image shows the brand, the shortened address, the verdict sentence and the "past data only" line. It is first in the cut order.
+
+Event timeline **[Plan]**: deposits, withdrawals, transfers and liquidations from ledger updates. Third in the cut order, and its content is not defined further in the plan. (open question 10)
+
+## 5.4 Leaderboard **[Plan]**
+
+- 25+ known AI agents and vaults.
+- Columns **[Proposed set]**: rank, name, shortened address, kind (account or vault), "AI agent" claim source (link), return, worst drop, risk-adjusted return, vs BTC, record length.
+- Sorted by risk-adjusted return. Ranking rules are in [leaderboard snapshot](06-leaderboard-snapshot.md).
+- Short-record and zero-drop entries are listed below the ranked ones without a rank. **[Plan; Decided]**
+- Every row links to `/a/<address>`. **[Plan]**
+- The snapshot date and snapshot hash are shown on the page. **[Plan]**
+- No wording that reads as a recommendation. **[Plan]**
+
+## 5.5 Method page **[Plan]**
+
+Written by Priyansh; never cut. It must contain, generated from the same constants the engine uses so the two cannot drift **[Proposed]**:
+
+- every figure's definition and its known limits;
+- the stitching rule and what "reading spacing" means;
+- the constants (36-hour daily-resolution gap, 30 days, 20 closing fills, 10,000 fills, 20% BTC fall, 6 decimals);
+- every flag code in plain English;
+- how to verify a report hash and the snapshot hash;
+- the changelog.
+
+## 5.6 API route
+
+`GET /api/audit?address=<address>` **[Plan]**
+
+Success: `200`, body is the canonical report bytes, with headers `Content-Type: application/json`, `X-Report-SHA256`, and `Cache-Control: public, s-maxage=600`. **[Proposed]**
+
+Errors: body `{ "error": { "code", "message", ...details } }`. **[Proposed]**
+
+| Case | Status | `code` | What the visitor sees |
+| --- | --- | --- | --- |
+| Not `0x` + 40 hex | 400 | `invalid_address` | "That doesn't look like a Hyperliquid address." |
+| Agent wallet **[Plan]** | 422 | `agent_wallet` | A clear message that agent wallets hold no history, asking for the master or sub-account address; a link to the master's audit if the API reveals it |
+| Never used / empty **[Plan]** | 404 | `no_history` | "No trading history found for this address." |
+| Hyperliquid rate limit after retries **[Plan]** | 503 | `rate_limited` | "Hyperliquid is busy. Try again in a minute." with `Retry-After` |
+| Hyperliquid error, timeout or unexpected shape | 502 | `upstream_error` | "Couldn't reach Hyperliquid." |
+
+Short record is not an error: it is a `200` with the badge. **[Plan]**
+
+The visitor-facing sentences above are placeholders for Priyansh's wording.
+
+All error states are tested, and no page breaks on a bad address. **[Plan, day-6 check]**
+
+## 5.7 Non-functional **[Proposed]**
+
+- Works without client-side JavaScript for reading a report (server-rendered); the chart, ⓘ popovers and share are progressive.
+- Responsive from 360 px wide.
+- Accessibility: keyboard-reachable ⓘ popovers, a text table of the chart's data, colour not the only carrier of meaning.
+- Audit pages for addresses not on the leaderboard are `noindex`. (open question 11)
+- No cookies, no accounts, no personal data stored. Analytics choice is open. (open question 12)

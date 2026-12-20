@@ -1,0 +1,71 @@
+# Quartermaster | Agent Audit: specs and decisions
+
+Source of truth for building v1. Everything here derives from the plan
+"Agent Audit: strategy and build plan" (Google Doc, read on 2026-12-20), from
+answers given by Sagar on 2026-12-20, and from live measurements of the
+Hyperliquid info API taken on 2026-12-20.
+
+## How to read the tags
+
+Every requirement carries its origin, so nothing unstated in the plan is passed off as agreed.
+
+| Tag | Meaning |
+| --- | --- |
+| **[Plan]** | Stated in the plan document. |
+| **[Decided]** | Answered by Sagar on 2026-12-20 when the plan was silent or open. |
+| **[Measured]** | Observed against the live Hyperliquid API on 2026-12-20. |
+| **[Proposed]** | Filled in by the spec author because the build needs a rule. Not yet confirmed; listed in [open questions](specs/08-open-questions.md). |
+
+## Specs
+
+1. [Product scope and guardrails](specs/01-product-scope.md)
+2. [Data sources](specs/02-data-sources.md)
+3. [Metrics](specs/03-metrics.md)
+4. [Report JSON, verdict and hashing](specs/04-report-and-hash.md)
+5. [Web app](specs/05-web-app.md)
+6. [Leaderboard snapshot](specs/06-leaderboard-snapshot.md)
+7. [Engineering: stack, layout, testing, deployment](specs/07-engineering.md)
+8. [Open questions](specs/08-open-questions.md)
+
+## Architecture decision records
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [0001](adr/0001-tech-stack.md) | Next.js, React and TypeScript on Vercel, one app | Accepted |
+| [0002](adr/0002-one-engine-two-outputs.md) | One audit engine serves the snapshot script and the live route | Accepted |
+| [0003](adr/0003-return-index.md) | Figures use a PnL-based return index, with rules for broken steps | Accepted |
+| [0004](adr/0004-stitched-history-resolution.md) | Stitch history windows and state the reading spacing | Accepted |
+| [0005](adr/0005-closing-fill-definition.md) | A closing fill is a fill with non-zero closedPnl | Accepted |
+| [0006](adr/0006-leaderboard-ranking.md) | Rank by the plain ratio; zero-drop accounts unranked | Accepted |
+| [0007](adr/0007-report-hashing.md) | Canonical report JSON, SHA-256, published on site and repo only | Accepted |
+| [0008](adr/0008-caching-and-rate-limits.md) | No database; cache in the platform, freeze the leaderboard in the repo | Accepted |
+| [0009](adr/0009-templated-verdict.md) | Verdicts are templates describing the past; no LLM text | Accepted |
+| [0010](adr/0010-vault-subject.md) | A vault audit covers the vault's own account | Accepted |
+| [0011](adr/0011-brand.md) | Brand is "Quartermaster \| Agent Audit" | Accepted |
+| [0012](adr/0012-address-resolution.md) | Classify addresses with userRole before auditing | Proposed |
+| [0013](adr/0013-fresh-implementation.md) | Write the maths fresh; no code ported from Quartermaster or Launch Lab | Accepted |
+
+## Architecture
+
+Redrawn from the diagram in the plan ("One audit engine serves both the frozen leaderboard and live audits").
+
+```mermaid
+flowchart LR
+  HL["Hyperliquid info API<br/>portfolio, vaultDetails, userFillsByTime,<br/>userFunding, ledger updates, BTC daily candles"]
+  LIST["Agent list<br/>addresses + source links<br/>built by Priyansh"]
+  subgraph ENGINE["Audit engine (TypeScript)"]
+    direction TB
+    S1["1 Fetch, page, cache"] --> S2["2 Reconcile PnL"] --> S3["3 Build return index"] --> S4["4 Metrics + verdict"] --> S5["5 Report JSON + hash"]
+  end
+  SNAP["Frozen snapshot<br/>leaderboard JSON in repo, hash published"]
+  LIVE["Live audit route<br/>/api/audit?address=<br/>cached 10 minutes"]
+  WEB["Next.js on Vercel<br/>Home, /a/&lt;address&gt;, /leaderboard, /method"]
+  TRADER["Trader<br/>pastes an address"]
+  HL --> ENGINE
+  LIST --> ENGINE
+  ENGINE --> SNAP
+  ENGINE --> LIVE
+  SNAP --> WEB
+  LIVE --> WEB
+  TRADER --> WEB
+```

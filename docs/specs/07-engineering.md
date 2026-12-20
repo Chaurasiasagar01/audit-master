@@ -1,0 +1,134 @@
+# 7. Engineering: stack, layout, testing, deployment
+
+Tags are explained in the [docs index](../README.md).
+
+## 7.1 Stack ([ADR 0001](../adr/0001-tech-stack.md))
+
+Fixed by the plan: Next.js on Vercel, audit logic in TypeScript in the same app, a script that builds the snapshot as JSON committed to the repo, no server-side secret. **[Plan]**
+
+Chosen to complete it **[Proposed]**:
+
+| Concern | Choice | Why |
+| --- | --- | --- |
+| Framework | Next.js (App Router), React | Plan; static pages, cached server rendering and route handlers in one app |
+| Language | TypeScript, `strict` | Plan; the engine is maths on external data |
+| Package manager | pnpm | Fast, strict lockfile |
+| Styling | Tailwind CSS | Small surface, no runtime |
+| UI primitives | Radix primitives (via shadcn/ui) for popover, tooltip, dialog | Accessible ⓘ popovers without writing focus handling |
+| Chart | Recharts | React-native SVG charts with shaded reference areas for drawdowns |
+| Validation | Zod | Parse every Hyperliquid response and the agent list at the boundary |
+| Hashing | SHA-256 from the platform (`node:crypto` / Web Crypto) | No dependency |
+| Share image | Next.js image response (`next/og`) | No headless browser |
+| Unit tests | Vitest | Fast, TypeScript-first |
+| End-to-end tests | Playwright | The day-5 and day-6 checks are browser checks |
+| Lint and format | ESLint, Prettier | Standard |
+| Scripts | `tsx` | Runs the snapshot and reconcile scripts from the same source |
+| CI | GitHub Actions | Assumes the repo is hosted on GitHub (open question 15); see 7.5 |
+| Hosting | Vercel | Plan |
+
+Not used in v1: a database, authentication, wallet connect, an LLM, a job queue. **[Plan]**
+
+Versions are the current stable releases when the app is scaffolded, pinned by the lockfile. No version numbers are asserted here.
+
+## 7.2 Repository layout **[Proposed]**
+
+```
+src/
+  app/                    routes: /, /a/[address], /leaderboard, /method, /api/audit
+  components/             figures, chart, badges, search box, leaderboard table
+  engine/                 pure, no I/O
+    stitch.ts             window stitching and resolution
+    returnIndex.ts        step returns, index, broken-step rules
+    figures.ts            return, worst drop, days underwater, worst week/period, BTC
+    trades.ts             closing fills, win rate, luck check, fees
+    reconcile.ts          reconciliation numbers
+    verdict.ts            template selection and fill
+    report.ts             assemble, round, canonicalise, hash
+    constants.ts          every threshold, used by the engine and the method page
+  hyperliquid/            I/O
+    client.ts             POST, timeout, retry on 429
+    schemas.ts            Zod schemas for each response
+    paging.ts             forward paging and de-duplication
+    fetchInputs.ts        address -> AuditInputs
+    cache.ts              cache interface; disk and platform implementations
+  content/                verdict templates, ⓘ texts, flag texts (Priyansh's wording)
+scripts/
+  snapshot.ts             builds the frozen leaderboard
+  reconcile.ts            day-1 reconciliation check on named accounts
+data/
+  agents.json
+  snapshots/
+tests/
+  fixtures/               recorded API responses
+  e2e/
+docs/
+```
+
+The seam that matters ([ADR 0002](../adr/0002-one-engine-two-outputs.md)):
+
+```ts
+fetchInputs(address, cache): Promise<AuditInputs>   // all I/O
+buildReport(inputs: AuditInputs): Report            // pure
+```
+
+Nothing under `engine/` imports from `hyperliquid/`, `app/`, the clock or the environment. A lint rule enforces it.
+
+## 7.3 Caching and limits ([ADR 0008](../adr/0008-caching-and-rate-limits.md))
+
+- Live audits: the report for an address is cached for 10 minutes on the server, and the API response carries `s-maxage=600` so the CDN absorbs repeat hits. **[Plan]**
+- BTC candles: one cached response shared by all audits. **[Proposed]**
+- Snapshot script: a disk cache, kept permanently with the snapshot. **[Plan]**
+- Leaderboard and home: static, built from the frozen snapshot, so launch traffic to them never touches Hyperliquid. **[Plan]**
+- 429 from Hyperliquid: back off and retry. **[Plan]**
+
+Vercel functions have no durable disk, so the plan's "disk cache" applies to the script; the live route uses the platform's data cache.
+
+Protecting the live route from being used to hammer Hyperliquid (per-visitor rate limiting) is not in the plan and needs a decision. (open question 5)
+
+## 7.4 Testing
+
+| Layer | What | From |
+| --- | --- | --- |
+| Unit | Each engine function against small hand-built cases, including every broken-step rule and every `null` case | **[Proposed]** |
+| Golden | 2 accounts whose figures match a hand calculation in a spreadsheet | **[Plan, day 2]** |
+| Determinism | Build each fixture's report twice and compare bytes; compare against the committed hash | **[Plan, day 3]** |
+| Contract | Recorded API responses parse against the schemas | **[Proposed]** |
+| Verdict lint | No template contains recommendation wording | **[Proposed]** |
+| End-to-end | Every leaderboard row opens its audit page; every error state renders; a bad address breaks no page | **[Plan, days 5 and 6]** |
+| Smoke | After deploy: home, one audit, leaderboard, method, one error state | **[Plan, day 7]** |
+
+Tests never call the live API. Fixtures are recorded responses. **[Proposed]**
+
+One check is human: someone who is not on the team reads a report and explains it back correctly. **[Plan, day 4]**
+
+## 7.5 CI **[Proposed]**
+
+On every pull request: install, typecheck, lint, unit tests, determinism check, agent-list validation, build, end-to-end tests against the build.
+
+The determinism check also proves the committed snapshot: rerunning the engine over `data/snapshots/<date>/inputs` must reproduce every committed report and the leaderboard hash.
+
+## 7.6 Deployment **[Plan: Vercel; details Proposed]**
+
+- Production deploys from `main`; every pull request gets a preview deployment.
+- No environment secrets. The only configuration is public: site URL and brand name.
+- Security headers: content security policy, `X-Content-Type-Options`, `Referrer-Policy`, frame denial.
+- Rollback is Vercel's instant rollback to the previous deployment.
+- Logging: structured server logs for each audit (address, duration, upstream calls, error code). Addresses are public data.
+
+Domain, Vercel team and repo host are not stated in the plan. (open question 15)
+
+## 7.7 Build plan and its checks **[Plan]**
+
+Each day ends with a check, and nothing moves on until it passes. Dates are from the plan; today is Sunday 20 December 2026, the plan's day 2.
+
+| Day | Developer | Check that ends the day | Status |
+| --- | --- | --- | --- |
+| 1 (Sat 19 Dec) | Fetch layer for the six request types, with paging and a disk cache. Pull 5 known accounts end to end | Spacing of portfolio readings measured; PnL reconciles with fills, fees and funding on 3 accounts | Spacing measured. Reconciliation not done. No code yet. |
+| 2 (Sun 20 Dec) | Return index, worst drop, days underwater, worst week, BTC comparison | Figures match a hand calculation in a spreadsheet for 2 accounts | Not started |
+| 3 (Mon 21 Dec) | Trade figures, short-record rule, report JSON and its hash | Same inputs give a byte-identical report on two runs | Not started |
+| 4 (Tue 22 Dec) | Audit page and the API route | Someone who isn't us reads a report and explains it back correctly | Not started |
+| 5 (Wed 23 Dec) | Leaderboard: run the list, freeze the snapshot, rank | Every leaderboard row opens its audit page; the snapshot hash is published | Not started |
+| 6 (Thu 24 Dec) | Share image, error states, rate-limit handling | All error states tested; no page breaks on a bad address | Not started |
+| 7 (Fri 25 Dec) | Deploy, smoke test, fix | Live, and the thread is out | Not started |
+
+The repo held only a README and `.gitignore` when these specs were written, so the build is about a day behind the plan's dates.
