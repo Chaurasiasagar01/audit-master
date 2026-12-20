@@ -16,6 +16,7 @@ import {
   refreshSlot,
 } from "@/snapshot/board";
 import { frozenReport } from "@/snapshot/published";
+import { siteBudget } from "./budget";
 
 /**
  * The live leaderboard for the home and leaderboard pages (ADR 0025).
@@ -46,7 +47,7 @@ const BOARD_UNIT_DEADLINE_MS = 220_000;
 /**
  * The pace of one audit, in Hyperliquid's rate-limit weight (spec 02). The
  * limit is 1,200 a minute per IP; two regenerations can run side by side,
- * and visitors' live audits share the allowance.
+ * and visitors' live audits share the allowance (see ./budget.ts).
  */
 const BOARD_WEIGHT_PER_MINUTE = 500;
 
@@ -97,7 +98,11 @@ async function agentUnit(address: string, slot: number): Promise<AgentOutcome> {
   const started = performance.now();
   const client =
     fixtures?.client ??
-    createClient({ weightPerMinute: BOARD_WEIGHT_PER_MINUTE, deadlineMs: BOARD_UNIT_DEADLINE_MS });
+    createClient({
+      weightPerMinute: BOARD_WEIGHT_PER_MINUTE,
+      deadlineMs: BOARD_UNIT_DEADLINE_MS,
+      budget: siteBudget,
+    });
   const now = fixtures?.now() ?? Date.now();
   const outcome = await auditAgent(
     address,

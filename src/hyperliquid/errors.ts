@@ -8,7 +8,10 @@ export type AuditErrorCode =
 export type AuditErrorDetails = {
   /** For `agent_wallet`: the master account, when the API names it. */
   master?: string;
-  /** For `upstream_error`: what went wrong, for logs. Never shown to visitors as is. */
+  /**
+   * What went wrong, for logs. Never shown to visitors as is. On `rate_limited`
+   * it is `budget` when the site held the request back itself (ADR 0027).
+   */
   reason?: string;
   /** For `upstream_error`: the HTTP status, when there was one. */
   status?: number;

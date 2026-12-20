@@ -182,7 +182,7 @@ Hyperliquid documents an aggregated limit of 1,200 weight per minute per IP. `us
    - If a page returns nothing new, advance `startTime` by 1 ms; stop on an empty page or a page shorter than the page size. **[Proposed]**
 2. **Fill budget.** Page forward from time 0 up to the caller's page budget (5 pages live, 100 for the snapshot) and record whether the end was reached. **[Decided]** ([ADR 0014](../adr/0014-fill-coverage.md)) This replaces the plan's "10,000 most recent fills", which the API cannot serve.
 3. **Caching.** Cache every response: 10 minutes for live audits, permanently for the frozen snapshot. **[Plan]** See [ADR 0008](../adr/0008-caching-and-rate-limits.md).
-4. **Back off on 429.** **[Plan]** Retry with exponential backoff and jitter, at most 4 attempts, then surface a rate-limit error. **[Proposed]**
+4. **Back off on 429.** **[Plan]** Retry with exponential backoff and jitter, at most 4 attempts, then surface a rate-limit error. **[Proposed]** The site also keeps one allowance of 1,200 weight a minute for each server process: a request waits for it, and one that would wait past its audit's deadline is not sent and surfaces the same error. **[Proposed]** ([ADR 0027](../adr/0027-shared-weight-budget.md))
 5. **Timeouts.** 10 seconds per request. **[Proposed]**
 6. **Validation.** Every response is parsed against a schema; a mismatch is an upstream error, never a silently wrong figure. **[Proposed]**
 7. **Validation is loose on extra fields.** Objects keep fields the product does not use, so the raw inputs stay raw and a new upstream field is not an outage; a missing or malformed field that a figure depends on is an error. Each `portfolio` window must have matching, increasing timestamps in its two series. **[Proposed]**
