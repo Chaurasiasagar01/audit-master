@@ -57,6 +57,7 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0024](adr/0024-frozen-report-fallback.md) | A listed address falls back to its frozen report when the live fetch fails | Proposed |
 | [0025](adr/0025-live-leaderboard.md) | The leaderboard is live, refreshed an address at a time, with a dated copy saved each day | Proposed |
 | [0026](adr/0026-flow-adjusted-return.md) | A step's return is divided by the money at work, dated from the ledger | Proposed |
+| [0027](adr/0027-shared-weight-budget.md) | One allowance of rate-limit weight for everything a server process sends | Proposed |
 
 ## Architecture
 

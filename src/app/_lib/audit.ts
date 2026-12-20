@@ -12,6 +12,7 @@ import {
   TRANSIENT_ERROR_CODES,
   TRANSIENT_ERROR_LIFE,
 } from "@/hyperliquid/platformCache";
+import { siteBudget } from "./budget";
 import { type FallbackResult, type LiveResult, withFrozenFallback } from "@/snapshot/fallback";
 import { frozenReport } from "@/snapshot/published";
 
@@ -63,7 +64,8 @@ async function cachedAudit(address: string): Promise<LiveResult> {
   "use cache: remote";
   const started = performance.now();
   const fixtures = fixtureMode();
-  const client = fixtures?.client ?? createClient({ deadlineMs: AUDIT_DEADLINE_MS });
+  const client =
+    fixtures?.client ?? createClient({ deadlineMs: AUDIT_DEADLINE_MS, budget: siteBudget });
   const elapsed = () => Math.round(performance.now() - started);
   try {
     const inputs = await fetchInputs(address, platformCache, {

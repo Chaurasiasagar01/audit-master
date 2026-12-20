@@ -91,7 +91,9 @@ Nothing under `engine/` imports from `hyperliquid/`, `app/`, the clock or the en
 
 Vercel functions have no durable disk, so the plan's "disk cache" applies to the script; the live route uses the platform's data cache.
 
-Protecting the live route from being used to hammer Hyperliquid (per-visitor rate limiting) is not in the plan and needs a decision. (open question 5)
+- Every request the site sends to Hyperliquid, for a visitor or for the leaderboard, draws on one allowance of 1,200 weight a minute per server process. A request waits for it; one that would wait past its audit's deadline is answered `rate_limited` without calling Hyperliquid, and logged with `reason: "budget"`. **[Proposed]** ([ADR 0027](../adr/0027-shared-weight-budget.md))
+
+That allowance is per process and does not limit visitors. Protecting the live route from being used to hammer Hyperliquid (per-visitor rate limiting) is not in the plan and still needs a decision. (open question 5)
 
 ## 7.4 Testing
 

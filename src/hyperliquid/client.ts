@@ -1,3 +1,4 @@
+import type { WeightBudget } from "./budget";
 import { AuditError } from "./errors";
 
 /** Spec 02 [Plan]: one public endpoint, JSON body, no API key. */
@@ -40,6 +41,13 @@ export type ClientOptions = {
    * Default: no weight pacing.
    */
   weightPerMinute?: number;
+  /**
+   * An allowance of rate-limit weight shared with other clients (ADR 0027).
+   * A request waits until the allowance covers it. When that wait would run
+   * past `deadlineMs`, the request fails at once with `rate_limited` (reason
+   * `budget`) and Hyperliquid is not called. Default: none.
+   */
+  budget?: WeightBudget;
   /** The clock used for `minIntervalMs`, `weightPerMinute` and `deadlineMs`. */
   now?: () => number;
   /**
@@ -57,8 +65,13 @@ export type ClientOptions = {
  * the extra is not published; 1 per step is the estimate used here, and the
  * measured runs of 2026-12-20 are consistent with it.
  */
+/** What a request weighs before its answer is known. */
+function baseWeight(type: string): number {
+  return type === "userRole" ? 60 : 20;
+}
+
 export function requestWeight(type: string, items: number): number {
-  const base = type === "userRole" ? 60 : 20;
+  const base = baseWeight(type);
   if (type === "candleSnapshot") return base + Math.ceil(items / 60);
   if (
     type === "userFillsByTime" ||
@@ -87,6 +100,7 @@ export function createClient(options: ClientOptions = {}): InfoClient {
   const random = options.random ?? Math.random;
   const minIntervalMs = options.minIntervalMs ?? 0;
   const weightPerMinute = options.weightPerMinute;
+  const budget = options.budget;
   const now = options.now ?? Date.now;
   const stats: ClientStats = { requests: 0, retries: 0, weight: 0 };
   let lastRequestAt = Number.NEGATIVE_INFINITY;
@@ -102,7 +116,18 @@ export function createClient(options: ClientOptions = {}): InfoClient {
         requestType: body.type,
       });
     }
-    const wait = Math.max(lastRequestAt + minIntervalMs, weightClearAt) - now();
+    let budgetWait = 0;
+    if (budget !== undefined) {
+      const taken = budget.take(baseWeight(body.type), deadlineAt - now());
+      if (taken === null) {
+        throw new AuditError("rate_limited", "The site's request allowance is spent.", {
+          reason: "budget",
+          requestType: body.type,
+        });
+      }
+      budgetWait = taken;
+    }
+    const wait = Math.max(lastRequestAt + minIntervalMs - now(), weightClearAt - now(), budgetWait);
     if (wait > 0) await sleep(wait);
     lastRequestAt = now();
     stats.requests += 1;
@@ -134,6 +159,7 @@ export function createClient(options: ClientOptions = {}): InfoClient {
       const response = await attemptOnce(body);
 
       if (response.status === 429) {
+        budget?.drain();
         if (attempt >= maxAttempts) {
           throw new AuditError("rate_limited", "Hyperliquid rate limit hit after retries.", {
             status: 429,
@@ -159,6 +185,7 @@ export function createClient(options: ClientOptions = {}): InfoClient {
         const answer = (await response.json()) as unknown;
         const weight = requestWeight(body.type, Array.isArray(answer) ? answer.length : 0);
         stats.weight += weight;
+        budget?.charge(weight - baseWeight(body.type));
         if (weightPerMinute !== undefined) {
           weightClearAt = now() + (weight / weightPerMinute) * 60_000;
         }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { backoffDelayMs, createClient, requestWeight } from "@/hyperliquid/client";
+import { createWeightBudget } from "@/hyperliquid/budget";
 import { AuditError } from "@/hyperliquid/errors";
 
 function fakeFetch(responses: Array<Response | Error>) {
@@ -225,5 +226,75 @@ describe("pacing by rate-limit weight", () => {
     await client.post({ type: "portfolio" });
     await client.post({ type: "portfolio" });
     expect(sleeps).toEqual([]);
+  });
+
+  describe("with a shared weight budget (ADR 0027)", () => {
+    function setup(responses: Array<Response | Error>, deadlineMs?: number) {
+      const { impl, calls } = fakeFetch(responses);
+      let clock = 5_000_000;
+      const sleeps: number[] = [];
+      const budget = createWeightBudget({ perMinute: 1200, now: () => clock });
+      const make = () =>
+        createClient({
+          fetchImpl: impl,
+          now: () => clock,
+          sleep: async (ms) => {
+            sleeps.push(ms);
+            clock += ms;
+          },
+          random: () => 0.5,
+          budget,
+          ...(deadlineMs === undefined ? {} : { deadlineMs }),
+        });
+      return { make, budget, calls, sleeps };
+    }
+
+    it("takes a request's weight from the budget, and the rest once the answer is in", async () => {
+      const { make, budget } = setup([json({ role: "user" }), json(new Array(2000).fill(0))]);
+      const client = make();
+      await client.post({ type: "userRole", user: "0xabc" });
+      expect(budget.available()).toBe(1140);
+      await client.post({ type: "userFillsByTime", user: "0xabc", startTime: 0 });
+      expect(budget.available()).toBe(1020);
+    });
+
+    it("is one allowance for every client that shares it", async () => {
+      const { make, budget, sleeps } = setup([json([]), json([]), json([])]);
+      budget.charge(1190);
+      await make().post({ type: "portfolio" });
+      // The first client left −10; the second waits for that and its own 20.
+      await make().post({ type: "portfolio" });
+      expect(sleeps).toEqual([500, 1_000]);
+    });
+
+    it("waits for the allowance when the wait fits inside the deadline", async () => {
+      const { make, budget, sleeps, calls } = setup([json([])], 45_000);
+      budget.charge(1200 + 400);
+      await make().post({ type: "portfolio" });
+      expect(sleeps).toEqual([21_000]);
+      expect(calls).toHaveLength(1);
+    });
+
+    it("fails at once with rate_limited, and does not call Hyperliquid, when the wait would pass the deadline", async () => {
+      const { make, budget, sleeps, calls } = setup([json([])], 45_000);
+      budget.charge(1200 + 900);
+      const client = make();
+      const error = await caught(client.post({ type: "portfolio" }));
+      expect(error.code).toBe("rate_limited");
+      expect(error.details).toEqual({ reason: "budget", requestType: "portfolio" });
+      expect(calls).toHaveLength(0);
+      expect(sleeps).toEqual([]);
+      expect(client.stats.requests).toBe(0);
+      // Nothing was taken for the request that was not sent.
+      expect(budget.available()).toBe(-900);
+    });
+
+    it("drains the budget when Hyperliquid answers 429, so other clients slow down too", async () => {
+      const { make, budget, sleeps } = setup([json({}, 429), json([])]);
+      await make().post({ type: "portfolio" });
+      // Drained to 0 after the 429; the backoff (500 ms) returns 10, and the retry needs 20.
+      expect(sleeps).toEqual([500, 500]);
+      expect(budget.available()).toBe(0);
+    });
   });
 });
