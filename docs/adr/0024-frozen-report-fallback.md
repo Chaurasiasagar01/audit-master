@@ -1,6 +1,7 @@
 # ADR 0024: A listed address falls back to its frozen report when the live fetch fails
 
 - Status: Proposed (built on Sagar's instruction of 2026-12-20, "build the frozen-report fallback"; the rules below are the developer's and await a yes)
+- Changed by [ADR 0025](0025-live-leaderboard.md) on 2026-12-20: "the published snapshot" is now the latest daily copy.
 - Date: 2026-12-20
 - Source: open question 8, whose proposal was "keep live, show 'leaderboard figures as of <date>' on the row, and fall back to the frozen report if the live fetch fails". The first two parts were built with the leaderboard. This is the third.
 

@@ -1,6 +1,7 @@
 # ADR 0008: No database; cache in the platform, freeze the leaderboard in the repo
 
 - Status: Accepted
+- Changed by [ADR 0025](0025-live-leaderboard.md) on 2026-12-20: the leaderboard is no longer built from a frozen file; it is live, and a dated copy is saved each day.
 - Date: 2026-12-20
 - Source: plan (cache every response: 10 minutes for live audits, permanently for the frozen snapshot; back off on 429s; leaderboard served from the frozen snapshot).
 

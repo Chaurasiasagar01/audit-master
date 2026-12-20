@@ -29,7 +29,7 @@ export const offlineClient: InfoClient = {
   post: async (body) => {
     throw new Error(`Test tried to call the live API: ${JSON.stringify(body)}`);
   },
-  stats: { requests: 0, retries: 0 },
+  stats: { requests: 0, retries: 0, weight: 0 },
 };
 
 export function fixture(label: string): FixtureAccount {

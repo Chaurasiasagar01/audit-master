@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { sha256Hex } from "@/engine/hash";
 import type { Leaderboard } from "@/engine/leaderboard";
@@ -74,4 +74,23 @@ export function readFrozenReport(
     return null;
   }
   return sha256Hex(json) === row.reportSha256 ? { json, sha256: row.reportSha256 } : null;
+}
+
+/** One dated copy of the leaderboard in the repository (ADR 0025). */
+export type DailyCopy = { date: string; leaderboardSha256: string };
+
+/**
+ * Every dated copy under the root, newest first, with the SHA-256 of its
+ * leaderboard.json as it is on disk. Empty when none has been saved.
+ */
+export function listDailyCopies(root: string): DailyCopy[] {
+  if (!existsSync(/* turbopackIgnore: true */ root)) return [];
+  const copies: DailyCopy[] = [];
+  for (const name of readdirSync(/* turbopackIgnore: true */ root)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(name)) continue;
+    const file = path.join(root, name, LEADERBOARD_FILE);
+    if (!existsSync(/* turbopackIgnore: true */ file)) continue;
+    copies.push({ date: name, leaderboardSha256: sha256Hex(readFileSync(file, "utf8")) });
+  }
+  return copies.sort((a, b) => (a.date < b.date ? 1 : -1));
 }

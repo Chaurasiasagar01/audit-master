@@ -147,11 +147,13 @@ export const METHOD_TEXT = {
     weekDays: placeholder("Length of the worst-week window."),
     btcFall: placeholder("A BTC peak-to-trough fall of at least this much is a bad market."),
     feeToken: placeholder("Only fees in this token are summed as dollars."),
-    liveFills: placeholder("The most fills a live audit reads."),
-    snapshotFills: placeholder("The most fills a leaderboard snapshot reads."),
-    liveFunding: placeholder("The most funding payments a live audit reads."),
-    snapshotFunding: placeholder("The most funding payments a leaderboard snapshot reads."),
-    ledger: placeholder("The most ledger events an audit reads, live or in a snapshot."),
+    liveFills: placeholder(
+      "The most fills an audit reads, on the audit page and on the leaderboard.",
+    ),
+    liveFunding: placeholder(
+      "The most funding payments an audit reads, on the audit page and on the leaderboard.",
+    ),
+    ledger: placeholder("The most ledger events an audit reads."),
     timelineEvents: placeholder(
       "The most events a report lists. Its totals cover every event read.",
     ),
@@ -213,31 +215,33 @@ export const METHOD_TEXT = {
   ),
   rankingNotAdvice: placeholder("The order is a sort of past figures. It is not a recommendation."),
 
-  snapshotHeading: placeholder("How to verify the leaderboard snapshot"),
+  // ADR 0025: the leaderboard is live and a dated copy is saved once a day.
+  snapshotHeading: placeholder("How to check the leaderboard against a daily copy"),
   snapshot: [
     placeholder(
-      "The leaderboard is a frozen file, leaderboard.json, in the same fixed form as a report. It is built by one run of the same engine over the listed addresses and committed to the repository with each address's report and the raw inputs the report was built from.",
+      "The leaderboard is recomputed at most every 3 hours, by the same engine as every audit page, over the listed addresses and with the same limits on how much history is read. The page says when it was last updated.",
     ),
     placeholder(
-      "The snapshot hash is the SHA-256 of leaderboard.json. It is shown here, on the leaderboard, and in data/snapshots/current.json in the repository. Nothing is written onchain.",
+      "Once a day a copy is saved in the repository under data/snapshots: leaderboard.json in the same fixed form as a report, each address's report, and their SHA-256 hashes. A ranking seen on a given day can be checked against that day's copy. Nothing is written onchain.",
     ),
     placeholder(
-      "To check it, take the snapshot folder from the repository and run the commands below. The first must print the hash above. The second checks every report and input file against SHA256SUMS; each row's reportSha256 is the hash of that address's report file.",
+      "To check a copy, take its folder from the repository and run the commands below. The first must print the hash listed here. The second checks every report file against SHA256SUMS; each row's reportSha256 is the hash of that address's report file.",
     ),
     placeholder(
-      "A leaderboard row is frozen on the snapshot date. The audit page it opens is live, reads fewer fills for a busy account, and can show different figures and a different report hash.",
+      "The leaderboard on the site at a given hour and that day's copy are separate runs, so their figures can differ. The audit page a row opens is computed on its own and can differ too.",
     ),
     placeholder(
-      "If Hyperliquid cannot be reached when a listed address is audited, the page shows that address's frozen report from the snapshot instead, and says so. Its hash is the row's reportSha256.",
+      "If Hyperliquid cannot be reached when a listed address is audited, the page shows that address's report from the latest daily copy instead, and says so. Its hash is the reportSha256 of its row in that copy.",
     ),
   ],
-  snapshotDateLabel: placeholder("Snapshot date"),
-  snapshotHashLabel: placeholder("Snapshot SHA-256"),
+  snapshotDateLabel: placeholder("Date (UTC)"),
+  snapshotHashLabel: placeholder("SHA-256 of leaderboard.json"),
   snapshotCommands: [
     "shasum -a 256 data/snapshots/{date}/leaderboard.json",
     "cd data/snapshots/{date} && shasum -a 256 -c SHA256SUMS",
   ],
-  snapshotNone: placeholder("No leaderboard snapshot has been published yet."),
+  snapshotNone: placeholder("No daily copy has been saved yet."),
+  snapshotMore: placeholder("Older copies are in the repository under data/snapshots."),
 
   changelogHeading: placeholder("Changelog"),
   changelogLead: placeholder(

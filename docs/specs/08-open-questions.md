@@ -54,10 +54,18 @@ Still open from the measurements (Priyansh): **22. "After fees" wording.** It is
 
 29. **Settled on 2026-12-20: which reason an unranked row shows.** Not computable, then short record, then zero worst drop. See [ADR 0006](../adr/0006-leaderboard-ranking.md).
 30. **The decisions in [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) are Proposed:** what `inputs/<address>.json` holds, the fixture snapshot used by the tests, the share image's look and caching, and the `NEXT_PUBLIC_SITE_URL` setting.
-31. **The agent list has not arrived.** `data/agents.json` is Priyansh's. Until it is committed and `pnpm snapshot` has been run once against the live API, the site says no snapshot has been published.
+31. **Settled on 2026-12-20: the agent list arrived** with Priyansh's handover, as a table in a PDF. `data/agents.json` holds its 17 vaults, 15 with a sourced claim. All 17 were checked against the live API: each is a vault with history. `claimedBy` was not in the PDF: for a vault that describes itself it is the vault's name, and for the two with their own sites it is GT Protocol and Stratwise. It is not shown on the site. Priyansh's own file should be compared with this one.
 32. **Question 8 is built as proposed.** Audit pages are live, and the leaderboard says its figures are frozen on the snapshot date. The fallback to the frozen report when a live fetch fails was built on 2026-12-20; its rules are Proposed in [ADR 0024](../adr/0024-frozen-report-fallback.md).
 33. **Question 13 is built as proposed:** the snapshot's inputs are committed with it. For the six recorded accounts they are 4.5 MB.
 34. **A link preview of a cold address runs a live audit.** A crawler is a visitor like any other; question 5 covers both.
+
+## Raised by the handover for milestone 7 and the live run (Sagar)
+
+35. **The leaderboard is live** ([ADR 0025](../adr/0025-live-leaderboard.md), Proposed). Priyansh asked for one ISR refresh every 3 hours; the measurement shows that cannot finish inside one function, so each address is refreshed in turn. Two things it relies on are not verified: the host's shared cache keeping results for hours, and a 5-minute function on the account's plan.
+36. **The top row is almost certainly an artefact.** In the run of 2026-12-20, "Lever AI" ranks first with a return of +117,621% and a ratio of 1,754. This is question 25 (a deposit inside a step inflates a gain) at its worst, and no rule catches it. The second row has a ratio of 5.1. Needs a decision before the leaderboard is shown publicly.
+37. **Two of the four vaults the handover expected to be short records are not.** "Automated AI trading vault" (339 days) and "Lever AI" (717 days) are ranked. "Hybrid Agent Fund" and "AI LAB 01" are short records, as expected.
+38. **Section 6 of the handover is not in the PDF.** It is said to hold the spot-check of the AI claims and the addresses still missing (Alpha Arena, Allora, Tradion). The vault descriptions Hyperliquid returned for the first 9 addresses are consistent with the list. "Axiom Digital" and "AIQuantPulse" make no AI claim in their descriptions: the first is sourced to GT Protocol's site, the second to its name alone.
+39. **The daily copy needs the Action to push to `main`.** If `main` is protected, the job needs a rule or a token that lets it.
 
 ## Needs a product decision (Priyansh)
 
@@ -69,9 +77,9 @@ Still open from the measurements (Priyansh): **22. "After fees" wording.** It is
 10. **Event timeline.** Built on 2026-12-20 with proposed rules: ten kinds of event, after the chart, inside the report and its hash. See [ADR 0023](../adr/0023-event-timeline.md). Still open: whether those kinds and that placement are the ones wanted, and whether a vault past the budget should show its latest events instead of its earliest.
 11. **Search indexing.** Proposed: only leaderboard addresses' audit pages are indexable.
 12. **Analytics and error monitoring.** Neither is in the plan. "Watch what people ask for" after launch suggests at least page analytics.
-13. **Where the snapshot's raw inputs live.** Committing them makes the snapshot fully reproducible from the repo but adds up to a few megabytes per address with many fills. Alternative: commit reports and hashes only, and attach the inputs to a release.
-14. **Snapshot cadence after launch.** The plan says submitted agents go into "the next snapshot" without saying when that is.
-15. **Domain, Vercel team, and where the repo is hosted.**
+13. **Settled on 2026-12-20 by ADR 0025: a daily copy holds no raw inputs.** The question as raised: **Where the snapshot's raw inputs live.** Committing them makes the snapshot fully reproducible from the repo but adds up to a few megabytes per address with many fills. Alternative: commit reports and hashes only, and attach the inputs to a release.
+14. **Settled on 2026-12-20: cadence.** The leaderboard is live and a copy is saved daily ([ADR 0025](../adr/0025-live-leaderboard.md)).
+15. **Settled on 2026-12-20: domain and Vercel project.** Priyansh's Vercel account, project `agent-audit`, a `.vercel.app` address for now, moving under quartermasterlabs.com later. `NEXT_PUBLIC_SITE_URL` is set to the address; nothing else names it.
 16. **Funding as its own figure.** The summary promises what the account "made after fees and funding", and funding is fetched, but the metrics table has no funding row. Add one, or leave funding inside the PnL?
 17. **Vault follower count.** The plan lists "followers" among the vault details, but the API's follower list stopped at 100 rows. Show "100+", or leave it out?
 
@@ -96,6 +104,7 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 | Snapshot files, the list schema, the kind check, the hash check at build | [Leaderboard 6.1 to 6.3](06-leaderboard-snapshot.md), [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) |
 | Share image content, metadata and caching; the site URL setting | [Web app 5.3](05-web-app.md), [Engineering 7.6](07-engineering.md), [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) |
 | The frozen-report fallback: when, for whom, and how it is marked | [Web app 5.3, 5.6](05-web-app.md), [ADR 0024](../adr/0024-frozen-report-fallback.md) |
+| The live leaderboard: slots, the 5-minute regeneration, pacing, what a row falls back to, the `AUDIT_LEADERBOARD` switch, copies without inputs | [ADR 0025](../adr/0025-live-leaderboard.md) |
 | A failing address stops the snapshot build | [Leaderboard 6.2](06-leaderboard-snapshot.md) |
 
 ## Wording owed by Priyansh **[Plan]**

@@ -202,8 +202,7 @@ export function AuditReport({
         {/* An "AI agent" claim is shown only with its source (spec 05.3; no source, no label). */}
         {aiClaim ? (
           <p className="mt-2 text-sm text-muted-foreground" data-testid="ai-claim">
-            {fill(LEADERBOARD_UI.auditClaim.text, { claimedBy: aiClaim.claimedBy })}{" "}
-            <ClaimLink claim={aiClaim} text={LEADERBOARD_UI.auditClaimSource.text} />
+            <ClaimLink claim={aiClaim} text={LEADERBOARD_UI.claimLabel.text} />
           </p>
         ) : null}
 

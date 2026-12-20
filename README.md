@@ -10,7 +10,7 @@ Every figure describes the past. Nothing here is a recommendation.
 | --------------------- | -------------------------------------------------------------------------------------------------------- |
 | `/`                   | The search box and the top of the leaderboard                                                            |
 | `/a/<address>`        | The audit: verdict, figures, account-value chart, BTC comparison, share, the JSON report and its SHA-256 |
-| `/leaderboard`        | The frozen snapshot of listed agents and vaults, ordered by risk-adjusted return                         |
+| `/leaderboard`        | The live leaderboard of listed agents and vaults, ordered by risk-adjusted return                        |
 | `/method`             | Every definition, constant, flag and known limit, and how to verify a hash                               |
 | `/api/audit?address=` | The canonical report JSON                                                                                |
 
@@ -44,23 +44,26 @@ pnpm e2e            # builds in fixture mode, then runs Playwright
 
 The list of agents is `data/agents.json` (schema in `src/snapshot/agents.ts`).
 
-```sh
-pnpm snapshot --date 2026-12-23    # fetches, writes data/snapshots/<date>/ and current.json
-pnpm snapshot --verify             # reruns the engine over the committed inputs, byte for byte
-```
+The site re-audits each listed address about every 3 hours, one at a time, when `AUDIT_LEADERBOARD=live` is set (ADR 0025). Without it, as in local builds and CI, it shows the latest daily copy and calls nothing.
 
-Until a snapshot is committed, the site says none has been published.
+A scheduled GitHub Action saves a dated copy of the leaderboard each day. By hand:
+
+```bash
+pnpm snapshot --date 2026-12-23    # calls the live API; writes data/snapshots/<date>/ and current.json
+pnpm snapshot --verify             # checks the newest copy from its reports, no network
+```
 
 ## Deploy
 
 One app on Vercel, no database and no secrets.
 
 - `NEXT_PUBLIC_SITE_URL` must be set to the public origin, or link previews point at localhost.
+- `AUDIT_LEADERBOARD=live` must be set, or the leaderboard is the latest daily copy and never refreshes.
 - `AUDIT_FIXTURES_DIR` and `AUDIT_FIXTURES_FAIL` must never be set. They are for tests.
 
 ## Where things are
 
 - `docs/` holds the specs and the decision records. Start at `docs/README.md`.
-- `src/engine/` is the audit maths: pure, no I/O, the same code for the snapshot and the live route.
+- `src/engine/` is the audit maths: pure, no I/O, the same code for the leaderboard, its daily copies and the live route.
 - `src/hyperliquid/` is all network access.
 - `src/content/` is every sentence a visitor reads. Stand-ins awaiting final wording are listed by `pnpm placeholders`.

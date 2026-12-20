@@ -72,9 +72,10 @@ test("method: every figure, constant, flag, limit, the evidence, hash check and 
   );
   await expect(page.locator("#ranking")).toContainText("not a recommendation");
 
-  // The snapshot hash and how to verify it (spec 05.5, 06.5).
+  // The daily copies, their hashes and how to check one (spec 05.5, 06.5, ADR 0025).
   const { current, bytes } = fixtureSnapshot();
-  const snapshot = page.locator("#verify-snapshot");
+  const snapshot = page.locator("#daily-copies");
+  await expect(snapshot).toContainText("at most every 3 hours");
   await expect(snapshot.getByTestId("snapshot-hash")).toHaveText(current.leaderboardSha256);
   await expect(snapshot.getByTestId("snapshot-hash")).toHaveText(sha256(bytes));
   await expect(snapshot.getByTestId("snapshot-date")).toHaveText(current.date);

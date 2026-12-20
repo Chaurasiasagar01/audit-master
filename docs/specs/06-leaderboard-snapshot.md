@@ -1,8 +1,10 @@
-# 6. Leaderboard snapshot
+# 6. Leaderboard and its daily copies
 
 Tags are explained in the [docs index](../README.md).
 
-The same engine that serves live audits runs once in a script that builds and freezes the leaderboard. **[Plan]** The frozen snapshot is JSON committed to the repo. **[Plan]**
+**Changed on 2026-12-20 by Priyansh's handover for milestone 7: the leaderboard is live.** The site re-audits each listed address about every 3 hours, one at a time, and a scheduled job saves a dated copy of the leaderboard once a day. The rules are in [ADR 0025](../adr/0025-live-leaderboard.md). The plan's single frozen snapshot is replaced; the file layout, `leaderboard.json` and the ranking below are unchanged. Where this page says "snapshot" it means a dated copy.
+
+The same engine that serves live audits computes the leaderboard. **[Plan]** The dated copies are JSON committed to the repo. **[Plan; daily per the handover]**
 
 ## 6.1 The agent list **[Plan]**
 
@@ -30,7 +32,7 @@ Rules:
 - Agent wallets are flagged during list building and replaced by the master address. **[Plan, day 3]**
 - The list file is validated in CI: address format (lower case), no duplicates, source is an https URL, kind is `account` or `vault`, no unknown fields. **[Proposed]** The schema is `src/snapshot/agents.ts`; the script validates the list before it fetches anything.
 - The file is a JSON array of entries. **[Proposed]**
-- `kind` in the list is checked against Hyperliquid: an entry whose kind disagrees stops the build. The kind on the leaderboard is the engine's. **[Proposed]**
+- `kind` in the list is checked against Hyperliquid: an entry whose kind disagrees stops the daily copy, and is left off the live board and named under it. The kind on the leaderboard is the engine's. **[Proposed]**
 - If too few AI agents publish addresses, the list widens to "strategy vaults and top accounts", labelled AI only where sourced, and the page says how many were found. **[Plan]**
 
 ## 6.2 The build script
@@ -42,9 +44,9 @@ Rules:
 3. Writes one canonical report per address and one leaderboard file.
 4. Prints the snapshot hash.
 
-It uses the snapshot page budgets ([ADR 0014](../adr/0014-fill-coverage.md)), fetches the ledger with the same budget as the live route ([ADR 0023](../adr/0023-event-timeline.md)), and spaces its requests 1.5 seconds apart. The snapshot date is an argument; the clock is read once, only to bound the BTC candle request. **[Proposed]**
+It uses the live page budgets, so a copy is comparable with the site of that day ([ADR 0025](../adr/0025-live-leaderboard.md)), and paces its requests by their rate-limit weight, under 600 a minute. **[Measured 2026-12-20: 1.5 seconds a request was rate limited on a vault with 50,000+ fills]**
 
-`pnpm snapshot --verify` reruns the engine over the inputs of the published snapshot and compares every file byte for byte. A file under `inputs/` or `reports/` that belongs to no listed address fails the check, and rebuilding an existing date removes such files. **[Proposed]**
+`pnpm snapshot --verify` checks the copy that `current.json` names. A copy in the repository holds no raw inputs (`--inputs` writes them; the tests use it), so the check is made from its reports: each must hash to its row, and ranking them again must give `leaderboard.json` and `SHA256SUMS` byte for byte. With inputs, the engine is rerun over them and every file compared. A file under `inputs/` or `reports/` that belongs to no listed address fails the check. **[Proposed]**
 
 Output **[Proposed layout]**:
 
@@ -115,7 +117,7 @@ The snapshot hash is the SHA-256 of `leaderboard.json`. It is shown on `/leaderb
 
 ## 6.6 Refreshing
 
-A new snapshot is a new dated folder and a change to `current.json`, made by pull request. Submitted agents go into the next snapshot. **[Plan]** How often snapshots are cut after launch is not stated in the plan. (open question 14)
+A scheduled GitHub Action (`.github/workflows/daily-copy.yml`) saves a copy once a day and commits it; it can also be started by hand. **[Handover: "a GitHub Action can write the daily copy"]** A change to the list takes effect on the live board at the next deployment and in the next copy. Submitted agents go into the list by pull request. **[Plan]** The live board itself needs no job: see [ADR 0025](../adr/0025-live-leaderboard.md).
 
 ## 6.7 Acceptance **[Plan, day 5]**
 

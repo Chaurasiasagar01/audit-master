@@ -1,15 +1,16 @@
 import type { UnrankedReason } from "@/engine/leaderboard";
-import { type Copy, placeholder } from "./copy";
+import { type Copy, fromPlan, placeholder } from "./copy";
 import { FLAG_TEXTS, SHORT_RECORD_TEXTS } from "./flags";
 
 /**
  * Wording of the leaderboard, on its own page, on the home page and on the
- * audit page of a listed address (spec 05.2, 05.3, 05.4). ALL PLACEHOLDERS
- * for Priyansh. Column headings for figures reuse the figure labels in
+ * audit page of a listed address (spec 05.2, 05.3, 05.4). Placeholders for
+ * Priyansh, except the claim label, which is his. Column headings for figures reuse the figure labels in
  * ./figures.ts, so a figure has one name everywhere.
  *
  * Guardrails (spec 01): the order is a sort of past figures, never worded
- * as a recommendation; an "AI agent" claim is only ever shown with its source.
+ * as a recommendation; an AI claim is only ever shown as a link to its
+ * source, and is reported, never asserted.
  */
 export const LEADERBOARD_UI = {
   title: placeholder("Leaderboard"),
@@ -17,37 +18,50 @@ export const LEADERBOARD_UI = {
     "{listed} listed accounts and vaults, in order of risk-adjusted return. Every figure is computed the same way for each, from past public data.",
   ),
   claimCount: placeholder(
-    "{claimed} of the {listed} have a public claim to be an AI agent; each such claim links to its source.",
+    "{claimed} of the {listed} describe themselves as AI-driven; each label links to where the claim is made.",
   ),
-  snapshot: placeholder(
-    "Frozen snapshot of {date}. These figures do not change until the next snapshot; each row opens a live audit, which can differ.",
+  // ADR 0025: the board is live. "Updated X minutes ago" is Priyansh's wording.
+  updatedAt: placeholder("Updated {time}"),
+  updatedNow: placeholder("Updated just now"),
+  updatedMinute: placeholder("Updated 1 minute ago"),
+  updatedMinutes: fromPlan("Updated {n} minutes ago"),
+  updatedHour: placeholder("Updated 1 hour ago"),
+  updatedHours: placeholder("Updated {n} hours ago"),
+  updatedDays: placeholder("Updated {n} days ago"),
+  live: placeholder(
+    "Each address is recomputed from Hyperliquid's public data about every 3 hours, one at a time, by the same engine as its audit page. A row's audit page is computed on its own and can differ.",
   ),
-  hashLabel: placeholder("Snapshot SHA-256"),
-  hashHelp: placeholder("How to check this hash"),
-  empty: placeholder("No leaderboard snapshot has been published yet."),
+  oldest: placeholder("The oldest figures here are from {time}."),
+  copiesHelp: placeholder("Daily copies of this leaderboard, and how to check them"),
+  empty: placeholder("The leaderboard has not been computed in this build."),
+  unavailableHeading: placeholder("Not on the leaderboard at this update"),
+  unavailableLead: placeholder(
+    "These listed addresses have no figures at this update. They are tried again at the next one.",
+  ),
+  unavailableDeferred: placeholder("Not computed yet."),
+  unavailableKind: placeholder("Listed as the wrong kind of address."),
 
   rank: placeholder("Rank"),
   name: placeholder("Name"),
   address: placeholder("Address"),
   kind: placeholder("Kind"),
-  claim: placeholder("AI-agent claim"),
+  claim: placeholder("AI claim"),
   kindAccount: placeholder("Account"),
   kindVault: placeholder("Vault"),
-  claimedBy: placeholder("Claimed by {claimedBy} (source)"),
+  // Priyansh's handover for milestone 7 (2026-12-20): the site reports the
+  // claim and does not assert it. Always a link to aiClaim.source.
+  claimLabel: fromPlan("Describes itself as AI-driven"),
   noClaim: placeholder("No sourced claim"),
   notAvailable: placeholder("n/a"),
   days: placeholder("{days} days"),
   unranked: placeholder("Unranked"),
   unrankedGroup: placeholder("Unranked, in address order"),
-  caption: placeholder("Leaderboard snapshot of {date}"),
+  caption: placeholder("Leaderboard as of {date}"),
 
   homeHeading: placeholder("Leaderboard"),
-  homeLead: placeholder("The first {shown} of {listed} rows, from the snapshot of {date}."),
+  homeLead: placeholder("The first {shown} of {listed} rows."),
   homeFullList: placeholder("See the full leaderboard"),
   nav: placeholder("Leaderboard"),
-
-  auditClaim: placeholder("{claimedBy} says this address is an AI agent."),
-  auditClaimSource: placeholder("Source of the claim"),
 } satisfies Record<string, Copy>;
 
 /** Why a row has no rank. The same words as the badges on the audit page. */

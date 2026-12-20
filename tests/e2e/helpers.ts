@@ -8,8 +8,12 @@ const ROOT = path.resolve(__dirname, "..");
 type Fixture = { address: string; label: string; details?: { master?: string } };
 
 const manifest = JSON.parse(readFileSync(path.join(ROOT, "fixtures/manifest.json"), "utf8")) as {
+  recordedAt: number;
   accounts: Fixture[];
 };
+
+/** The moment the fixtures were recorded: the clock of the app under test. */
+export const recordedAt = manifest.recordedAt;
 
 export const goldenHashes = JSON.parse(
   readFileSync(path.join(ROOT, "golden/report-hashes.json"), "utf8"),

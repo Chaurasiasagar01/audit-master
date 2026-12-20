@@ -1,18 +1,23 @@
 import Link from "next/link";
+import { liveBoard } from "@/app/_lib/board";
 import { LeaderboardTable } from "@/components/LeaderboardTable";
+import { UpdatedAgo } from "@/components/UpdatedAgo";
 import { SearchBox } from "@/components/SearchBox";
 import { HOME_UI } from "@/content/audit";
 import { LEADERBOARD_UI } from "@/content/leaderboard";
 import { BRAND_PARTS } from "@/content/site";
 import { HOME_LEADERBOARD_ROWS } from "@/engine/constants";
 import { fill, formatDate, formatNumber } from "@/lib/format";
-import { publishedSnapshot } from "@/snapshot/published";
 
 const t = LEADERBOARD_UI;
 
-export default function HomePage() {
-  const snapshot = publishedSnapshot();
-  const top = snapshot?.leaderboard.rows.slice(0, HOME_LEADERBOARD_ROWS) ?? [];
+/** A background regeneration audits the address that is due; the host must let it finish. */
+// Must be a literal for Next. Keep it equal to BOARD_MAX_DURATION_SECONDS.
+export const maxDuration = 300;
+
+export default async function HomePage() {
+  const board = await liveBoard();
+  const top = board?.leaderboard.rows.slice(0, HOME_LEADERBOARD_ROWS) ?? [];
   return (
     <>
       <section className="panel relative isolate overflow-hidden px-5 py-10 sm:px-10 sm:py-14">
@@ -38,18 +43,18 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* The top of the frozen leaderboard (spec 05.2). Static: read from the repo at build. */}
+      {/* The top of the live leaderboard (spec 05.2, ADR 0025): static, refreshed in the background. */}
       <section className="mt-12" data-testid="home-leaderboard">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div>
             <h2 className="text-xl font-semibold tracking-tight">{t.homeHeading.text}</h2>
-            {snapshot === null ? null : (
+            {board === null ? null : (
               <p className="mt-1 text-sm text-muted-foreground">
                 {fill(t.homeLead.text, {
                   shown: formatNumber(top.length),
-                  listed: formatNumber(snapshot.leaderboard.listed),
-                  date: formatDate(Date.parse(`${snapshot.date}T00:00:00Z`)),
-                })}
+                  listed: formatNumber(board.leaderboard.listed),
+                })}{" "}
+                <UpdatedAgo updatedAt={board.updatedAt} />.
               </p>
             )}
           </div>
@@ -57,7 +62,7 @@ export default function HomePage() {
             {t.homeFullList.text}
           </Link>
         </div>
-        {snapshot === null ? (
+        {board === null ? (
           <p
             className="panel mt-4 border-dashed px-5 py-10 text-center text-sm text-muted-foreground"
             data-testid="leaderboard-empty"
@@ -66,10 +71,7 @@ export default function HomePage() {
           </p>
         ) : (
           <div className="mt-4">
-            <LeaderboardTable
-              rows={top}
-              snapshotDate={formatDate(Date.parse(`${snapshot.date}T00:00:00Z`))}
-            />
+            <LeaderboardTable rows={top} snapshotDate={formatDate(board.updatedAt)} />
           </div>
         )}
       </section>

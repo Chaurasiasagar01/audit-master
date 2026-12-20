@@ -40,7 +40,7 @@ export const FIXTURES_FAIL_ENV = "AUDIT_FIXTURES_FAIL";
 
 function forcedErrors(): Readonly<Record<string, AuditErrorCode>> {
   const forced: Record<string, AuditErrorCode> = { ...FORCED_ERROR_ADDRESSES };
-  for (const item of (process.env[FIXTURES_FAIL_ENV] ?? "").split(",")) {
+  for (const item of (process.env.AUDIT_FIXTURES_FAIL ?? "").split(",")) {
     const [address, code] = item.trim().split("=");
     if (!address) continue;
     if (code !== "rate_limited" && code !== "upstream_error") {
@@ -97,7 +97,7 @@ function offlineClient(forcedBy: Readonly<Record<string, AuditErrorCode>>): Info
         { reason: forced ? "forced" : "no_recording", requestType: body.type },
       );
     },
-    stats: { requests: 0, retries: 0 },
+    stats: { requests: 0, retries: 0, weight: 0 },
   };
 }
 

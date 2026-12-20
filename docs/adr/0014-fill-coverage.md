@@ -1,6 +1,7 @@
 # ADR 0014: Page fills to the end for the snapshot, keep a small budget live, and state the coverage
 
 - Status: Accepted
+- Changed by [ADR 0025](0025-live-leaderboard.md) on 2026-12-20: there is no separate snapshot budget; the daily copy uses the live page budgets.
 - Date: 2026-12-20
 - Source: measurement on 2026-12-20; Sagar's answer the same day (open questions 18 and 23).
 

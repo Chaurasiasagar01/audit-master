@@ -12,7 +12,8 @@ export const BACKOFF_BASE_MS = 500;
 
 export type InfoRequest = { type: string } & Record<string, unknown>;
 
-export type ClientStats = { requests: number; retries: number };
+/** `weight` is the estimated rate-limit weight of the answered requests (see `requestWeight`). */
+export type ClientStats = { requests: number; retries: number; weight: number };
 
 export type InfoClient = {
   /** POSTs one info request and returns the parsed JSON body, unvalidated. */
@@ -31,7 +32,15 @@ export type ClientOptions = {
   random?: () => number;
   /** Minimum gap between requests, for scripts that make many calls. Default 0. */
   minIntervalMs?: number;
-  /** The clock used for `minIntervalMs` and `deadlineMs`. */
+  /**
+   * Paces requests by Hyperliquid's rate-limit weight instead of by count:
+   * after each answer the client waits long enough that its estimated weight
+   * stays under this many a minute. For anything that pages through a busy
+   * address, where one full page of fills weighs about six plain requests.
+   * Default: no weight pacing.
+   */
+  weightPerMinute?: number;
+  /** The clock used for `minIntervalMs`, `weightPerMinute` and `deadlineMs`. */
   now?: () => number;
   /**
    * A budget for everything this client does, counted from its creation. A
@@ -40,6 +49,26 @@ export type ClientOptions = {
    */
   deadlineMs?: number;
 };
+
+/**
+ * The rate-limit weight of one answered info request, as Hyperliquid
+ * documents it (spec 02): `userRole` 60, other requests 20, plus extra for
+ * the paged types per 20 items returned and for candles per 60. The size of
+ * the extra is not published; 1 per step is the estimate used here, and the
+ * measured runs of 2026-12-20 are consistent with it.
+ */
+export function requestWeight(type: string, items: number): number {
+  const base = type === "userRole" ? 60 : 20;
+  if (type === "candleSnapshot") return base + Math.ceil(items / 60);
+  if (
+    type === "userFillsByTime" ||
+    type === "userFunding" ||
+    type === "userNonFundingLedgerUpdates"
+  ) {
+    return base + Math.ceil(items / 20);
+  }
+  return base;
+}
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -57,9 +86,12 @@ export function createClient(options: ClientOptions = {}): InfoClient {
   const sleep = options.sleep ?? defaultSleep;
   const random = options.random ?? Math.random;
   const minIntervalMs = options.minIntervalMs ?? 0;
+  const weightPerMinute = options.weightPerMinute;
   const now = options.now ?? Date.now;
-  const stats: ClientStats = { requests: 0, retries: 0 };
+  const stats: ClientStats = { requests: 0, retries: 0, weight: 0 };
   let lastRequestAt = Number.NEGATIVE_INFINITY;
+  /** With weight pacing: the earliest the next request may start. */
+  let weightClearAt = Number.NEGATIVE_INFINITY;
   const deadlineAt =
     options.deadlineMs === undefined ? Number.POSITIVE_INFINITY : now() + options.deadlineMs;
 
@@ -70,7 +102,7 @@ export function createClient(options: ClientOptions = {}): InfoClient {
         requestType: body.type,
       });
     }
-    const wait = lastRequestAt + minIntervalMs - now();
+    const wait = Math.max(lastRequestAt + minIntervalMs, weightClearAt) - now();
     if (wait > 0) await sleep(wait);
     lastRequestAt = now();
     stats.requests += 1;
@@ -124,7 +156,13 @@ export function createClient(options: ClientOptions = {}): InfoClient {
       }
 
       try {
-        return (await response.json()) as unknown;
+        const answer = (await response.json()) as unknown;
+        const weight = requestWeight(body.type, Array.isArray(answer) ? answer.length : 0);
+        stats.weight += weight;
+        if (weightPerMinute !== undefined) {
+          weightClearAt = now() + (weight / weightPerMinute) * 60_000;
+        }
+        return answer;
       } catch {
         throw new AuditError("upstream_error", "Hyperliquid returned a body that is not JSON.", {
           reason: "invalid_json",
