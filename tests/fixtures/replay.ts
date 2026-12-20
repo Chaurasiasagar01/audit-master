@@ -40,16 +40,11 @@ export function fixture(label: string): FixtureAccount {
 
 /**
  * Rebuilds an account's inputs from the recorded responses, with no network.
- * Like the live route and the snapshot script, it leaves the ledger out
- * unless asked (ADR 0020: `inputsHash` does not cover it either way).
+ * The ledger is part of every audit (ADR 0023).
  */
-export function loadFixtureInputs(
-  label: string,
-  options: { includeLedger?: boolean } = {},
-): Promise<AuditInputs> {
+export function loadFixtureInputs(label: string): Promise<AuditInputs> {
   return fetchInputs(fixture(label).address, diskCache(RESPONSES_DIR), {
     client: offlineClient,
     now: () => manifest.recordedAt,
-    includeLedger: options.includeLedger ?? false,
   });
 }

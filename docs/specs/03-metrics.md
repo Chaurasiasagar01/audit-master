@@ -132,3 +132,14 @@ Derived figures are rounded to 6 decimals in the JSON so the report hash is repr
 - Day 1: reading spacing measured (done, see [data sources](02-data-sources.md)); PnL reconciles with fills, fees and funding on 3 accounts.
 - Day 2: figures match a hand calculation in a spreadsheet for 2 accounts.
 - Day 3: the same inputs give a byte-identical report on two runs.
+
+## 3.11 Event timeline **[Plan: named; rules Proposed]** ([ADR 0023](../adr/0023-event-timeline.md))
+
+Not a figure. It lists what the ledger holds besides funding, to explain the account-value chart.
+
+- Source: `userNonFundingLedgerUpdates`, paged forward from the oldest, at most 10,000 events for every caller.
+- Each event has a time, one of ten kinds, Hyperliquid's own type and a dollar amount or `null`. The kinds and the field each amount is read from are in ADR 0023.
+- Totals by kind cover every event read. A total is `null` when no event of that kind carries an amount.
+- The report lists the latest 500 events read.
+- A missing or malformed amount is `null`; an unknown type is `other`. Neither is an error.
+- No figure and no flag depends on it.

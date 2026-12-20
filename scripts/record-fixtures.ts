@@ -48,7 +48,6 @@ async function main(): Promise<void> {
       const inputs = await fetchInputs(account.address, cache, {
         client,
         now: () => recordedAt,
-        includeLedger: true,
       });
       outcome = inputs.kind;
       summary = {
@@ -56,7 +55,7 @@ async function main(): Promise<void> {
         fillsComplete: inputs.fillsComplete,
         funding: inputs.funding.length,
         fundingComplete: inputs.fundingComplete,
-        ledger: inputs.ledger?.length ?? null,
+        ledger: inputs.ledger.length,
       };
     } catch (error) {
       if (!isAuditError(error)) throw error;

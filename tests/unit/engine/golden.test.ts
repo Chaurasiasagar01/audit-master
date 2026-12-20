@@ -34,13 +34,24 @@ describe("determinism on recorded fixtures (spec 03.10, day 3)", () => {
   );
 });
 
-describe("the ledger is not hashed (ADR 0020)", () => {
-  it("account-active: the report is the same bytes with and without the ledger recordings", async () => {
-    const without = await loadFixtureInputs("account-active");
-    const withLedger = await loadFixtureInputs("account-active", { includeLedger: true });
-    expect(without.ledger).toBeNull();
-    expect(withLedger.ledger?.length).toBeGreaterThan(0);
-    expect(serializeReport(buildReport(withLedger))).toBe(serializeReport(buildReport(without)));
+describe("the ledger is part of the report (ADR 0023)", () => {
+  it("account-active: the recorded ledger is read, listed and hashed", async () => {
+    const inputs = await loadFixtureInputs("account-active");
+    expect(inputs.ledger).toHaveLength(31);
+    expect(inputs.ledgerComplete).toBe(true);
+    const report = buildReport(inputs);
+    expect(report.timeline.eventsCount).toBe(31);
+    expect(report.timeline.events).toHaveLength(31);
+    const without = buildReport({ ...inputs, ledger: [] });
+    expect(without.inputsHash).not.toBe(report.inputsHash);
+  });
+
+  it("vault-hlp: the ledger budget runs out, and the report says so", async () => {
+    const report = buildReport(await loadFixtureInputs("vault-hlp"));
+    expect(report.timeline.eventsCapped).toBe(true);
+    expect(report.timeline.eventsCount).toBe(9996);
+    expect(report.timeline.events).toHaveLength(500);
+    expect(report.timeline.totals.follower_deposit.count).toBeGreaterThan(0);
   });
 });
 

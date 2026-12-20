@@ -53,7 +53,7 @@ async function main(): Promise<void> {
   }
   await writeFile(path.join(GOLDEN, "report-hashes.json"), `${JSON.stringify(hashes, null, 2)}\n`);
 
-  // The fixture leaderboard, built the way `pnpm snapshot` builds one (snapshot budgets, no ledger).
+  // The fixture leaderboard, built the way `pnpm snapshot` builds one (snapshot budgets).
   const agents = parseAgentList(JSON.parse(await readFile("tests/fixtures/agents.json", "utf8")));
   const snapshot = await buildSnapshot({
     snapshotDate: FIXTURE_SNAPSHOT_DATE,

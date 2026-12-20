@@ -92,7 +92,8 @@ export function inputs(overrides: Partial<AuditInputs> = {}): AuditInputs {
     fillsComplete: true,
     funding: [],
     fundingComplete: true,
-    ledger: null,
+    ledger: [],
+    ledgerComplete: true,
     btcCandles: candles(T0 - 3 * DAY, [100, 100, 100, 100, 100]),
     ...overrides,
   };

@@ -145,7 +145,7 @@ function seriesStart(inputs: AuditInputs) {
   const firstReading = allTime.accountValueHistory[0]!;
   const firstPositive = allTime.accountValueHistory.find(([, v]) => num(v) > 0);
   const firstFill = inputs.fills[0]?.time ?? null;
-  const firstLedger = inputs.ledger?.[0] ?? null;
+  const firstLedger = inputs.ledger[0] ?? null;
   return {
     firstReading: `${iso(firstReading[0])} value ${firstReading[1]} pnl ${allTime.pnlHistory[0]![1]}`,
     firstPositiveReading: firstPositive ? iso(firstPositive[0]) : null,
@@ -226,7 +226,6 @@ async function main(): Promise<void> {
     const inputs = await fetchInputs(address, cache, {
       client,
       now: () => startedAt,
-      includeLedger: true,
     });
     const state = await request(
       client,

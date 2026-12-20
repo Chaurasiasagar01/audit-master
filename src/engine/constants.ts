@@ -5,9 +5,9 @@
  */
 
 /** Changes when the report's shape changes. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 /** Changes when any definition or constant changes. */
-export const METHOD_VERSION = "1.0.0";
+export const METHOD_VERSION = "1.1.0";
 
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
@@ -45,6 +45,18 @@ export const LIVE_FILLS_MAX_PAGES = 5;
 export const LIVE_FUNDING_MAX_PAGES = 20;
 export const SNAPSHOT_FILLS_MAX_PAGES = 100;
 export const SNAPSHOT_FUNDING_MAX_PAGES = 400;
+
+/**
+ * Ledger paging for the event timeline (ADR 0023). A page of 2,000 was
+ * returned [Measured 2026-12-20]; the plan said 500. One budget for the live
+ * route and the snapshot, so a leaderboard row and its live audit read the
+ * same events.
+ */
+export const LEDGER_PAGE_SIZE = 2_000;
+export const LEDGER_MAX_PAGES = 5;
+
+/** The report lists at most this many events, the latest of those retrieved. Totals cover all. */
+export const TIMELINE_EVENTS_MAX = 500;
 
 /** Changes when the shape of leaderboard.json changes (spec 06.3). */
 export const LEADERBOARD_SCHEMA_VERSION = 1;

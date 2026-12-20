@@ -20,7 +20,7 @@ See [ADR 0007](../adr/0007-report-hashing.md).
 
 | Hash | Over what | Where it appears |
 | --- | --- | --- |
-| `inputsHash` | SHA-256 of the canonical JSON of the raw inputs (every API response a figure is built from, after paging and de-duplication). The ledger is not covered, because no figure uses it. **[Decided]** ([ADR 0020](../adr/0020-ledger-not-in-inputs-hash.md)) | Inside the report **[Plan: "each report carries a hash of its inputs"]** |
+| `inputsHash` | SHA-256 of the canonical JSON of the raw inputs (every API response a figure is built from, after paging and de-duplication). Since method 1.1.0 this includes the ledger, which the event timeline is built from. **[Proposed]** ([ADR 0023](../adr/0023-event-timeline.md)) | Inside the report **[Plan: "each report carries a hash of its inputs"]** |
 | Report hash | SHA-256 of the canonical report bytes, which are exactly the downloadable file | On the audit page next to the download, and in the `X-Report-SHA256` response header **[Plan: "downloadable JSON report with its SHA-256 hash"]** |
 | Snapshot hash | SHA-256 of the canonical leaderboard snapshot file | On `/leaderboard`, on `/method`, and in the repo **[Plan; "site and repo only" Decided]** |
 
@@ -37,12 +37,12 @@ Fills are not embedded (up to 10,000 of them). They are covered by `inputsHash`,
 
 ## 4.4 Shape
 
-Field names are final for `schemaVersion: 1` once this spec is accepted. Ratios are fractions. Times are integer milliseconds UTC. `null` means "not computable", with a matching entry in `flags`.
+Field names are final for `schemaVersion: 2` once this spec is accepted. Version 2 added `timeline`. Ratios are fractions. Times are integer milliseconds UTC. `null` means "not computable", with a matching entry in `flags`.
 
 ```jsonc
 {
-  "schemaVersion": 1,
-  "methodVersion": "1.0.0",
+  "schemaVersion": 2,
+  "methodVersion": "1.1.0",
   "asOf": 1797742831028,
   "inputsHash": "<sha256 hex>",
 
@@ -93,6 +93,20 @@ Field names are final for `schemaVersion: 1` once this spec is accepted. Ratios 
     "status": "not_checked",         // "ok" | "mismatch" | "not_checked"
     "expectedUsd": null,
     "observedUsd": null
+  },
+
+  "timeline": {                      // ADR 0023; no figure is built from it
+    "eventsCount": 31,               // ledger events read
+    "eventsFrom": 0,                 // null when there are none
+    "eventsTo": 0,
+    "eventsCapped": false,           // true: the budget ran out, these are the earliest
+    "totals": {                      // all ten kinds, always present
+      "deposit": { "count": 10, "usd": 227997.89 },
+      "other": { "count": 1, "usd": null }                       // null: no event of the kind carries an amount
+      // withdrawal, transfer_in, transfer_out, vault_deposit, vault_withdrawal,
+      // follower_deposit, follower_withdrawal, liquidation
+    },
+    "events": [[1786955362858, "deposit", "deposit", 9999.794318]]  // t, kind, Hyperliquid's type, usd or null; the latest 500, oldest first
   },
 
   "flags": [

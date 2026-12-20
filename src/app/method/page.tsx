@@ -10,6 +10,8 @@ import {
   FEE_TOKEN_USD,
   FILLS_PAGE_SIZE,
   FUNDING_PAGE_SIZE,
+  LEDGER_MAX_PAGES,
+  LEDGER_PAGE_SIZE,
   LIVE_FILLS_MAX_PAGES,
   LIVE_FUNDING_MAX_PAGES,
   LUCK_CHECK_TOP_FILLS,
@@ -21,8 +23,11 @@ import {
   SNAPSHOT_FILLS_MAX_PAGES,
   SNAPSHOT_FUNDING_MAX_PAGES,
   STITCH_WINDOWS,
+  TIMELINE_EVENTS_MAX,
   WORST_WEEK_DAYS,
 } from "@/engine/constants";
+import { TIMELINE_KINDS } from "@/engine/timeline";
+import { TIMELINE_KIND_TEXTS } from "@/content/timeline";
 import { FLAG_CODES } from "@/engine/report";
 import { fill, formatNumber } from "@/lib/format";
 import { publishedSnapshot } from "@/snapshot/published";
@@ -46,6 +51,8 @@ const SLOTS = {
   btcFall: percent(BTC_FALL_THRESHOLD),
   feeToken: FEE_TOKEN_USD,
   liveFills: formatNumber(LIVE_FILLS_MAX_PAGES * FILLS_PAGE_SIZE),
+  ledgerEvents: formatNumber(LEDGER_MAX_PAGES * LEDGER_PAGE_SIZE),
+  timelineEvents: formatNumber(TIMELINE_EVENTS_MAX),
   windows: STITCH_WINDOWS.join(", "),
   method: METHOD_VERSION,
   schema: SCHEMA_VERSION,
@@ -105,6 +112,18 @@ const CONSTANTS: ReadonlyArray<[name: string, value: string, use: string]> = [
     )} funding payments`,
     t.constantUses.snapshotFunding.text,
   ],
+  [
+    "LEDGER_MAX_PAGES × LEDGER_PAGE_SIZE",
+    `${LEDGER_MAX_PAGES} × ${formatNumber(LEDGER_PAGE_SIZE)} = ${formatNumber(
+      LEDGER_MAX_PAGES * LEDGER_PAGE_SIZE,
+    )} ledger events`,
+    t.constantUses.ledger.text,
+  ],
+  [
+    "TIMELINE_EVENTS_MAX",
+    `${formatNumber(TIMELINE_EVENTS_MAX)} events`,
+    t.constantUses.timelineEvents.text,
+  ],
 ];
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -132,6 +151,7 @@ const CONTENTS: ReadonlyArray<[id: string, title: string]> = [
   ["readings", t.readingsHeading.text],
   ["return-index", t.indexHeading.text],
   ["figures", t.figuresHeading.text],
+  ["timeline", t.timelineHeading.text],
   ["short-record", t.shortHeading.text],
   ["ranking", t.rankingHeading.text],
   ["limits", t.limitsHeading.text],
@@ -219,6 +239,28 @@ export default function MethodPage() {
                 </div>
               );
             })}
+          </dl>
+        </Section>
+
+        <Section id="timeline" title={t.timelineHeading.text}>
+          {t.timeline.map((copy) => (
+            <p key={copy.text}>{text(copy)}</p>
+          ))}
+          <p className="eyebrow pt-2">{t.timelineKindsLabel.text}</p>
+          <dl className="space-y-3" data-testid="timeline-kinds">
+            {TIMELINE_KINDS.map((kind) => (
+              <div key={kind} data-kind={kind}>
+                <dt className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <code className="chip font-mono">{kind}</code>
+                  <span className="font-semibold text-foreground">
+                    {TIMELINE_KIND_TEXTS[kind].label.text}
+                  </span>
+                </dt>
+                <dd className="mt-1.5 text-sm text-muted-foreground">
+                  {TIMELINE_KIND_TEXTS[kind].text.text}
+                </dd>
+              </div>
+            ))}
           </dl>
         </Section>
 
