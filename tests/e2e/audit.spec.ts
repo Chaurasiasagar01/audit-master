@@ -1,0 +1,258 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+import { expectPageIntact, fixture, goldenHashes, sha256, watchForBreakage } from "./helpers";
+
+const FIGURES = [
+  "return",
+  "profitUsd",
+  "vsBtc",
+  "worstDrop",
+  "daysUnderwater",
+  "worstWeek",
+  "riskAdjustedReturn",
+  "recordLength",
+  "luckCheck",
+  "winRate",
+  "feesUsd",
+];
+
+const figure = (page: Page, key: string) => page.locator(`[data-figure="${key}"]`);
+const badge = (page: Page, code: string) => page.locator(`[data-badge="${code}"]`);
+
+/**
+ * The hash on the page, the X-Report-SHA256 header, the SHA-256 of the
+ * downloaded file and the committed golden hash must all be one value.
+ */
+async function expectHashesAgree(page: Page, label: string): Promise<void> {
+  const { address } = fixture(label);
+  const golden = goldenHashes[label]!.reportSha256;
+
+  const shown = (await page.getByTestId("report-sha256").innerText()).trim();
+  expect(shown).toBe(golden);
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Download the report (JSON)" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe(`agent-audit-${address}.json`);
+  const file = readFileSync(await download.path());
+  expect(sha256(file)).toBe(golden);
+
+  const response = await page.request.get(`/api/audit?address=${address}`);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["x-report-sha256"]).toBe(golden);
+  expect(response.headers()["content-type"]).toBe("application/json");
+  expect(response.headers()["cache-control"]).toBe("public, s-maxage=600");
+  const body = await response.body();
+  expect(sha256(body)).toBe(golden);
+  expect(body.equals(file)).toBe(true);
+}
+
+test("a good account: every figure, flags, chart, BTC comparison and one hash everywhere", async ({
+  page,
+}) => {
+  const done = watchForBreakage(page);
+  const { address } = fixture("account-active");
+  await page.goto(`/a/${address}`);
+  await expectPageIntact(page);
+
+  await expect(page.getByTestId("verdict")).toHaveText(
+    "Made 148.1% after fees since August 2026, against a 27.3% loss for holding BTC, and fell 79% from its high along the way.",
+  );
+  await expect(page.getByTestId("subject-address")).toHaveText(address);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+
+  for (const key of [...FIGURES, "worstPeriod"]) await expect(figure(page, key)).toBeVisible();
+  await expect(figure(page, "return")).toContainText("+148.1%");
+  await expect(figure(page, "profitUsd")).toContainText("$42,323.19");
+  await expect(figure(page, "vsBtc")).toContainText("+175.3 points");
+  await expect(figure(page, "worstDrop")).toContainText("79.0%");
+  await expect(figure(page, "luckCheck")).toContainText("54.6%");
+  await expect(page.locator("[data-figure]").filter({ hasText: "n/a" })).toHaveCount(0);
+
+  // Reading spacing sits next to worst drop and days underwater (spec 05.3).
+  await expect(figure(page, "worstDrop")).toContainText("Readings: typically 4.3 hours apart");
+  await expect(figure(page, "daysUnderwater")).toContainText("at most 7.1 days apart");
+
+  // Not a short record; the fills flag is shown with the fills the trade figures cover.
+  await expect(badge(page, "short_record")).toHaveCount(0);
+  await expect(badge(page, "fills_start_mid_position")).toBeVisible();
+  await expect(badge(page, "fills_capped")).toHaveCount(0);
+  await expect(page.getByTestId("fills-coverage")).toHaveText(
+    "Trade-level figures cover 728 fills, from 17 Aug 2026 to 18 Dec 2026.",
+  );
+
+  // The ⓘ popover opens from the keyboard and shows the plan's text.
+  const info = figure(page, "return").getByRole("button", { name: "What is Return?" });
+  await info.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("dialog").getByText("What $100 following this account would be worth now"),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // Chart: one line through the actual readings, with shaded drawdown periods.
+  const chart = page.getByTestId("account-value-chart");
+  await expect(chart.locator(".recharts-line-curve")).toHaveCount(1);
+  expect(await chart.locator(".recharts-reference-area").count()).toBeGreaterThan(0);
+  await expect(page.getByTestId("chart-shading-note")).toContainText("Shaded");
+
+  // The same data as a text table: one row per reading.
+  await page.getByText("Chart data as a table (102 readings)").click();
+  await expect(page.getByTestId("chart-table").locator("tbody tr")).toHaveCount(102);
+
+  await expect(page.getByTestId("btc-comparison")).toContainText("−27.3%");
+  await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Post on X" })).toBeVisible();
+
+  await expectHashesAgree(page, "account-active");
+  done();
+});
+
+test("a good vault: name, leader and description above the figures; a loss", async ({ page }) => {
+  const done = watchForBreakage(page);
+  const { address } = fixture("vault-small");
+  await page.goto(`/a/${address}`);
+  await expectPageIntact(page);
+
+  await expect(page.getByTestId("verdict")).toContainText("Lost 56.8% after fees since July 2026");
+  const vault = page.getByTestId("vault");
+  await expect(vault).toContainText("korea wins again");
+  await expect(vault).toContainText("0xd4ed6f78ee9540aa95a41939cf346830165bb75b");
+  await expect(vault).toContainText("ai, crypto, and macro winners losers");
+  // The vault block comes before the figures.
+  expect(
+    await vault.evaluate(
+      (node) =>
+        (node.compareDocumentPosition(document.querySelector("[data-figure]")!) &
+          Node.DOCUMENT_POSITION_FOLLOWING) !==
+        0,
+    ),
+  ).toBe(true);
+
+  await expect(figure(page, "return")).toContainText("−56.8%");
+  await expect(figure(page, "profitUsd")).toContainText("−$101,933.23");
+  // One figure is null on this report: it says n/a and why.
+  await expect(figure(page, "luckCheck")).toContainText("n/a");
+  await expect(figure(page, "luckCheck")).toContainText("closed PnL is not positive");
+  await expect(badge(page, "no_positive_closed_pnl")).toBeVisible();
+  await expect(badge(page, "short_record")).toHaveCount(0);
+
+  await expectHashesAgree(page, "vault-small");
+  done();
+});
+
+test("a short record: the badge, the reason, and figures still shown", async ({ page }) => {
+  const done = watchForBreakage(page);
+  const { address } = fixture("vault-hlp");
+  await page.goto(`/a/${address}`);
+  await expectPageIntact(page);
+
+  await expect(badge(page, "short_record")).toHaveText("Short record");
+  await expect(page.getByTestId("badges")).toContainText("fewer than 20 closing fills");
+  await expect(page.getByTestId("verdict")).toContainText("Short record:");
+  await expect(page.getByTestId("vault")).toContainText("Hyperliquidity Provider (HLP)");
+
+  await expect(figure(page, "return")).toContainText("+370.0%");
+  await expect(figure(page, "winRate")).toContainText("n/a");
+  await expect(figure(page, "winRate")).toContainText("no closing fills");
+  await expect(page.getByTestId("fills-coverage")).toHaveText(
+    "Hyperliquid returns no fills for this address.",
+  );
+
+  await expectHashesAgree(page, "vault-hlp");
+  done();
+});
+
+test("a not-computable record: what exists is shown, the rest says why, no shading", async ({
+  page,
+}) => {
+  const done = watchForBreakage(page);
+  const { address } = fixture("account-perp-only");
+  await page.goto(`/a/${address}`);
+  await expectPageIntact(page);
+
+  await expect(badge(page, "not_computable")).toBeVisible();
+  await expect(badge(page, "step_floored")).toBeVisible();
+  await expect(page.getByTestId("badges")).toContainText(
+    "That nearly always means money was deposited inside the period",
+  );
+
+  for (const key of [
+    "return",
+    "vsBtc",
+    "worstDrop",
+    "daysUnderwater",
+    "worstWeek",
+    "worstPeriod",
+    "riskAdjustedReturn",
+  ]) {
+    await expect(figure(page, key)).toContainText("n/a");
+    await expect(figure(page, key)).toContainText(
+      "a deposit inside one period breaks the return index",
+    );
+  }
+  // Still present on a floored record (ADR 0018).
+  await expect(figure(page, "profitUsd")).toContainText("$30,731.51");
+  await expect(figure(page, "recordLength")).toContainText("283 days");
+  await expect(figure(page, "winRate")).toContainText("63.8%");
+  await expect(figure(page, "feesUsd")).toContainText("$3,667.23");
+  await expect(page.getByTestId("btc-comparison")).toContainText("−32.7%");
+
+  // The chart draws the readings but shades nothing from a floored index.
+  const chart = page.getByTestId("account-value-chart");
+  await expect(chart.locator(".recharts-line-curve")).toHaveCount(1);
+  await expect(chart.locator(".recharts-reference-area")).toHaveCount(0);
+  await expect(page.getByTestId("chart-shading-note")).toContainText("No shading");
+
+  await expectHashesAgree(page, "account-perp-only");
+  done();
+});
+
+test.describe("without client JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("a report can be read: verdict, figures, table, hash and a working download link", async ({
+    page,
+  }) => {
+    const { address } = fixture("account-active");
+    await page.goto(`/a/${address}`);
+    await expect(page.getByTestId("verdict")).toContainText("Made 148.1% after fees");
+    await expect(figure(page, "return")).toContainText("+148.1%");
+    await expect(page.getByTestId("report-sha256")).toHaveText(
+      goldenHashes["account-active"]!.reportSha256,
+    );
+    // The ⓘ text is a native disclosure, and the chart data is a table.
+    await figure(page, "return").locator("summary").click();
+    await expect(
+      figure(page, "return").getByText("What $100 following this account would be worth now"),
+    ).toBeVisible();
+    await page.getByText("Chart data as a table (102 readings)").click();
+    await expect(page.getByTestId("chart-table").locator("tbody tr")).toHaveCount(102);
+    await expect(page.getByRole("link", { name: "Download the report (JSON)" })).toHaveAttribute(
+      "href",
+      `/api/audit?address=${address}`,
+    );
+  });
+
+  test("the search form still works", async ({ page }) => {
+    const { address } = fixture("vault-small");
+    await page.goto("/");
+    await page
+      .getByLabel("Paste a Hyperliquid address or vault")
+      .fill(address.toUpperCase().replace("0X", "0x"));
+    await page.getByRole("button", { name: "Audit" }).click();
+    await expect(page).toHaveURL(`/a/${address}`);
+    await expect(page.getByTestId("verdict")).toBeVisible();
+
+    await page.goto("/");
+    await page.getByLabel("Paste a Hyperliquid address or vault").fill("not-an-address");
+    await page.getByRole("button", { name: "Audit" }).click();
+    // Without JavaScript there is no inline message: the audit page says it instead.
+    await expect(page.getByTestId("audit-error")).toHaveAttribute(
+      "data-error-code",
+      "invalid_address",
+    );
+  });
+});

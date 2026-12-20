@@ -1,0 +1,93 @@
+import { cacheLife } from "next/cache";
+import { buildReport, hashReport, serializeReport } from "@/engine/report";
+import { isAddress } from "@/hyperliquid/address";
+import { createClient } from "@/hyperliquid/client";
+import { isAuditError, type AuditErrorCode } from "@/hyperliquid/errors";
+import { fetchInputs } from "@/hyperliquid/fetchInputs";
+import { fixtureMode } from "@/hyperliquid/fixtureMode";
+import { LIVE_CACHE_LIFE, platformCache, TRANSIENT_ERROR_CODES } from "@/hyperliquid/platformCache";
+
+/**
+ * A live audit, as a value: the canonical report bytes with their hash, or
+ * one of the error codes of spec 05.6. The page and the API route both read
+ * this, so they always show the same report.
+ */
+export type AuditResult =
+  { ok: true; json: string; sha256: string } | { ok: false; code: AuditErrorCode; master?: string };
+
+/** One structured log line per audit that ran (spec 07.6). Addresses are public data. */
+function logAudit(entry: {
+  address: string;
+  durationMs: number;
+  upstreamCalls: number;
+  retries: number;
+  errorCode: string | null;
+  reason?: string | undefined;
+}): void {
+  console.log(JSON.stringify({ event: "audit", ...entry }));
+}
+
+/**
+ * Runs the engine for one address and caches the finished result per address
+ * for 10 minutes in the platform's data cache (ADR 0008). Failures are
+ * returned, not thrown: an error thrown out of a cached function loses its
+ * code. A rate limit or upstream failure is kept only briefly.
+ *
+ * Uses node:crypto through the engine, so callers must run on the Node runtime.
+ */
+async function cachedAudit(address: string): Promise<AuditResult> {
+  "use cache: remote";
+  const started = performance.now();
+  const fixtures = fixtureMode();
+  const client = fixtures?.client ?? createClient();
+  const elapsed = () => Math.round(performance.now() - started);
+  try {
+    const inputs = await fetchInputs(address, platformCache, {
+      client,
+      now: fixtures?.now ?? Date.now,
+      includeLedger: fixtures?.includeLedger ?? false,
+    });
+    const json = serializeReport(buildReport(inputs));
+    cacheLife(LIVE_CACHE_LIFE);
+    logAudit({
+      address,
+      durationMs: elapsed(),
+      upstreamCalls: client.stats.requests,
+      retries: client.stats.retries,
+      errorCode: null,
+    });
+    return { ok: true, json, sha256: hashReport(json) };
+  } catch (error) {
+    if (!isAuditError(error)) {
+      logAudit({
+        address,
+        durationMs: elapsed(),
+        upstreamCalls: client.stats.requests,
+        retries: client.stats.retries,
+        errorCode: "internal_error",
+        reason: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
+    if (TRANSIENT_ERROR_CODES.includes(error.code)) cacheLife("seconds");
+    else cacheLife(LIVE_CACHE_LIFE);
+    logAudit({
+      address,
+      durationMs: elapsed(),
+      upstreamCalls: client.stats.requests,
+      retries: client.stats.retries,
+      errorCode: error.code,
+      reason: error.details.reason,
+    });
+    return error.details.master === undefined
+      ? { ok: false, code: error.code }
+      : { ok: false, code: error.code, master: error.details.master };
+  }
+}
+
+/** The one entry point for the page and the API route. A malformed address never reaches the cache. */
+export async function audit(addressInput: string): Promise<AuditResult> {
+  const trimmed = addressInput.trim();
+  if (!isAddress(trimmed)) return { ok: false, code: "invalid_address" };
+  return cachedAudit(trimmed.toLowerCase());
+}

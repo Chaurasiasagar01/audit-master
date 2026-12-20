@@ -21,7 +21,7 @@ Every page carries the line "not financial advice, past data only". **[Plan]**
 
 - One search box labelled "Paste a Hyperliquid address or vault".
 - The top of the leaderboard. Top 10 rows, with a link to the full list. **[Proposed: 10]**
-- Submitting a valid address goes to `/a/<address>`. An invalid one shows an inline message and does not navigate. **[Proposed]**
+- Submitting a valid address goes to `/a/<address>`. An invalid one shows an inline message and does not navigate. **[Proposed]** Without JavaScript the form goes to `/search?address=`, which redirects to `/a/<input>`; an invalid input then shows the audit page's "not an address" state. **[Proposed]**
 
 ## 5.3 Audit page **[Plan]**
 
@@ -84,7 +84,15 @@ Errors: body `{ "error": { "code", "message", ...details } }`. **[Proposed]**
 | Hyperliquid rate limit after retries **[Plan]** | 503 | `rate_limited` | "Hyperliquid is busy. Try again in a minute." with `Retry-After` |
 | Hyperliquid error, timeout or unexpected shape | 502 | `upstream_error` | "Couldn't reach Hyperliquid." |
 
-Short record is not an error: it is a `200` with the badge. **[Plan]**
+Short record is not an error: it is a `200` with the badge. **[Plan]** So is a record that is not computable. **[Decided]** ([ADR 0018](../adr/0018-floored-records-not-computable.md))
+
+Rules added while building the route **[Proposed]** ([ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md)):
+
+- The error body carries `code`, `message` (the visitor sentence) and, for `agent_wallet`, `master`. Internal details (`reason`, upstream status) go to the log, not the response.
+- `Retry-After` is 60 seconds. A `rate_limited` or `upstream_error` result is held for at most 60 seconds; every other result for 10 minutes.
+- Error responses are `Cache-Control: no-store`.
+- A failure that is none of the five cases is a `500` with code `internal_error`.
+- The page `/a/<address>` answers `200` for every state, including errors; the statuses above are the API route's.
 
 The visitor-facing sentences above are placeholders for Priyansh's wording.
 
@@ -92,7 +100,8 @@ All error states are tested, and no page breaks on a bad address. **[Plan, day-6
 
 ## 5.7 Non-functional **[Proposed]**
 
-- Works without client-side JavaScript for reading a report (server-rendered); the chart, ⓘ popovers and share are progressive.
+- Works without client-side JavaScript for reading a report (server-rendered); the chart, ⓘ popovers and share are progressive. The audit page therefore renders in one piece, with no streamed loading state. **[Proposed]** ([ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md))
+- The download button saves the bytes the page was rendered from, so the file always matches the hash shown beside it. **[Proposed]**
 - Responsive from 360 px wide.
 - Accessibility: keyboard-reachable ⓘ popovers, a text table of the chart's data, colour not the only carrier of meaning.
 - Audit pages for addresses not on the leaderboard are `noindex`. (open question 11)

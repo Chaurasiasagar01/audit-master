@@ -17,7 +17,10 @@ export default defineConfig({
     // Run next directly: Playwright cannot stop the server when pnpm sits in between.
     command: `node node_modules/next/dist/bin/next start --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}`,
-    reuseExistingServer: !process.env.CI,
+    // Tests never call the live API: the server replays the recorded fixtures
+    // (src/hyperliquid/fixtureMode.ts). Never reuse a server that might not be in that mode.
+    env: { AUDIT_FIXTURES_DIR: "tests/fixtures" },
+    reuseExistingServer: false,
     timeout: 60_000,
   },
 });

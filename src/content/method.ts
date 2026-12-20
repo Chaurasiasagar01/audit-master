@@ -1,0 +1,225 @@
+import { type Copy, placeholder } from "./copy";
+
+/**
+ * The method page's prose (spec 05.5). The page itself is generated in
+ * src/app/method/page.tsx from the engine's constants and flag codes; this
+ * file holds the sentences around them.
+ *
+ * EVERY SENTENCE IS A PLACEHOLDER: the method page is written by Priyansh.
+ * The developer's stand-ins restate the specs and ADRs and add nothing.
+ * Slots in braces are filled from src/engine/constants.ts.
+ */
+export const METHOD_TEXT = {
+  title: placeholder("Method"),
+  lead: placeholder(
+    "Every figure is computed the same way for every address, from public Hyperliquid data only. This page gives every definition and its known limits.",
+  ),
+
+  dataHeading: placeholder("Where the data comes from"),
+  data: [
+    placeholder(
+      "Everything comes from Hyperliquid's public info API: the account-value and cumulative-PnL history (portfolio, or vaultDetails for a vault), the fills, the funding payments and BTC daily candles.",
+    ),
+    placeholder(
+      "A vault audit covers the vault's own account, which is what its depositors hold. The leader's address is shown for information only.",
+    ),
+    placeholder(
+      "Agent (API) wallets hold no history. An audit needs the master account or sub-account address.",
+    ),
+  ],
+
+  readingsHeading: placeholder("Readings and stitching"),
+  readings: [
+    placeholder(
+      "A reading is one timestamped pair of account value and cumulative PnL. Hyperliquid's all-time history gets coarser as an account ages: readings can be two weeks apart.",
+    ),
+    placeholder(
+      "Stitching rule: start with the all-time readings, then for each finer window in turn ({windows}), drop every reading at or after that window's first timestamp and append the window's readings. Each window's PnL is moved onto the all-time basis using the end point all windows share. A window that does not end at the same moment as the all-time history is not used, and the report says so.",
+    ),
+    placeholder(
+      "Reading spacing: every report states the typical (median) and largest gap between its readings, and the date from which readings are at most {dailyGapHours} hours apart. Recent history is seen in finer detail than old history, so two accounts of different ages are not measured at the same resolution.",
+    ),
+  ],
+
+  indexHeading: placeholder("The return index"),
+  index: [
+    placeholder(
+      "Account value moves when money is deposited or withdrawn, so the figures are built on a return index instead. For each step between two readings, the step return is the change in cumulative PnL divided by the account value at the start of the step. Chaining (1 + step return) from 1 gives the index.",
+    ),
+    placeholder("The record starts at the first reading with a positive account value."),
+    placeholder("A step that starts with an account value of zero or less is skipped and counted."),
+    placeholder(
+      "A step with a loss larger than the account value at its start cannot be trusted. A record with such a step has no return-index figures: they are shown as not computable.",
+    ),
+  ],
+
+  figuresHeading: placeholder("The figures"),
+  figuresLimitsLabel: placeholder("Limits"),
+
+  shortHeading: placeholder("Short record"),
+  short: placeholder(
+    "A record is short when it is under {shortDays} days long or has fewer than {shortFills} closing fills. A short record shows its figures with a badge and gets no leaderboard rank.",
+  ),
+
+  limitsHeading: placeholder("Known limits"),
+  limits: [
+    {
+      title: placeholder("Deposits and withdrawals inside a step"),
+      body: placeholder(
+        "The return of a step divides by the account value at the start of the step. If money arrives or leaves inside the step, that value is the wrong base. This cuts both ways. A deposit followed by a loss can look like a loss of more than 100%; such a record is marked not computable. A deposit followed by a gain makes the gain look larger than it was, and nothing detects that: a record that received deposits can show a return that is too high. The further apart the readings, the larger the error.",
+      ),
+    },
+    {
+      title: placeholder("Early PnL"),
+      body: placeholder(
+        "Hyperliquid's history does not start at the first trade. It starts up to about a week later, and the PnL made before then has no account value to divide by. That PnL is in the dollar profit and not in the percentage return, so the two can disagree, even in sign.",
+      ),
+    },
+    {
+      title: placeholder("Fills can be incomplete"),
+      body: placeholder(
+        "Trade-level figures (luck check, win rate, trades, fees) describe the fills Hyperliquid returns. A live audit reads at most {liveFills} fills, the earliest ones, and says when it stopped there. Even below that, older fills can be missing: a report flags every coin whose first fill starts from an open position. Each report states the dates its fills cover.",
+      ),
+    },
+    {
+      title: placeholder("Falls between readings"),
+      body: placeholder(
+        "Worst drop and days underwater are measured on the readings. A fall that happens and recovers between two readings is not seen.",
+      ),
+    },
+    {
+      title: placeholder("Open positions"),
+      body: placeholder(
+        "Hyperliquid's PnL counts open positions at current prices, so profit and return include gains and losses that are not yet realised.",
+      ),
+    },
+    {
+      title: placeholder("BTC prices"),
+      body: placeholder(
+        "The BTC comparison uses completed daily closes, so each end of the comparison can be up to a day old.",
+      ),
+    },
+    {
+      title: placeholder("Fees in other tokens"),
+      body: placeholder(
+        "Only fees paid in {feeToken} are summed as dollars. Fills that paid a fee in another token are counted, not converted.",
+      ),
+    },
+  ],
+
+  constantsHeading: placeholder("Constants"),
+  constantsLead: placeholder(
+    "These values are read from the same code the engine runs, so this table cannot differ from what a report was built with.",
+  ),
+  constantName: placeholder("Constant"),
+  constantValue: placeholder("Value"),
+
+  constantUses: {
+    methodVersion: placeholder("Changes when any definition or constant changes."),
+    schemaVersion: placeholder("Changes when the shape of the report changes."),
+    roundDecimals: placeholder("Decimals that derived figures are rounded to."),
+    dailyGap: placeholder("Readings at most this far apart count as daily resolution."),
+    windows: placeholder("The history windows that are stitched, coarsest first."),
+    shortDays: placeholder("Under this, a record is short."),
+    shortFills: placeholder("Under this, a record is short."),
+    luckTop: placeholder("Best closing fills in the luck check."),
+    weekDays: placeholder("Length of the worst-week window."),
+    btcFall: placeholder("A BTC peak-to-trough fall of at least this much is a bad market."),
+    feeToken: placeholder("Only fees in this token are summed as dollars."),
+    liveFills: placeholder("The most fills a live audit reads."),
+    snapshotFills: placeholder("The most fills a leaderboard snapshot reads."),
+    liveFunding: placeholder("The most funding payments a live audit reads."),
+    snapshotFunding: placeholder("The most funding payments a leaderboard snapshot reads."),
+  },
+  /** What stands in for a flag's {count} and {window} on the method page. */
+  flagCountSlot: placeholder("one or more"),
+  flagWindowSlot: placeholder("week"),
+
+  flagsHeading: placeholder("Flags"),
+  flagsLead: placeholder(
+    "A report lists a flag for every data-quality issue and for every figure it could not compute.",
+  ),
+
+  reconciliationHeading: placeholder("Reconciliation"),
+  reconciliation: [
+    placeholder(
+      "We checked on 20 December 2026 whether the change in Hyperliquid's cumulative PnL equals closed PnL minus fees plus funding, on three accounts and one vault whose fills could be read to the end.",
+    ),
+    placeholder(
+      "Finding: Hyperliquid's PnL is net of fees, includes funding and includes unrealised PnL on open positions. Two of the four records match to within 0.05% once unrealised PnL is added. The other two do not, for known reasons: one received a position without any fill, the other holds spot tokens that arrived by transfer and is missing older perp fills.",
+    ),
+    placeholder(
+      'Because the check only holds when fills are complete and nothing arrived by transfer, v1 reports do not carry a reconciliation verdict. Every report says "not_checked" and records the two numbers when its fills and funding were read to the end.',
+    ),
+  ],
+  reconciliationCaption: placeholder("Day-1 reconciliation, in USD"),
+
+  verifyHeading: placeholder("How to verify a report"),
+  verify: [
+    placeholder(
+      "The downloadable report is a JSON file in a fixed form: UTF-8, object keys sorted, no extra whitespace, derived figures rounded to {round} decimals, values copied from Hyperliquid kept as the strings it returned, and no clock time (its asOf is the time of the last reading).",
+    ),
+    placeholder(
+      "The report hash is the SHA-256 of that file's bytes. It is shown beside the download and sent in the X-Report-SHA256 header of /api/audit. A file cannot contain its own hash, which is why it travels beside the file.",
+    ),
+    placeholder(
+      "To check it, download the file without opening or re-saving it and run the command below. The output must equal the hash on the audit page.",
+    ),
+    placeholder(
+      "Inside the report, inputsHash is the SHA-256 of the raw Hyperliquid responses the report was built from. The report also embeds its readings and the BTC daily closes, so the return-index figures can be recomputed from the file alone.",
+    ),
+    placeholder(
+      "A live audit is cached for 10 minutes, and Hyperliquid's history changes as time passes, so a report downloaded later is a different file with a different hash.",
+    ),
+  ],
+  verifyCommand: "shasum -a 256 agent-audit-<address>.json",
+  snapshotSlot: placeholder(
+    "The leaderboard snapshot hash and how to verify it go here. They arrive with the frozen snapshot (milestone 6).",
+  ),
+
+  changelogHeading: placeholder("Changelog"),
+  changelogLead: placeholder(
+    "Every change to a definition or a constant is listed here, with the method version it produced. Corrections go here too.",
+  ),
+  versions: placeholder("Method version {method}, report schema version {schema}."),
+} as const;
+
+/**
+ * Day-1 reconciliation evidence (spec 02, "Day-1 measurements" [Measured],
+ * ADR 0017). Numbers, not wording: copied from the spec.
+ */
+export const RECONCILIATION_EVIDENCE = {
+  columns: [
+    "Account A 0xc410…7fa9",
+    "Account B 0xb865…8980",
+    "Account C 0xc965…c698",
+    "Vault 0x8b82…47b8",
+  ],
+  rows: [
+    ["Markets", "perps only", "perps, a few spot buys", "spot and perps", "perps only"],
+    ["Window (first fill to last reading)", "284 days", "125 days", "726 days", "178 days"],
+    ["Fills / funding items", "3,698 / 313", "728 / 288", "503 / 470", "654 / 905"],
+    ["Sum of closed PnL", "−19,862.12", "57,867.92", "43,367.41", "−93,228.41"],
+    ["Sum of fees (USDC)", "3,667.23", "606.90", "280.02", "725.55"],
+    ["Sum of funding", "2,724.52", "−11,645.54", "3,518.50", "−4,798.33"],
+    ["Expected = closed − fees + funding", "−20,804.83", "45,615.48", "46,605.89", "−98,752.29"],
+    ["Observed change in all-time PnL", "30,797.51", "42,322.85", "13,466.38", "−101,853.67"],
+    ["Residual = observed − expected", "51,602.34", "−3,292.63", "−33,139.51", "−3,101.38"],
+    ["Unrealised PnL on open positions", "51,589.87", "0", "−8,740.00 (perps only)", "−3,037.79"],
+    ["Left unexplained", "12.47", "−3,292.63", "see text", "−63.59"],
+  ],
+} as const;
+
+/**
+ * The public changelog (spec 04.6). The newest entry's version must equal
+ * METHOD_VERSION; a unit test enforces it. Entry wording is a placeholder.
+ */
+export type ChangelogEntry = { version: string; date: string; changes: Copy[] };
+
+export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    version: "1.0.0",
+    date: "2026-12-20",
+    changes: [placeholder("First published method.")],
+  },
+];

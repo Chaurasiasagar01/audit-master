@@ -45,6 +45,11 @@ Still open from the measurements (Priyansh): **22. "After fees" wording.** It is
 25. **The same limit inflates gains.** A deposit inside a step also makes gains look larger: the recorded account `0xb865…8980` shows +148% on $42,323 of profit while depositing repeatedly. No rule catches this direction. Still open after ADR 0018.
 26. **A vault that does not trade itself is a short record.** The HLP parent vault has no fills of its own (its child vaults trade), so it has 0 closing fills, is a short record under the plan's rule, and would be unranked on the leaderboard.
 
+## Raised by building the web app (Sagar)
+
+27. **`inputsHash` covers the ledger, which the live path does not fetch.** The committed golden hashes were built from inputs recorded with the ledger, so the same account audited live (ledger `null`) has a different `inputsHash` and report hash. The end-to-end tests replay the ledger recordings to reproduce the golden hashes. Either re-export the golden hashes without the ledger, or leave the ledger out of `inputsHash` while no figure uses it. The snapshot script must make the same choice as the live route, or a leaderboard row and its live audit will never share a hash.
+28. **The decisions in [ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md) are Proposed:** the 60-second hold on transient errors, the blocking audit page, the `internal_error` code, and the content security policy without a nonce.
+
 ## Needs a product decision (Priyansh)
 
 5. **Should the live route be rate-limited per visitor?** The plan covers caching and backing off on 429s, not abuse. Measured: Hyperliquid allows 1,200 weight per minute per IP and one audit at full page budget can use more than that, so concurrent audits of busy accounts will back off and some will fail with `rate_limited`. Without a limit, a script can make the site spend Hyperliquid's goodwill. A limit needs either the host's firewall rules or a small key-value store, which would be the first piece of state in the stack.
@@ -76,6 +81,7 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 | Report embeds its readings and BTC closes; fills are hashed, not embedded | [Report 4.3](04-report-and-hash.md) |
 | Report has no wall-clock time; `asOf` is the last reading | [Report 4.1](04-report-and-hash.md) |
 | Error codes and HTTP statuses for the API route | [Web app 5.6](05-web-app.md) |
+| Live cache lifetimes, transient-error hold, blocking audit page | [ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md) |
 | Leaderboard columns; top 10 on the home page | [Web app 5.2, 5.4](05-web-app.md) |
 | Ties and unranked order break by address | [Leaderboard 6.4](06-leaderboard-snapshot.md) |
 | A failing address stops the snapshot build | [Leaderboard 6.2](06-leaderboard-snapshot.md) |
@@ -87,3 +93,4 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 - Plain-English text for each flag code.
 - Error-state messages.
 - The method page and the list of banned recommendation words.
+- Every stand-in is marked `placeholder: true` in `src/content`; `pnpm placeholders` lists them.

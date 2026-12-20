@@ -36,6 +36,7 @@ Versions are the current stable releases when the app is scaffolded, pinned by t
 src/
   app/                    routes: /, /a/[address], /leaderboard, /method, /api/audit
   components/             figures, chart, badges, search box, leaderboard table
+  lib/                    display formatting and pure presentation helpers
   engine/                 pure, no I/O
     stitch.ts             window stitching and resolution
     returnIndex.ts        step returns, index, broken-step rules
@@ -50,7 +51,9 @@ src/
     schemas.ts            Zod schemas for each response
     paging.ts             forward paging and de-duplication
     fetchInputs.ts        address -> AuditInputs
-    cache.ts              cache interface; disk and platform implementations
+    cache.ts              cache interface; disk implementation
+    platformCache.ts      live implementation (platform data cache)
+    fixtureMode.ts        test-only: replay recorded responses in the running app
   content/                verdict templates, ⓘ texts, flag texts (Priyansh's wording)
 scripts/
   snapshot.ts             builds the frozen leaderboard
@@ -98,7 +101,7 @@ Protecting the live route from being used to hammer Hyperliquid (per-visitor rat
 | End-to-end | Every leaderboard row opens its audit page; every error state renders; a bad address breaks no page | **[Plan, days 5 and 6]** |
 | Smoke | After deploy: home, one audit, leaderboard, method, one error state | **[Plan, day 7]** |
 
-Tests never call the live API. Fixtures are recorded responses. **[Proposed]**
+Tests never call the live API. Fixtures are recorded responses. **[Proposed]** Playwright runs the built app with `AUDIT_FIXTURES_DIR=tests/fixtures`, which makes the server replay the recordings with the clock fixed to the recording time; two reserved addresses force `rate_limited` and `upstream_error`. ([ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md))
 
 One check is human: someone who is not on the team reads a report and explains it back correctly. **[Plan, day 4]**
 
@@ -112,7 +115,7 @@ The determinism check also proves the committed snapshot: rerunning the engine o
 
 - Production deploys from `main`; every pull request gets a preview deployment.
 - No environment secrets. The only configuration is public: site URL and brand name.
-- Security headers: content security policy, `X-Content-Type-Options`, `Referrer-Policy`, frame denial.
+- Security headers: content security policy, `X-Content-Type-Options`, `Referrer-Policy`, frame denial. Set in `next.config.ts`. The policy has no nonce, so static pages stay static; it allows the app's own inline scripts and styles. **[Proposed]**
 - Rollback is Vercel's instant rollback to the previous deployment.
 - Logging: structured server logs for each audit (address, duration, upstream calls, error code). Addresses are public data.
 
@@ -127,9 +130,9 @@ Each day ends with a check, and nothing moves on until it passes. Dates are from
 | 1 (Sat 19 Dec) | Fetch layer for the six request types, with paging and a disk cache. Pull 5 known accounts end to end | Spacing of portfolio readings measured; PnL reconciles with fills, fees and funding on 3 accounts | Spacing measured. Fetch layer built; 8 addresses recorded as fixtures. Reconciliation run on 3 accounts and 1 vault: 2 reconcile within 0.05%, 2 fail for known reasons ([evidence](02-data-sources.md#day-1-measurements-measured)). |
 | 2 (Sun 20 Dec) | Return index, worst drop, days underwater, worst week, BTC comparison | Figures match a hand calculation in a spreadsheet for 2 accounts | Engine built. Readings for 2 accounts exported to `tests/golden/*.readings.csv`; an independent decimal recomputation matches to 6 decimals. The hand calculation in a spreadsheet is still owed by a person. |
 | 3 (Mon 21 Dec) | Trade figures, short-record rule, report JSON and its hash | Same inputs give a byte-identical report on two runs | Passes for all 6 recorded accounts, against committed hashes (`tests/golden/report-hashes.json`). |
-| 4 (Tue 22 Dec) | Audit page and the API route | Someone who isn't us reads a report and explains it back correctly | Not started |
+| 4 (Tue 22 Dec) | Audit page and the API route | Someone who isn't us reads a report and explains it back correctly | Audit page, API route, home search and method page built; Playwright covers them against the fixtures. The read-back by an outsider is still owed by a person. |
 | 5 (Wed 23 Dec) | Leaderboard: run the list, freeze the snapshot, rank | Every leaderboard row opens its audit page; the snapshot hash is published | Not started |
-| 6 (Thu 24 Dec) | Share image, error states, rate-limit handling | All error states tested; no page breaks on a bad address | Not started |
+| 6 (Thu 24 Dec) | Share image, error states, rate-limit handling | All error states tested; no page breaks on a bad address | Error states built and tested. Share image not started. |
 | 7 (Fri 25 Dec) | Deploy, smoke test, fix | Live, and the thread is out | Not started |
 
 The repo held only a README and `.gitignore` when these specs were written, so the build is about a day behind the plan's dates.

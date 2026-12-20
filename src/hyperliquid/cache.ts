@@ -7,7 +7,7 @@ import type { InfoRequest } from "./client";
  * A cache of validated Hyperliquid responses, keyed by request (ADR 0008).
  * The two callers of the fetch layer differ only in the cache they pass in:
  * the snapshot script uses the disk cache; the live route uses the platform
- * cache (added with the web app).
+ * cache in ./platformCache.ts.
  */
 export type ResponseCache = {
   get(key: string): Promise<unknown | undefined>;
