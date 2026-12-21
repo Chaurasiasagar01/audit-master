@@ -103,7 +103,8 @@ describe("fetchInputs on recorded fixtures (no network)", () => {
       expect(inputs.fillsComplete).toBe(true);
 
       const names = inputs.portfolio.map(([name]) => name);
-      expect(names).toEqual(expect.arrayContaining(["day", "week", "month", "allTime"]));
+      // Only the stitched windows are kept; the perp windows are dropped (ADR 0034).
+      expect([...names].sort()).toEqual(["allTime", "day", "month", "week"]);
       expect(inputs.vault === null).toBe(inputs.kind === "account");
       expect(inputs.btcCandles.length).toBeGreaterThan(2000);
 

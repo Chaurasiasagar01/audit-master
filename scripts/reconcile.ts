@@ -17,6 +17,9 @@ import { diskCache } from "../src/hyperliquid/cache";
 import { createClient } from "../src/hyperliquid/client";
 import { fetchInputs, request } from "../src/hyperliquid/fetchInputs";
 import { clearinghouseStateSchema, userRoleSchema } from "../src/hyperliquid/schemas";
+import type { InfoClient } from "../src/hyperliquid/client";
+import type { ResponseCache } from "../src/hyperliquid/cache";
+import { z } from "zod";
 
 const DAY_MS = 86_400_000;
 const WINDOWS = ["allTime", "month", "week", "day"] as const;
@@ -50,13 +53,48 @@ function pnlAt(window: PortfolioWindow, t: number): number {
   return num(last[1]);
 }
 
+const rawWindows = z.array(
+  z.tuple([
+    z.string(),
+    z.looseObject({
+      accountValueHistory: z.array(z.tuple([z.number(), z.string()])),
+      pnlHistory: z.array(z.tuple([z.number(), z.string()])),
+      vlm: z.string(),
+    }),
+  ]),
+);
+
+/**
+ * The `perpAllTime` window. The audit inputs no longer keep it (ADR 0034), so
+ * this script reads it from the same response, which `fetchInputs` has
+ * already put in the cache.
+ */
+async function perpAllTimeOf(
+  client: InfoClient,
+  cache: ResponseCache,
+  inputs: AuditInputs,
+): Promise<PortfolioWindow | null> {
+  const windows =
+    inputs.kind === "vault"
+      ? (
+          await request(
+            client,
+            cache,
+            { type: "vaultDetails", vaultAddress: inputs.address },
+            z.looseObject({ portfolio: rawWindows }),
+          )
+        ).portfolio
+      : await request(client, cache, { type: "portfolio", user: inputs.address }, rawWindows);
+  return windows.find(([name]) => name === "perpAllTime")?.[1] ?? null;
+}
+
 function reconcile(
   inputs: AuditInputs,
+  perpAllTime: PortfolioWindow | null,
   unrealizedNow: number | null,
   openPositions: number | null,
 ) {
   const allTime = windowOf(inputs, "allTime");
-  const perpAllTime = windowOf(inputs, "perpAllTime");
   const readings = allTime.pnlHistory;
   const firstReading = readings[0]![0];
   const lastReading = readings[readings.length - 1]![0];
@@ -73,7 +111,8 @@ function reconcile(
   );
   const spotFills = inWindow.filter((f) => f.coin.startsWith("@") || f.coin.includes("/")).length;
   const observed = pnlAt(allTime, lastReading) - pnlAt(allTime, firstFill);
-  const observedPerp = pnlAt(perpAllTime, lastReading) - pnlAt(perpAllTime, firstFill);
+  const observedPerp =
+    perpAllTime === null ? null : pnlAt(perpAllTime, lastReading) - pnlAt(perpAllTime, firstFill);
 
   const candidates = {
     closed: closed,
@@ -118,11 +157,13 @@ function reconcile(
     builderFees: usd(builderFees),
     funding: usd(funding),
     observedAllTime: usd(observed),
-    observedPerpAllTime: usd(observedPerp),
+    observedPerpAllTime: observedPerp === null ? null : usd(observedPerp),
     residuals: Object.fromEntries(
       Object.entries(candidates).map(([name, expected]) => [
         name,
-        `${usd(observed - expected)} (perp series: ${usd(observedPerp - expected)})`,
+        `${usd(observed - expected)} (perp series: ${
+          observedPerp === null ? "none" : usd(observedPerp - expected)
+        })`,
       ]),
     ),
     openPositionsNow: openPositions,
@@ -241,7 +282,12 @@ async function main(): Promise<void> {
           address,
           kind: inputs.kind,
           role: inputs.role,
-          reconciliation: reconcile(inputs, unrealized, open.length),
+          reconciliation: reconcile(
+            inputs,
+            await perpAllTimeOf(client, cache, inputs),
+            unrealized,
+            open.length,
+          ),
           seriesStart: seriesStart(inputs),
           stitching: stitching(inputs),
         },

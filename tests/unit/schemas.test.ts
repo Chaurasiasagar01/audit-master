@@ -58,7 +58,20 @@ describe("contract: recorded responses", () => {
     const parsed = schema!.safeParse(recording.response);
     expect(parsed.error?.issues).toBeUndefined();
     // Loose objects: parsing passes every field through, so the raw inputs stay raw.
-    expect(parsed.data).toEqual(recording.response);
+    // The one exception is the portfolio, which keeps only the stitched windows (ADR 0034).
+    const stitched = (windows: [string, unknown][]) =>
+      windows.filter(([name]) => !name.startsWith("perp"));
+    const response = recording.response as unknown;
+    const expected =
+      recording.request.type === "portfolio"
+        ? stitched(response as [string, unknown][])
+        : recording.request.type === "vaultDetails"
+          ? {
+              ...(response as object),
+              portfolio: stitched((response as { portfolio: [string, unknown][] }).portfolio),
+            }
+          : response;
+    expect(parsed.data).toEqual(expected);
   });
 });
 
@@ -74,6 +87,19 @@ describe("schemas fail loudly on a mismatch", () => {
 
   it("accepts a well-formed portfolio", () => {
     expect(portfolioSchema.safeParse(portfolio()).success).toBe(true);
+  });
+
+  it("keeps the four stitched windows, in the order returned, and drops the rest", () => {
+    const answer = [
+      ["day", window([1, 2])],
+      ["perpDay", window([1, 2])],
+      ["week", window([1, 2])],
+      ["month", window([1, 2])],
+      ["allTime", window([1, 2])],
+      ["perpAllTime", window([1, 2])],
+    ];
+    const parsed = portfolioSchema.parse(answer);
+    expect(parsed.map(([name]) => name)).toEqual(["day", "week", "month", "allTime"]);
   });
 
   it("rejects a portfolio with a missing or repeated window", () => {
