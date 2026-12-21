@@ -7,6 +7,8 @@ import { type Copy, placeholder } from "./copy";
  */
 export const AUDIT_UI = {
   pageTitle: placeholder("Audit {address}"),
+  /** A listed address: the name from the agent list (ADR 0036). The site's name follows it. */
+  pageTitleListed: placeholder("{name}"),
   pageTitleInvalid: placeholder("Audit"),
   kindAccount: placeholder("Account audit"),
   kindVault: placeholder("Vault audit"),

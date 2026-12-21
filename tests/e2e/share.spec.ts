@@ -78,11 +78,16 @@ test("audit page: og:image is an absolute URL that resolves to the share image",
   expect(pngSize(await viaMetadata.body())).toEqual({ width: 1200, height: 630 });
 
   // Title and description; the description is the verdict, and so is the image's alt text.
-  await expect(page.locator(meta("og:title"))).toHaveAttribute("content", "Audit 0xb865…8980");
+  // A listed address is titled by its name on the list (ADR 0036).
+  await expect(page).toHaveTitle("Recorded fixture account-active · Quartermaster | Agent Audit");
+  await expect(page.locator(meta("og:title"))).toHaveAttribute(
+    "content",
+    "Recorded fixture account-active",
+  );
   await expect(page.locator(meta("og:description"))).toHaveAttribute("content", verdict);
   await expect(page.locator(named("twitter:title"))).toHaveAttribute(
     "content",
-    "Audit 0xb865…8980",
+    "Recorded fixture account-active",
   );
   await expect(page.locator(named("twitter:description"))).toHaveAttribute("content", verdict);
   await expect(page.locator(meta("og:site_name"))).toHaveAttribute(
@@ -102,7 +107,12 @@ test("an error page has preview metadata too, with the error sentence and no ver
   page,
   baseURL,
 }) => {
+  // An address that is not listed keeps the shortened address as its title (ADR 0036).
+  await page.goto(`/a/${fixture("never-used").address}`);
+  await expect(page).toHaveTitle("Audit 0x0000…00ff · Quartermaster | Agent Audit");
+
   await page.goto("/a/garbage");
+  await expect(page).toHaveTitle("Audit · Quartermaster | Agent Audit");
   const image = await page.locator(meta("og:image")).getAttribute("content");
   expect(image).toBe(`${baseURL}/a/garbage/opengraph-image`);
   await expect(page.locator(meta("og:description"))).toHaveAttribute(
