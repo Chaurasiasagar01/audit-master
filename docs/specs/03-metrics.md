@@ -159,9 +159,9 @@ Derived figures are rounded to 6 decimals in the JSON so the report hash is repr
 
 Not a figure. It lists what the ledger holds besides funding, to explain the account-value chart. The return index reads the same ledger to date money movements (3.2).
 
-- Source: `userNonFundingLedgerUpdates`, paged forward from the oldest, at most 10,000 events for every caller.
+- Source: `userNonFundingLedgerUpdates`, paged forward from the oldest, at most 10,000 events for every caller. An address with more is read once more over its last 7 days, at most 4,000 events, and the report names the stretch not read ([ADR 0035](../adr/0035-timeline-latest-events.md)).
 - Each event has a time, one of ten kinds, Hyperliquid's own type and a dollar amount or `null`. The kinds and the field each amount is read from are in ADR 0023.
 - Totals by kind cover every event read. A total is `null` when no event of that kind carries an amount.
-- The report lists the latest 500 events read.
+- The report lists the latest 50 events read. **[Decided]** by the handover for milestone 7.
 - A missing or malformed amount is `null`; an unknown type is `other`. Neither is an error.
 - No figure and no flag depends on the timeline itself. The ledger it is built from also dates the money movements of 3.2. ([ADR 0026](../adr/0026-flow-adjusted-return.md))

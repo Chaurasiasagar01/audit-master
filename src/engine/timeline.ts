@@ -8,6 +8,10 @@ import { parseDecimal, round6 } from "./round";
  *
  * It explains the account-value chart, which moves with deposits and
  * withdrawals as well as trading. No figure is computed from it.
+ *
+ * For an address with more events than an audit reads, the ledger holds the
+ * earliest events and the latest ones, with a stretch between them that was
+ * not read (ADR 0035). The list is the latest events either way.
  */
 export const TIMELINE_KINDS = [
   "deposit",
@@ -32,8 +36,15 @@ export type Timeline = {
   eventsCount: number;
   eventsFrom: number | null;
   eventsTo: number | null;
-  /** True when the page budget ran out: these are the earliest updates, not all of them. */
+  /** True when the page budget ran out: these are not all of the updates. */
   eventsCapped: boolean;
+  /**
+   * `[from, to]` when the updates were read in two parts: none between the
+   * last update of the first part (`from`) and the start of the second (`to`)
+   * was read. Null when the updates are complete, and when they are capped
+   * and only the earliest were read.
+   */
+  eventsGap: [number, number] | null;
   /**
    * Over every retrieved update. `usd` sums the updates that carry a dollar
    * amount, and is null when none of that kind does: no amount is not $0.
@@ -98,7 +109,12 @@ export function classify(item: LedgerItem, address: string): [TimelineKind, numb
 }
 
 /** Pure. Sums run in the order the ledger is given. */
-export function buildTimeline(ledger: LedgerItem[], complete: boolean, address: string): Timeline {
+export function buildTimeline(
+  ledger: LedgerItem[],
+  complete: boolean,
+  address: string,
+  tailFrom: number | null = null,
+): Timeline {
   const sums = new Map<TimelineKind, { count: number; valued: number; usd: number }>(
     TIMELINE_KINDS.map((kind) => [kind, { count: 0, valued: 0, usd: 0 }]),
   );
@@ -121,11 +137,21 @@ export function buildTimeline(ledger: LedgerItem[], complete: boolean, address: 
   ) as Timeline["totals"];
   const first = ledger[0];
   const last = ledger[ledger.length - 1];
+  let eventsGap: Timeline["eventsGap"] = null;
+  if (!complete && tailFrom !== null) {
+    let lastBefore: number | null = null;
+    for (const item of ledger) {
+      if (item.time >= tailFrom) break;
+      lastBefore = item.time;
+    }
+    if (lastBefore !== null) eventsGap = [lastBefore, tailFrom];
+  }
   return {
     eventsCount: ledger.length,
     eventsFrom: first === undefined ? null : first.time,
     eventsTo: last === undefined ? null : last.time,
     eventsCapped: !complete,
+    eventsGap,
     totals,
     events: events.length > TIMELINE_EVENTS_MAX ? events.slice(-TIMELINE_EVENTS_MAX) : events,
   };

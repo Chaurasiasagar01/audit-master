@@ -23,7 +23,7 @@ test("method: every figure, constant, flag, limit, the evidence, hash check and 
   await page.goto("/method");
   await expectPageIntact(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Method");
-  await expect(page.getByTestId("method-version")).toContainText("2.4.0");
+  await expect(page.getByTestId("method-version")).toContainText("2.5.0");
 
   // Every figure has its definition and limits.
   await expect(page.locator("#figures [data-figure]")).toHaveCount(13);

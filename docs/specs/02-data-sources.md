@@ -156,7 +156,7 @@ See the [`userRole`](#userrole) table above: agent wallets are identified and th
 
 - `userFillsByTime` with `startTime: 0` returns the **oldest** retrievable fills first, 2,000 per page.
 - Paging forward does not stop at 10,000: 28,372 fills were paged for one account (`0x85ec…2052`, 15 pages).
-- Adding `endTime` still returns the earliest 2,000 fills in the range. `userFills` returns the most recent 2,000 with no paging.
+- Adding `endTime` still returns the earliest 2,000 fills in the range. Measured on 2026-12-21: the same holds for `userNonFundingLedgerUpdates`, where `endTime` is an inclusive bound and `startTime` is required ([ADR 0035](../adr/0035-timeline-latest-events.md)). `userFills` returns the most recent 2,000 with no paging.
 - Hyperliquid's documentation says "only the 10000 most recent fills are available"; that was not what forward paging showed.
 
 So a 5-page budget starting from 0 holds the *oldest* 10,000 retrievable fills of a busy account, not the most recent 10,000 the plan asks for. What is kept is decided in [ADR 0014](../adr/0014-fill-coverage.md).
@@ -199,6 +199,6 @@ Hyperliquid documents an aggregated limit of 1,200 weight per minute per IP. `us
 | `userFillsByTime` | up to 5 pages (10,000 fills) |
 | `candleSnapshot` | 1, shared across all audits through the cache |
 | `userFunding` | up to 20 pages, over the fills window only, for the reconciliation step |
-| `userNonFundingLedgerUpdates` | up to 5 pages (10,000 events), for the event timeline ([ADR 0023](../adr/0023-event-timeline.md)) |
+| `userNonFundingLedgerUpdates` | up to 5 pages (10,000 events), for the event timeline ([ADR 0023](../adr/0023-event-timeline.md)); past that, up to 2 more pages over the last 7 days ([ADR 0035](../adr/0035-timeline-latest-events.md)) |
 
 Funding is bounded on purpose: an account holding several positions accrues funding hourly per coin, so its full funding history can run to tens of thousands of items.

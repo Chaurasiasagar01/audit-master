@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { canonicalJson } from "@/engine/canonical";
 import { figuresCsv, readingsCsv } from "@/engine/readingsCsv";
 import { buildReport, hashReport, serializeReport } from "@/engine/report";
+import { candleEndTime } from "@/hyperliquid/fetchInputs";
 import { GOLDEN_CSV_LABELS, loadFixtureInputs, manifest } from "../../fixtures/replay";
 
 const GOLDEN = path.resolve(__dirname, "../../golden");
@@ -49,8 +50,16 @@ describe("the ledger is part of the report (ADR 0023)", () => {
   it("vault-hlp: the ledger budget runs out, and the report says so", async () => {
     const report = buildReport(await loadFixtureInputs("vault-hlp"));
     expect(report.timeline.eventsCapped).toBe(true);
-    expect(report.timeline.eventsCount).toBe(9996);
-    expect(report.timeline.events).toHaveLength(500);
+    // 9,996 from the oldest, then the 825 of the last days before the recording (ADR 0035).
+    expect(report.timeline.eventsCount).toBe(10821);
+    expect(report.timeline.events).toHaveLength(50);
+    const [gapFrom, gapTo] = report.timeline.eventsGap!;
+    expect(new Date(gapFrom).toISOString().slice(0, 10)).toBe("2023-09-04");
+    expect(new Date(gapTo).toISOString()).toBe("2026-12-13T00:00:00.000Z");
+    // The list is the latest events, after the stretch that was not read.
+    expect(report.timeline.events[0]![0]).toBeGreaterThan(gapTo);
+    // Bounded by the end of the recording's day, like the candles.
+    expect(report.timeline.eventsTo).toBeLessThanOrEqual(candleEndTime(manifest.recordedAt));
     expect(report.timeline.totals.follower_deposit.count).toBeGreaterThan(0);
   });
 });

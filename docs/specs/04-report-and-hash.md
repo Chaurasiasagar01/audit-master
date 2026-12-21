@@ -37,12 +37,12 @@ Fills are not embedded (up to 10,000 of them). They are covered by `inputsHash`,
 
 ## 4.4 Shape
 
-Field names are final for `schemaVersion: 6` once this spec is accepted. Version 2 added `timeline`. Version 3 added the flag `flows_estimated` and renamed `steps_skipped_zero_value` to `steps_skipped_low_capital` ([ADR 0026](../adr/0026-flow-adjusted-return.md)). Version 4 added `funding` ([ADR 0030](../adr/0030-funding-figure.md)). Version 5 added `followers` and `followersCapped` to `subject.vault` ([ADR 0032](../adr/0032-vault-follower-count.md)). Version 6 replaced `feesNonUsdcFillCount` with `feesOtherTokensUsd`, `feesOtherTokensFillCount` and `feesUnconvertedFillCount` ([ADR 0033](../adr/0033-fees-in-other-tokens.md)). Ratios are fractions. Times are integer milliseconds UTC. `null` means "not computable", with a matching entry in `flags`.
+Field names are final for `schemaVersion: 7` once this spec is accepted. Version 2 added `timeline`. Version 3 added the flag `flows_estimated` and renamed `steps_skipped_zero_value` to `steps_skipped_low_capital` ([ADR 0026](../adr/0026-flow-adjusted-return.md)). Version 4 added `funding` ([ADR 0030](../adr/0030-funding-figure.md)). Version 5 added `followers` and `followersCapped` to `subject.vault` ([ADR 0032](../adr/0032-vault-follower-count.md)). Version 6 replaced `feesNonUsdcFillCount` with `feesOtherTokensUsd`, `feesOtherTokensFillCount` and `feesUnconvertedFillCount` ([ADR 0033](../adr/0033-fees-in-other-tokens.md)). Version 7 added `timeline.eventsGap` ([ADR 0035](../adr/0035-timeline-latest-events.md)). Ratios are fractions. Times are integer milliseconds UTC. `null` means "not computable", with a matching entry in `flags`.
 
 ```jsonc
 {
-  "schemaVersion": 6,
-  "methodVersion": "2.4.0",
+  "schemaVersion": 7,
+  "methodVersion": "2.5.0",
   "asOf": 1797742831028,
   "inputsHash": "<sha256 hex>",
 
@@ -111,14 +111,15 @@ Field names are final for `schemaVersion: 6` once this spec is accepted. Version
     "eventsCount": 31,               // ledger events read
     "eventsFrom": 0,                 // null when there are none
     "eventsTo": 0,
-    "eventsCapped": false,           // true: the budget ran out, these are the earliest
+    "eventsCapped": false,           // true: the budget ran out, these are not all of them
+    "eventsGap": null,               // [from, to] when the earliest and the latest were read and nothing between (ADR 0035)
     "totals": {                      // all ten kinds, always present
       "deposit": { "count": 10, "usd": 227997.89 },
       "other": { "count": 1, "usd": null }                       // null: no event of the kind carries an amount
       // withdrawal, transfer_in, transfer_out, vault_deposit, vault_withdrawal,
       // follower_deposit, follower_withdrawal, liquidation
     },
-    "events": [[1786955362858, "deposit", "deposit", 9999.794318]]  // t, kind, Hyperliquid's type, usd or null; the latest 500, oldest first
+    "events": [[1786955362858, "deposit", "deposit", 9999.794318]]  // t, kind, Hyperliquid's type, usd or null; the latest 50, oldest first
   },
 
   "flags": [

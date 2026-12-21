@@ -18,7 +18,12 @@ export const TIMELINE_UI = {
   capped: placeholder(
     "The event budget ran out: these are the earliest {count} events, not all of them.",
   ),
-  listed: placeholder("The list shows the latest {shown} of them. The totals cover all {count}."),
+  cappedWithLatest: placeholder(
+    "This address has more events than an audit reads. These are its earliest and its latest: the events between {from} and {to} were not read.",
+  ),
+  listed: placeholder(
+    "The list shows the latest {shown}. Older events are not shown. The totals cover all {count}.",
+  ),
   totalsCaption: placeholder("Totals by kind of event"),
   listCaption: placeholder("Events, latest first"),
   date: placeholder("Date (UTC)"),

@@ -12,7 +12,10 @@ import {
   FILLS_PAGE_SIZE,
   FUNDING_PAGE_SIZE,
   LEDGER_MAX_PAGES,
+  DAY_MS,
   LEDGER_PAGE_SIZE,
+  LEDGER_TAIL_MAX_PAGES,
+  LEDGER_TAIL_WINDOW_MS,
   LIVE_FILLS_MAX_PAGES,
   LIVE_FUNDING_MAX_PAGES,
   LUCK_CHECK_TOP_FILLS,
@@ -61,6 +64,7 @@ const SLOTS = {
   followersMax: VAULT_FOLLOWERS_LIST_MAX,
   liveFunding: formatNumber(LIVE_FUNDING_MAX_PAGES * FUNDING_PAGE_SIZE),
   ledgerEvents: formatNumber(LEDGER_MAX_PAGES * LEDGER_PAGE_SIZE),
+  ledgerTailDays: LEDGER_TAIL_WINDOW_MS / DAY_MS,
   timelineEvents: formatNumber(TIMELINE_EVENTS_MAX),
   windows: STITCH_WINDOWS.join(", "),
   method: METHOD_VERSION,
@@ -121,6 +125,18 @@ const CONSTANTS: ReadonlyArray<[name: string, value: string, use: string]> = [
       LEDGER_MAX_PAGES * LEDGER_PAGE_SIZE,
     )} ledger events`,
     t.constantUses.ledger.text,
+  ],
+  [
+    "LEDGER_TAIL_WINDOW_MS",
+    `${LEDGER_TAIL_WINDOW_MS / DAY_MS} days`,
+    t.constantUses.ledgerTailWindow.text,
+  ],
+  [
+    "LEDGER_TAIL_MAX_PAGES × LEDGER_PAGE_SIZE",
+    `${LEDGER_TAIL_MAX_PAGES} × ${formatNumber(LEDGER_PAGE_SIZE)} = ${formatNumber(
+      LEDGER_TAIL_MAX_PAGES * LEDGER_PAGE_SIZE,
+    )} ledger events`,
+    t.constantUses.ledgerTail.text,
   ],
   [
     "TIMELINE_EVENTS_MAX",

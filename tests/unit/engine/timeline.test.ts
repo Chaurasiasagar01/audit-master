@@ -129,6 +129,21 @@ describe("buildTimeline", () => {
     expect(timeline.events[0]![0]).toBe(4);
     expect(timeline.events.at(-1)![0]).toBe(count);
     expect(timeline.totals.deposit).toEqual({ count, usd: count });
-    expect(timeline).toMatchObject({ eventsFrom: 1, eventsTo: count });
+    expect(timeline).toMatchObject({ eventsFrom: 1, eventsTo: count, eventsGap: null });
+  });
+
+  it("names the stretch that was not read when the ledger came in two parts (ADR 0035)", () => {
+    const ledger = [10, 20, 30, 1000, 1010].map((t) => item(t, { type: "deposit", usdc: "1.0" }));
+    const timeline = buildTimeline(ledger, false, ME, 900);
+    expect(timeline.eventsCapped).toBe(true);
+    expect(timeline.eventsGap).toEqual([30, 900]);
+    expect(timeline.totals.deposit.count).toBe(5);
+    expect(timeline.events.at(-1)![0]).toBe(1010);
+  });
+
+  it("has no unread stretch for a complete ledger", () => {
+    const ledger = [10, 20].map((t) => item(t, { type: "deposit", usdc: "1.0" }));
+    expect(buildTimeline(ledger, true, ME).eventsGap).toBeNull();
+    expect(buildTimeline(ledger, true, ME, 15).eventsGap).toBeNull();
   });
 });
