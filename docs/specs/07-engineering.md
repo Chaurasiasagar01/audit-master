@@ -139,7 +139,7 @@ The newest committed copy is checked too: every report in `data/snapshots/<date>
 - Error monitoring: a fault while answering a request is a `request_error` line, and a fault in a visitor's browser is a `client_error` line, sent to `POST /api/client-error`. Neither carries an IP address. There are no alerts. **[Proposed]** ([ADR 0029](../adr/0029-analytics-and-error-monitoring.md))
 - Analytics: Vercel Web Analytics, page views only, no cookie, rendered only on Vercel. **It must be switched on in the Vercel project.** **[Proposed]** ([ADR 0029](../adr/0029-analytics-and-error-monitoring.md))
 
-Domain, Vercel team and repo host are not stated in the plan. (open question 15)
+Domain, Vercel team and repo host are not stated in the plan. Decided by the handover for milestone 7: Sagar's own Vercel account, project `agent-audit` on its `.vercel.app` address, moving under quartermasterlabs.com later. (open question 15)
 
 ## 7.7 Build plan and its checks **[Plan]**
 
@@ -153,6 +153,6 @@ Each day ends with a check, and nothing moves on until it passes. Dates are from
 | 4 (Tue 22 Dec) | Audit page and the API route | Someone who isn't us reads a report and explains it back correctly | Audit page, API route, home search and method page built; Playwright covers them against the fixtures. The read-back by an outsider is still owed by a person. |
 | 5 (Wed 23 Dec) | Leaderboard: run the list, freeze the snapshot, rank | Every leaderboard row opens its audit page; the snapshot hash is published | Built and merged with a frozen snapshot, then changed on 2026-12-20 by the handover: the leaderboard is live ([ADR 0025](../adr/0025-live-leaderboard.md)). `data/agents.json` holds 17 vaults, all checked against the live API; the first dated copy is committed. Playwright passes against the six recorded fixtures. |
 | 6 (Thu 24 Dec) | Share image, error states, rate-limit handling | All error states tested; no page breaks on a bad address | Error states built and tested. Share image built: a 1200 by 630 PNG in every state, tested. |
-| 7 (Fri 25 Dec) | Deploy, smoke test, fix | Live, and the thread is out | Not started |
+| 7 (Fri 25 Dec) | Deploy, smoke test, fix | Live, and the thread is out | Not deployed. The handover for milestone 7 was built on 2026-12-21 ahead of it: the list of 26, the perps-only history dropped ([ADR 0034](../adr/0034-perp-windows-dropped.md)), the latest events in the timeline ([ADR 0035](../adr/0035-timeline-latest-events.md)), the agent's name in the title ([ADR 0036](../adr/0036-agent-name-in-title.md)). Still to do: the choice of error alerts, the deployment to Sagar's Vercel account as `agent-audit`, the smoke test with the five things never tested on a host (the shared cache, the function limit, the IP headers, page views, previews out of search), and a fresh daily copy, since no saved copy is of the current method. |
 
 The repo held only a README and `.gitignore` when these specs were written, so the build is about a day behind the plan's dates.
