@@ -5,7 +5,7 @@
     "kind": "vault",
     "aiClaim": {
       "source": "https://aifund.gt-protocol.io/",
-      "claimedBy": "GT Protocol"
+      "claimedBy": "GT Protocol team"
     },
     "addedOn": "2026-12-20"
   },
@@ -15,7 +15,7 @@
     "kind": "vault",
     "aiClaim": {
       "source": "https://app.hyperliquid.xyz/vaults/0x0e008684ae576f280c5426a89d3f5e1da1fc7398",
-      "claimedBy": "Akka Hyper AI"
+      "claimedBy": "Vault description (Akka team)"
     },
     "addedOn": "2026-12-20"
   },
@@ -25,7 +25,7 @@
     "kind": "vault",
     "aiClaim": {
       "source": "https://app.hyperliquid.xyz/vaults/0x026a2e082a03200a00a97974b7bf7753ce33540f",
-      "claimedBy": "Sentiment Edge"
+      "claimedBy": "Vault description (GenAlpha AI)"
     },
     "addedOn": "2026-12-20"
   },
@@ -35,7 +35,7 @@
     "kind": "vault",
     "aiClaim": {
       "source": "https://stratwise.ai/",
-      "claimedBy": "Stratwise"
+      "claimedBy": "Stratwise team"
     },
     "addedOn": "2026-12-20"
   },
@@ -45,7 +45,7 @@
     "kind": "vault",
     "aiClaim": {
       "source": "https://app.hyperliquid.xyz/vaults/0xf0e40c4fbcebd73dfbe2361705a76febcc0150f7",
-      "claimedBy": "AI Crypto Strategy"
+      "claimedBy": "Vault description"
     },
     "addedOn": "2026-12-20"
   },
@@ -55,7 +55,7 @@
     "kind": "vault",
     "aiClaim": {
       "source": "https://app.hyperliquid.xyz/vaults/0x9e02aca9865e1859bb7865f6f64801e804a173df",
-      "claimedBy": "AceVault Hyper01"
+      "claimedBy": "Vault description (ace.pro)"
     },
     "addedOn": "2026-12-20"
   },
@@ -77,7 +77,7 @@
     "kind": "vault",
     "aiClaim": {
       "source": "https://app.hyperliquid.xyz/vaults/0x8231fdf9997c003a267374b45fb25c0455aa1dcb",
-      "claimedBy": "AIQuantPulse"
+      "claimedBy": "Vault name"
     },
     "addedOn": "2026-12-20"
   },
@@ -87,7 +87,7 @@
     "kind": "vault",
     "aiClaim": {
       "source": "https://app.hyperliquid.xyz/vaults/0x337614a6d81250e137f0589ad84285a53221ba7a",
-      "claimedBy": "Hybrid Agent Fund: Flash Grid BTC"
+      "claimedBy": "Vault description"
     },
     "addedOn": "2026-12-20"
   },
@@ -97,7 +97,7 @@
     "kind": "vault",
     "aiClaim": {
       "source": "https://app.hyperliquid.xyz/vaults/0x87fdbcf7c8fc949e2ddb4f1a50337ee75dc8233a",
-      "claimedBy": "Automated AI trading vault"
+      "claimedBy": "Vault description"
     },
     "addedOn": "2026-12-20"
   },
@@ -107,7 +107,7 @@
     "kind": "vault",
     "aiClaim": {
       "source": "https://app.hyperliquid.xyz/vaults/0x5250532e20ec07d84194baffba0738f12c9ca345",
-      "claimedBy": "AI LAB 01"
+      "claimedBy": "Vault description"
     },
     "addedOn": "2026-12-20"
   },
@@ -117,7 +117,7 @@
     "kind": "vault",
     "aiClaim": {
       "source": "https://app.hyperliquid.xyz/vaults/0xca7ccc77b32a91f76a00542a223d98aebc21eebb",
-      "claimedBy": "Compounder Lab"
+      "claimedBy": "Vault description"
     },
     "addedOn": "2026-12-20"
   },
@@ -127,7 +127,7 @@
     "kind": "vault",
     "aiClaim": {
       "source": "https://app.hyperliquid.xyz/vaults/0x31827cfb28a0fa47a9528291329b6e412107c489",
-      "claimedBy": "Lever AI"
+      "claimedBy": "Vault description"
     },
     "addedOn": "2026-12-20"
   },
@@ -137,7 +137,7 @@
     "kind": "vault",
     "aiClaim": {
       "source": "https://app.hyperliquid.xyz/vaults/0xbe421ec5af0be9ea2b2a53b38a089ee352c9f325",
-      "claimedBy": "Super Moon"
+      "claimedBy": "Vault description"
     },
     "addedOn": "2026-12-20"
   },
@@ -147,7 +147,7 @@
     "kind": "vault",
     "aiClaim": {
       "source": "https://app.hyperliquid.xyz/vaults/0x80f15d0bf76f5e7d77d958c5177c91f818036c94",
-      "claimedBy": "TRADEMASTER.NINJA ALGO TRADING"
+      "claimedBy": "Vault description"
     },
     "addedOn": "2026-12-20"
   },
@@ -157,8 +157,98 @@
     "kind": "vault",
     "aiClaim": {
       "source": "https://app.hyperliquid.xyz/vaults/0x3239549f4a2ef36c0d87317e9a24d7c71e421a92",
-      "claimedBy": "Catrix - Sleep-to-Earn AI Wealth Engine"
+      "claimedBy": "Vault description"
     },
     "addedOn": "2026-12-20"
+  },
+  {
+    "address": "0xf36e402dbc9e6e904e719f680dc056c9d57cca24",
+    "name": "Coinseer_AI",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0xf36e402dbc9e6e904e719f680dc056c9d57cca24",
+      "claimedBy": "Vault description"
+    },
+    "addedOn": "2026-12-21"
+  },
+  {
+    "address": "0xf6c9920ed329d1f49d8ed90d406a7ac0aa62d8ba",
+    "name": "AI Alpha",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0xf6c9920ed329d1f49d8ed90d406a7ac0aa62d8ba",
+      "claimedBy": "Vault name"
+    },
+    "addedOn": "2026-12-21"
+  },
+  {
+    "address": "0x4944589914a1ddef29f5f1f2094cfa212a3a3d20",
+    "name": "AI ATM",
+    "kind": "vault",
+    "aiClaim": {
+      "source": "https://app.hyperliquid.xyz/vaults/0x4944589914a1ddef29f5f1f2094cfa212a3a3d20",
+      "claimedBy": "Vault name"
+    },
+    "addedOn": "2026-12-21"
+  },
+  {
+    "address": "0x67293d914eafb26878534571add81f6bd2d9fe06",
+    "name": "Alpha Arena S1: GPT-5",
+    "kind": "account",
+    "aiClaim": {
+      "source": "https://manifold.markets/Mo17/what-ai-model-wins-the-alpha-arena",
+      "claimedBy": "Nof1 (Alpha Arena Season 1)"
+    },
+    "addedOn": "2026-12-21"
+  },
+  {
+    "address": "0x1b7a7d099a670256207a30dd0ae13d35f278010f",
+    "name": "Alpha Arena S1: Gemini",
+    "kind": "account",
+    "aiClaim": {
+      "source": "https://manifold.markets/Mo17/what-ai-model-wins-the-alpha-arena",
+      "claimedBy": "Nof1 (Alpha Arena Season 1)"
+    },
+    "addedOn": "2026-12-21"
+  },
+  {
+    "address": "0x59fa085d106541a834017b97060bcbbb0aa82869",
+    "name": "Alpha Arena S1: Claude",
+    "kind": "account",
+    "aiClaim": {
+      "source": "https://manifold.markets/Mo17/what-ai-model-wins-the-alpha-arena",
+      "claimedBy": "Nof1 (Alpha Arena Season 1)"
+    },
+    "addedOn": "2026-12-21"
+  },
+  {
+    "address": "0x56d652e62998251b56c8398fb11fcfe464c08f84",
+    "name": "Alpha Arena S1: Grok",
+    "kind": "account",
+    "aiClaim": {
+      "source": "https://manifold.markets/Mo17/what-ai-model-wins-the-alpha-arena",
+      "claimedBy": "Nof1 (Alpha Arena Season 1)"
+    },
+    "addedOn": "2026-12-21"
+  },
+  {
+    "address": "0xc20ac4dc4188660cbf555448af52694ca62b0734",
+    "name": "Alpha Arena S1: DeepSeek",
+    "kind": "account",
+    "aiClaim": {
+      "source": "https://manifold.markets/Mo17/what-ai-model-wins-the-alpha-arena",
+      "claimedBy": "Nof1 (Alpha Arena Season 1)"
+    },
+    "addedOn": "2026-12-21"
+  },
+  {
+    "address": "0x7a8fd8bba33e37361ca6b0cb4518a44681bad2f3",
+    "name": "Alpha Arena S1: Qwen3 Max",
+    "kind": "account",
+    "aiClaim": {
+      "source": "https://manifold.markets/Mo17/what-ai-model-wins-the-alpha-arena",
+      "claimedBy": "Nof1 (Alpha Arena Season 1)"
+    },
+    "addedOn": "2026-12-21"
   }
 ]

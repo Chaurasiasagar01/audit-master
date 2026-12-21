@@ -17,9 +17,17 @@ Measured on 2026-12-20 with the 17 listed vaults (one run against the live API, 
 - With the live page budgets, 9 of the 17 took 76 requests and about 3,600 weight. The whole list is on the order of 10,000 weight: at least 8 minutes of Hyperliquid's allowance, about 20 at a pace that leaves room for visitors.
 - A function on the host stops after 5 minutes. One refresh of the whole list cannot run in one.
 
+Measured again on 2026-12-21 with the 26 addresses of the list sent with the handover for milestone 7 (20 vaults, 6 accounts; `pnpm snapshot` with the live page budgets, paced at 600 weight a minute, weight totalled from the answers by `requestWeight`):
+
+- One full refresh is 289 requests and an estimated 15,845 weight: 13 minutes of Hyperliquid's whole allowance, and about 30 minutes as paced. No request was answered 429.
+- By type: `userFunding` 6,293 (146 requests), `userFillsByTime` 6,128 (61), `userRole` 1,560 (26), `userNonFundingLedgerUpdates` 1,285 (30), `vaultDetails` 400 (20), `portfolio` 120 (6), BTC candles 59 (1).
+- Five vaults reach the page budgets and weigh 1,600 to 1,670 each, in 28 requests. At the leaderboard's 500 weight a minute that is about 200 seconds, inside the 220-second limit of point 4 with little to spare. The lightest address weighs 121; the six accounts weigh 175 to 262.
+- Spread over the 3 hours the board costs about 90 weight a minute on average.
+- One request was answered with a body that is not JSON, and the run stopped at that address, as spec 06.2 has it. Run again, it resumed from its cache and finished. The daily job has no cache between runs, so the same answer costs it that day's copy.
+
 ## Decision
 
-1. **Rolling refresh.** Each address has its own 3-hour slot (`refreshSlot` in `src/snapshot/board.ts`). The slots are spread evenly over the 3 hours, so with 17 addresses one falls due about every 10 minutes. A new slot number means a new audit.
+1. **Rolling refresh.** Each address has its own 3-hour slot (`refreshSlot` in `src/snapshot/board.ts`). The slots are spread evenly over the 3 hours, so with 26 addresses one falls due about every 7 minutes (10 with the first list of 17). A new slot number means a new audit.
 2. **Each address is one cached unit**, keyed by address and slot, in the platform's shared cache (`agentUnit` in `src/app/_lib/board.ts`). It is the same engine and the same page budgets as the audit page.
 3. **The pages are static and regenerate in the background every 5 minutes** (`/` and `/leaderboard`). A regeneration reads every address's unit: the cached ones return at once, and the one that is due is audited. A visitor never waits for Hyperliquid.
 4. **A regeneration starts new audits only in its first minute**, and one audit gives up after 220 seconds, so a regeneration ends inside the host's 5 minutes. An address that is due but not started answers `deferred` and is tried at the next regeneration.
@@ -48,6 +56,6 @@ Measured on 2026-12-20 with the 17 listed vaults (one run against the live API, 
 - It relies on the host's shared cache keeping a unit for hours and across function instances. **Not verified**: it cannot be tested locally. If a unit is lost, the row falls back to the latest daily copy.
 - It relies on the host allowing a 5-minute function (`maxDuration = 300`). **Not verified** for the account's plan.
 - The daily job stops at the first address that fails, as before, and then saves no copy that day. It can be run again by hand.
-- The repository grows by about 0.6 MB a day for 17 addresses. Pruning old reports is a later decision.
+- The repository grows by about 0.6 MB a day for 17 addresses, and in proportion for 26. Pruning old reports is a later decision.
 - Hyperliquid's load from the leaderboard is about one audit every 10 minutes, at most 500 weight a minute, beside the visitors' own audits. Open question 5 is unchanged.
 - The exact extra weight per returned item is not published; `requestWeight` is an estimate that the measured run is consistent with.
