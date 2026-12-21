@@ -86,7 +86,7 @@ Nothing under `engine/` imports from `hyperliquid/`, `app/`, the clock or the en
 - Live audits: the report for an address is cached for 10 minutes on the server, and the API response carries `s-maxage=600` so the CDN absorbs repeat hits. **[Plan]**
 - BTC candles: one cached response shared by all audits. **[Proposed]**
 - Daily-copy script: a disk cache for the run. **[Plan]** Requests are paced by rate-limit weight.
-- Leaderboard and home: static, regenerated in the background every 5 minutes. A regeneration audits only the address that is due (one about every 10 minutes for 17 addresses), paced under 500 weight a minute, so visitor traffic to these pages never waits for Hyperliquid and never multiplies its load. ([ADR 0025](../adr/0025-live-leaderboard.md))
+- Leaderboard and home: static, regenerated in the background every 5 minutes. A regeneration audits only the address that is due (one about every 7 minutes for 26 addresses), paced under 500 weight a minute, so visitor traffic to these pages never waits for Hyperliquid and never multiplies its load. ([ADR 0025](../adr/0025-live-leaderboard.md))
 - 429 from Hyperliquid: back off and retry. **[Plan]**
 
 Vercel functions have no durable disk, so the plan's "disk cache" applies to the script; the live route uses the platform's data cache.
