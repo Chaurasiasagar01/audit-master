@@ -85,7 +85,7 @@ Still open from the measurements (Priyansh): **22. "After fees" wording.** It is
 13. **Settled on 2026-12-20 by ADR 0025: a daily copy holds no raw inputs.** The question as raised: **Where the snapshot's raw inputs live.** Committing them makes the snapshot fully reproducible from the repo but adds up to a few megabytes per address with many fills. Alternative: commit reports and hashes only, and attach the inputs to a release.
 14. **Settled on 2026-12-20: cadence.** The leaderboard is live and a copy is saved daily ([ADR 0025](../adr/0025-live-leaderboard.md)).
 15. **Settled on 2026-12-20: domain and Vercel project.** Priyansh's Vercel account, project `agent-audit`, a `.vercel.app` address for now, moving under quartermasterlabs.com later. `NEXT_PUBLIC_SITE_URL` is set to the address; nothing else names it.
-16. **Funding as its own figure.** The summary promises what the account "made after fees and funding", and funding is fetched, but the metrics table has no funding row. Add one, or leave funding inside the PnL?
+16. **Funding as its own figure.** Built on 2026-12-21 with proposed rules ([ADR 0030](../adr/0030-funding-figure.md)): the net of the funding payments an audit reads, beside the fees, already inside the profit and never added to it. Still open: whether that is the figure wanted, and its wording. As raised: the summary promises what the account "made after fees and funding", and funding is fetched, but the metrics table has no funding row. Add one, or leave funding inside the PnL?
 17. **Vault follower count.** The plan lists "followers" among the vault details, but the API's follower list stopped at 100 rows. Show "100+", or leave it out?
 
 ## Proposed rules awaiting a yes
@@ -110,6 +110,7 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 | Share image content, metadata and caching; the site URL setting | [Web app 5.3](05-web-app.md), [Engineering 7.6](07-engineering.md), [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) |
 | The frozen-report fallback: when, for whom, and how it is marked | [Web app 5.3, 5.6](05-web-app.md), [ADR 0024](../adr/0024-frozen-report-fallback.md) |
 | One weight allowance per server process: 1,200 a minute, spendable at once; wait, then `rate_limited` at the audit's deadline; emptied by a 429 | [ADR 0027](../adr/0027-shared-weight-budget.md) |
+| The funding figure: net of the retrieved payments, `null` with no fill, never added to the profit; report schema 4 | [ADR 0030](../adr/0030-funding-figure.md), [Metrics 3.6](03-metrics.md) |
 | Analytics from the host, page views only; faults as log lines, with a report route for the browser's (same origin, 8,000 bytes, 60 a minute) | [ADR 0029](../adr/0029-analytics-and-error-monitoring.md) |
 | The per-visitor limit: an IP address, 5 new audits at once and one a minute, only computed audits counted, 429 `too_many_audits` | [ADR 0028](../adr/0028-per-visitor-limit.md), [Web app 5.6](05-web-app.md) |
 | The step formula as written, `FLOW_ESTIMATED_MIN_SHARE` of 1%, and `vaultCreate` and `vaultDistribution` as money movements | [ADR 0026](../adr/0026-flow-adjusted-return.md), spec 03.2 |
@@ -118,7 +119,7 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 
 ## Wording owed by Priyansh **[Plan]**
 
-- ⓘ text for "worst period between readings" (new figure; the other ⓘ texts are in the plan).
+- ⓘ text for "worst period between readings" and for "funding" (new figures; the other ⓘ texts are in the plan).
 - Verdict templates for each case in [report 4.5](04-report-and-hash.md).
 - Plain-English text for each flag code.
 - Error-state messages, including the one for a visitor who has started too many new audits (`too_many_audits` in `src/content/errors.ts`).

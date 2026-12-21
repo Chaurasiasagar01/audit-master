@@ -14,6 +14,7 @@ const FIGURES = [
   "luckCheck",
   "winRate",
   "feesUsd",
+  "fundingUsd",
 ];
 
 const figure = (page: Page, key: string) => page.locator(`[data-figure="${key}"]`);
@@ -68,6 +69,10 @@ test("a long record: every figure, flags, chart, BTC comparison and one hash eve
   await expect(figure(page, "vsBtc")).toContainText("+6.7 points");
   await expect(figure(page, "worstDrop")).toContainText("70.1%");
   await expect(figure(page, "luckCheck")).toContainText("54.6%");
+  // Funding is its own figure, with what it covers (ADR 0030).
+  await expect(figure(page, "fundingUsd")).toContainText("$11,645.54");
+  await expect(page.getByTestId("funding-coverage")).toContainText("288 payments");
+  await expect(page.getByTestId("funding-coverage")).toContainText("Already inside the profit.");
   await expect(page.locator("[data-figure]").filter({ hasText: "n/a" })).toHaveCount(0);
 
   // Reading spacing sits next to worst drop and days underwater (spec 05.3).

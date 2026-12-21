@@ -52,6 +52,7 @@ const SLOTS = {
   btcFall: percent(BTC_FALL_THRESHOLD),
   feeToken: FEE_TOKEN_USD,
   liveFills: formatNumber(LIVE_FILLS_MAX_PAGES * FILLS_PAGE_SIZE),
+  liveFunding: formatNumber(LIVE_FUNDING_MAX_PAGES * FUNDING_PAGE_SIZE),
   ledgerEvents: formatNumber(LEDGER_MAX_PAGES * LEDGER_PAGE_SIZE),
   timelineEvents: formatNumber(TIMELINE_EVENTS_MAX),
   windows: STITCH_WINDOWS.join(", "),

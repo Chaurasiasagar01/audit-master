@@ -23,6 +23,7 @@ const REASONS: Record<FigureKey, readonly FlagCode[]> = {
   luckCheck: ["no_closing_fills", "no_positive_closed_pnl"],
   winRate: ["no_closing_fills"],
   feesUsd: [],
+  fundingUsd: [],
   recordLength: ["not_computable"],
 };
 

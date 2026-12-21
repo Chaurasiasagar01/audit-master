@@ -24,6 +24,7 @@ export type FigureKey =
   | "luckCheck"
   | "winRate"
   | "feesUsd"
+  | "fundingUsd"
   | "recordLength";
 
 export type FigureText = { label: Copy; info: Copy; definition: Copy; limits: Copy[] };
@@ -40,6 +41,7 @@ export const FIGURE_ORDER: readonly FigureKey[] = [
   "luckCheck",
   "winRate",
   "feesUsd",
+  "fundingUsd",
   "recordLength",
 ];
 
@@ -170,6 +172,24 @@ export const FIGURE_TEXTS: Record<FigureKey, FigureText> = {
     limits: [
       placeholder(
         "Fees paid in another token are not converted to dollars. The number of such fills is shown.",
+      ),
+    ],
+  },
+  fundingUsd: {
+    label: placeholder("Funding"),
+    info: placeholder("What holding positions earned or cost in funding payments"),
+    definition: placeholder(
+      "The sum of every retrieved funding payment, in dollars: positive when the account received more funding than it paid, negative when it paid more. Funding is read from the first retrieved fill onward.",
+    ),
+    limits: [
+      placeholder(
+        "It is already inside the profit and the return, which Hyperliquid reports net of funding. It explains part of them and is not added to them.",
+      ),
+      placeholder(
+        "An audit reads at most {liveFunding} funding payments, the earliest ones, and says when that was not all of them.",
+      ),
+      placeholder(
+        "With no fill there is nothing to read funding from, and the figure is not available.",
       ),
     ],
   },

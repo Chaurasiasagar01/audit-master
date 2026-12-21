@@ -129,7 +129,7 @@ export function AuditReport({
   /** Set when this is the snapshot's frozen report, shown because the live fetch failed (ADR 0024). */
   frozenDate?: string | null;
 }) {
-  const { subject, record, figures, trades, flags, series } = report;
+  const { subject, record, figures, trades, funding, flags, series } = report;
   const unusable = indexUnusable(report);
   const reason = (figure: FigureKey) => figureReason(report, figure);
 
@@ -410,7 +410,7 @@ export function AuditReport({
             ? ` ${fill(AUDIT_UI.fillsCappedNote.text, { count: formatNumber(trades.fillsCount) })}`
             : null}
         </p>
-        <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Figure
             figure="luckCheck"
             value={trades.luckCheck === null ? null : formatPercent(trades.luckCheck)}
@@ -429,6 +429,27 @@ export function AuditReport({
                   count: formatNumber(trades.feesNonUsdcFillCount),
                 })
               : null}
+          </Figure>
+          <Figure
+            figure="fundingUsd"
+            value={funding.netUsd === null ? null : formatUsd(funding.netUsd)}
+            reason={null}
+            signed={funding.netUsd}
+          >
+            <span data-testid="funding-coverage">
+              {funding.netUsd === null
+                ? AUDIT_UI.fundingNotRead.text
+                : funding.from === null || funding.to === null
+                  ? AUDIT_UI.fundingNone.text
+                  : fill(AUDIT_UI.fundingCoverage.text, {
+                      count: formatNumber(funding.count),
+                      from: formatDate(funding.from),
+                      to: formatDate(funding.to),
+                    })}
+              {funding.capped
+                ? ` ${fill(AUDIT_UI.fundingCappedNote.text, { count: formatNumber(funding.count) })}`
+                : null}
+            </span>
           </Figure>
         </dl>
       </Section>

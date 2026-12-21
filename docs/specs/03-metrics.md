@@ -96,6 +96,7 @@ Known limits, stated on the method page **[Proposed wording]**:
 | Luck check | How much of the profit came from its 3 best trades | Sum of `closedPnl` of the top 3 closing fills ÷ total closed PnL; see 3.6 **[Plan]** |
 | Win rate and trades | How often closed trades made money, and how many there were | Share of closing fills with `closedPnl > 0`; count of closing fills **[Plan]** |
 | Fees paid | What trading cost | Sum of `fee` (+ `builderFee`) over fills; see 3.6 **[Plan]** |
+| Funding | What holding positions earned or cost in funding payments | Sum of `usdc` over the retrieved funding payments; see 3.6 **[Proposed]** ([ADR 0030](../adr/0030-funding-figure.md)) |
 | Record length | How long it has traded, and whether that includes a bad market | Record start to last reading, in days; flags whether the window includes a BTC fall of 20% or more **[Plan]** |
 
 ## 3.4 BTC comparison
@@ -127,6 +128,7 @@ Built from the fills the fetch layer retrieved: up to 10,000 for a live audit, a
 - **Win rate:** closing fills with `closedPnl > 0` ÷ count of closing fills. `null` when the count is 0.
 - **Luck check:** sum of the 3 largest `closedPnl` values among closing fills ÷ sum of `closedPnl` over all closing fills. With fewer than 3 closing fills, all of them are used. **[Plan]** When total closed PnL is zero or negative the ratio has no meaning and is `null` with the reason `no_positive_closed_pnl`. **[Proposed]**
 - <a id="fees-paid"></a>**Fees paid:** sum of `fee` over all fills, not only closing fills. `builderFee` is not added, because `fee` already includes it **[Measured]**. **[Decided]** ([ADR 0015](../adr/0015-fees-are-the-fee-field.md)) Rebates are negative fees, so the figure is net. Fills carry a `feeToken` **[Measured]**: only fees with `feeToken` equal to `USDC` are summed as dollars; fills with any other fee token are counted in `feesNonUsdcFillCount` and not converted. **[Proposed]** (open question 6)
+- <a id="funding"></a>**Funding** **[Proposed]** ([ADR 0030](../adr/0030-funding-figure.md)): sum of `delta.usdc` over every retrieved funding payment, positive when more was received than paid. Funding is read from the first retrieved fill onward, at most 10,000 payments, the earliest first; the report records the count, the dates and whether the budget ran out. With no fill, funding is not read and the figure is `null`, not zero. It is already inside the PnL **[Measured]** and is never added to the profit or the return.
 
 ## 3.7 Reconciliation **[Plan: engine step 2 and day-1 check]**
 
