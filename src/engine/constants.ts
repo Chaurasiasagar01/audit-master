@@ -5,9 +5,9 @@
  */
 
 /** Changes when the report's shape changes. */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 /** Changes when any definition or constant changes. */
-export const METHOD_VERSION = "2.2.0";
+export const METHOD_VERSION = "2.3.0";
 
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
@@ -47,8 +47,21 @@ export const WORST_WEEK_DAYS = 7;
 /** "Includes a bad market": a peak-to-trough BTC fall of at least this much. [Plan] */
 export const BTC_FALL_THRESHOLD = 0.2;
 
-/** Only fees in this token are summed as dollars. [Proposed] (open question 6) */
+/** The token fees are normally paid in. The reconciliation numbers use fees in this token only. */
 export const FEE_TOKEN_USD = "USDC";
+
+/**
+ * Fee tokens counted as one dollar each: USDC and the other tokens
+ * Hyperliquid's spot pairs are quoted in. [Measured 2026-12-21: all 362
+ * pairs are quoted in one of these four] [Proposed] (ADR 0033)
+ */
+export const DOLLAR_FEE_TOKENS = ["USDC", "USDH", "USDT0", "USDE"] as const;
+
+/**
+ * The `dir` of a spot buy. Its fee is charged in the coin bought, so it is
+ * worth the fee times the fill price. [Measured] (ADR 0033)
+ */
+export const SPOT_BUY_DIR = "Buy";
 
 /** Fill and funding paging (ADR 0014). Page sizes are Hyperliquid's. */
 export const FILLS_PAGE_SIZE = 2_000;

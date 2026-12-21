@@ -38,7 +38,13 @@ export const AUDIT_UI = {
   badMarketYes: placeholder("Includes a BTC fall of {btcFall} or more."),
   badMarketNo: placeholder("Does not include a BTC fall of {btcFall} or more."),
   tradesCount: placeholder("{count} closing fills"),
-  feesNonUsdc: placeholder("{count} fill(s) paid fees in another token, not counted here."),
+  // ADR 0033: fees in other tokens, converted where they can be.
+  feesOtherTokens: placeholder(
+    "Includes {usd} from {count} fill(s) that paid the fee in another token, valued at the fill price.",
+  ),
+  feesUnconverted: placeholder(
+    "{count} fill(s) paid a fee in a token that could not be valued, not counted here.",
+  ),
   // ADR 0030: what the funding figure covers. It is inside the profit already.
   fundingCoverage: placeholder("{count} payments, {from} to {to}. Already inside the profit."),
   fundingNone: placeholder("No funding payments since the first fill."),

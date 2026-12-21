@@ -10,7 +10,7 @@ import { type Copy, fromPlan, placeholder } from "./copy";
  * for Priyansh's method-page wording. Numbers in them come from the engine's
  * constants through slots, so they cannot drift:
  *   {round} {dailyGapHours} {shortDays} {shortFills} {luckTop} {weekDays}
- *   {btcFall} {feeToken} {liveFills}
+ *   {btcFall} {feeToken} {dollarTokens} {liveFills}
  */
 export type FigureKey =
   | "return"
@@ -167,11 +167,17 @@ export const FIGURE_TEXTS: Record<FigureKey, FigureText> = {
     label: fromPlan("Fees paid"),
     info: fromPlan("What trading cost"),
     definition: placeholder(
-      "The sum of the fee on every retrieved fill paid in {feeToken}. Rebates are negative fees, so the figure is net. Builder fees are already inside the fee and are not added again.",
+      "The sum of the fee on every retrieved fill, in dollars. Rebates are negative fees, so the figure is net. Builder fees are already inside the fee and are not added again.",
     ),
     limits: [
       placeholder(
-        "Fees paid in another token are not converted to dollars. The number of such fills is shown.",
+        "A fee paid in {dollarTokens} is counted as that many dollars: each is a dollar token, and none is checked against its peg.",
+      ),
+      placeholder(
+        "A spot buy pays its fee in the coin bought. That fee is valued at the price of the same fill. The report says how much of the total came from fees not paid in {feeToken}.",
+      ),
+      placeholder(
+        "A fee in any other token is not valued. The number of such fills is shown, and they are not in the total.",
       ),
     ],
   },

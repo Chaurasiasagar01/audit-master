@@ -70,6 +70,12 @@ test("a long record: every figure, flags, chart, BTC comparison and one hash eve
   await expect(figure(page, "vsBtc")).toContainText("+6.7 points");
   await expect(figure(page, "worstDrop")).toContainText("70.1%");
   await expect(figure(page, "luckCheck")).toContainText("54.6%");
+  // Fees paid in other tokens are valued and included, and the page says how much (ADR 0033).
+  await expect(figure(page, "feesUsd")).toContainText("$607.63");
+  await expect(page.getByTestId("fees-other-tokens")).toContainText(
+    "Includes $0.73 from 12 fill(s) that paid the fee in another token",
+  );
+  await expect(page.getByTestId("fees-unconverted")).toHaveCount(0);
   // Funding is its own figure, with what it covers (ADR 0030).
   await expect(figure(page, "fundingUsd")).toContainText("$11,645.54");
   await expect(page.getByTestId("funding-coverage")).toContainText("288 payments");

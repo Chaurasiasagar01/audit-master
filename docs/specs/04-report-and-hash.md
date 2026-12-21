@@ -37,12 +37,12 @@ Fills are not embedded (up to 10,000 of them). They are covered by `inputsHash`,
 
 ## 4.4 Shape
 
-Field names are final for `schemaVersion: 5` once this spec is accepted. Version 2 added `timeline`. Version 3 added the flag `flows_estimated` and renamed `steps_skipped_zero_value` to `steps_skipped_low_capital` ([ADR 0026](../adr/0026-flow-adjusted-return.md)). Version 4 added `funding` ([ADR 0030](../adr/0030-funding-figure.md)). Version 5 added `followers` and `followersCapped` to `subject.vault` ([ADR 0032](../adr/0032-vault-follower-count.md)). Ratios are fractions. Times are integer milliseconds UTC. `null` means "not computable", with a matching entry in `flags`.
+Field names are final for `schemaVersion: 6` once this spec is accepted. Version 2 added `timeline`. Version 3 added the flag `flows_estimated` and renamed `steps_skipped_zero_value` to `steps_skipped_low_capital` ([ADR 0026](../adr/0026-flow-adjusted-return.md)). Version 4 added `funding` ([ADR 0030](../adr/0030-funding-figure.md)). Version 5 added `followers` and `followersCapped` to `subject.vault` ([ADR 0032](../adr/0032-vault-follower-count.md)). Version 6 replaced `feesNonUsdcFillCount` with `feesOtherTokensUsd`, `feesOtherTokensFillCount` and `feesUnconvertedFillCount` ([ADR 0033](../adr/0033-fees-in-other-tokens.md)). Ratios are fractions. Times are integer milliseconds UTC. `null` means "not computable", with a matching entry in `flags`.
 
 ```jsonc
 {
-  "schemaVersion": 5,
-  "methodVersion": "2.2.0",
+  "schemaVersion": 6,
+  "methodVersion": "2.3.0",
   "asOf": 1797742831028,
   "inputsHash": "<sha256 hex>",
 
@@ -87,8 +87,10 @@ Field names are final for `schemaVersion: 5` once this spec is accepted. Version
     "closingFills": 412,
     "winRate": 0.56068,
     "luckCheck": 0.41,               // or null
-    "feesUsd": 1203.5,
-    "feesNonUsdcFillCount": 0
+    "feesUsd": 1203.5,               // every fee that could be valued in dollars (ADR 0033)
+    "feesOtherTokensUsd": 0.73,      // the part of feesUsd not paid in USDC
+    "feesOtherTokensFillCount": 12,
+    "feesUnconvertedFillCount": 0    // fills whose fee could not be valued; not in feesUsd
   },
 
   "funding": {                       // ADR 0030; already inside the PnL

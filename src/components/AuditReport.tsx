@@ -437,11 +437,21 @@ export function AuditReport({
             {fill(AUDIT_UI.tradesCount.text, { count: formatNumber(trades.closingFills) })}
           </Figure>
           <Figure figure="feesUsd" value={formatUsd(trades.feesUsd)} reason={null}>
-            {trades.feesNonUsdcFillCount > 0
-              ? fill(AUDIT_UI.feesNonUsdc.text, {
-                  count: formatNumber(trades.feesNonUsdcFillCount),
-                })
-              : null}
+            {trades.feesOtherTokensFillCount > 0 ? (
+              <span className="block" data-testid="fees-other-tokens">
+                {fill(AUDIT_UI.feesOtherTokens.text, {
+                  usd: formatUsd(trades.feesOtherTokensUsd),
+                  count: formatNumber(trades.feesOtherTokensFillCount),
+                })}
+              </span>
+            ) : null}
+            {trades.feesUnconvertedFillCount > 0 ? (
+              <span className="block" data-testid="fees-unconverted">
+                {fill(AUDIT_UI.feesUnconverted.text, {
+                  count: formatNumber(trades.feesUnconvertedFillCount),
+                })}
+              </span>
+            ) : null}
           </Figure>
           <Figure
             figure="fundingUsd"

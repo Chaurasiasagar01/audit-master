@@ -1,6 +1,6 @@
 # ADR 0015: Fees paid is the sum of `fee`; `builderFee` is not added
 
-- Status: Accepted
+- Status: Accepted, changed by [ADR 0033](0033-fees-in-other-tokens.md) (fees in other tokens are now valued where they can be)
 - Date: 2026-12-20
 - Source: measurement on 2026-12-20; Sagar's answer the same day (open question 19). Replaces the plan's "fee (+ builderFee)".
 

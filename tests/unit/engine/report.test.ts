@@ -82,8 +82,8 @@ describe("buildReport", () => {
     const report = buildReport(
       inputs({ portfolio: sixtyDays(), fills: closingFills(25), btcCandles: btc }),
     );
-    expect(report.schemaVersion).toBe(5);
-    expect(report.methodVersion).toBe("2.2.0");
+    expect(report.schemaVersion).toBe(6);
+    expect(report.methodVersion).toBe("2.3.0");
     expect(report.asOf).toBe(T0 + 60 * DAY);
     expect(report.subject).toEqual({
       address: "0x00000000000000000000000000000000000000aa",
@@ -301,7 +301,10 @@ describe("buildReport", () => {
       winRate: 0.5,
       luckCheck: null,
       feesUsd: 2.5,
-      feesNonUsdcFillCount: 1,
+      feesOtherTokensUsd: 0,
+      feesOtherTokensFillCount: 0,
+      // A perp fill with a fee in a token that is not a dollar token: not valued (ADR 0033).
+      feesUnconvertedFillCount: 1,
     });
     expect(report.flags).toEqual(
       expect.arrayContaining([
