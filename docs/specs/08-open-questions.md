@@ -74,7 +74,7 @@ Still open from the measurements (Priyansh): **22. "After fees" wording.** It is
 
 ## Needs a product decision (Priyansh)
 
-5. **Should the live route be rate-limited per visitor?** The plan covers caching and backing off on 429s, not abuse. Measured: Hyperliquid allows 1,200 weight per minute per IP and one audit at full page budget can use more than that, so concurrent audits of busy accounts will back off and some will fail with `rate_limited`. Without a limit, a script can make the site spend Hyperliquid's goodwill. A limit needs either the host's firewall rules or a small key-value store, which would be the first piece of state in the stack. **Partly met on 2026-12-20 by [ADR 0027](../adr/0027-shared-weight-budget.md):** each server process now keeps to one allowance of 1,200 weight a minute across visitors and the leaderboard, and answers "busy" itself when it is spent. That is per process and limits no visitor, so the question stands.
+5. **Should the live route be rate-limited per visitor?** The plan covers caching and backing off on 429s, not abuse. Measured: Hyperliquid allows 1,200 weight per minute per IP and one audit at full page budget can use more than that, so concurrent audits of busy accounts will back off and some will fail with `rate_limited`. Without a limit, a script can make the site spend Hyperliquid's goodwill. A limit needs either the host's firewall rules or a small key-value store, which would be the first piece of state in the stack. **Partly met on 2026-12-20 by [ADR 0027](../adr/0027-shared-weight-budget.md):** each server process now keeps to one allowance of 1,200 weight a minute across visitors and the leaderboard, and answers "busy" itself when it is spent. **And on 2026-12-21 by [ADR 0028](../adr/0028-per-visitor-limit.md):** each visitor, by IP address, may start 5 new audits at once and one more a minute, with cached reports free. That too is per process. Still open: whether a limit that holds across instances is wanted (the host's firewall or a store), and whether 5 and one a minute are the right figures.
 6. **Fees not paid in USDC.** Fills carry a `feeToken`. Proposed: sum only USDC fees as dollars and report the count of fills with other fee tokens. Alternative: convert at the fill price where the fee token is the traded coin.
 7. **Chart.** The plan says "account-value chart with drawdowns shaded", but drawdowns are defined on the return index. Proposed: draw account value and shade the periods the index is below its peak. Alternative: chart the return index itself.
 8. **Audit pages for leaderboard addresses: live or frozen?** As specified, `/a/<address>` is always live, so its figures can differ from the leaderboard row by up to the time since the snapshot. Proposed: keep live, show "leaderboard figures as of <date>" on the row, and fall back to the frozen report if the live fetch fails. Built as proposed ([ADR 0024](../adr/0024-frozen-report-fallback.md)); still open is whether this is the behaviour wanted.
@@ -110,6 +110,7 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 | Share image content, metadata and caching; the site URL setting | [Web app 5.3](05-web-app.md), [Engineering 7.6](07-engineering.md), [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) |
 | The frozen-report fallback: when, for whom, and how it is marked | [Web app 5.3, 5.6](05-web-app.md), [ADR 0024](../adr/0024-frozen-report-fallback.md) |
 | One weight allowance per server process: 1,200 a minute, spendable at once; wait, then `rate_limited` at the audit's deadline; emptied by a 429 | [ADR 0027](../adr/0027-shared-weight-budget.md) |
+| The per-visitor limit: an IP address, 5 new audits at once and one a minute, only computed audits counted, 429 `too_many_audits` | [ADR 0028](../adr/0028-per-visitor-limit.md), [Web app 5.6](05-web-app.md) |
 | The step formula as written, `FLOW_ESTIMATED_MIN_SHARE` of 1%, and `vaultCreate` and `vaultDistribution` as money movements | [ADR 0026](../adr/0026-flow-adjusted-return.md), spec 03.2 |
 | The live leaderboard: slots, the 5-minute regeneration, pacing, what a row falls back to, the `AUDIT_LEADERBOARD` switch, copies without inputs | [ADR 0025](../adr/0025-live-leaderboard.md) |
 | A failing address stops the snapshot build | [Leaderboard 6.2](06-leaderboard-snapshot.md) |
@@ -119,7 +120,7 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 - ⓘ text for "worst period between readings" (new figure; the other ⓘ texts are in the plan).
 - Verdict templates for each case in [report 4.5](04-report-and-hash.md).
 - Plain-English text for each flag code.
-- Error-state messages.
+- Error-state messages, including the one for a visitor who has started too many new audits (`too_many_audits` in `src/content/errors.ts`).
 - The method page and the list of banned recommendation words.
 - The notice above a frozen report (`frozenNotice` and `frozenRetry` in `src/content/audit.ts`) and the method page's sentence about it.
 - The leaderboard's wording (`src/content/leaderboard.ts`) and the ranking and snapshot paragraphs of the method page.

@@ -38,6 +38,17 @@ export const FORCED_ERROR_ADDRESSES: Readonly<Record<string, AuditErrorCode>> = 
  */
 export const FIXTURES_FAIL_ENV = "AUDIT_FIXTURES_FAIL";
 
+/**
+ * TEST-ONLY. The per-visitor limit (ADR 0028) is off in fixture mode, where
+ * every test comes from one address and there is no Hyperliquid to spare.
+ * This names the one visitor it stays on for, so a test can reach it:
+ *
+ *   AUDIT_FIXTURES_LIMIT_VISITOR=<ip address>
+ *
+ * Read only in fixture mode, and set only on the test server.
+ */
+export const FIXTURES_LIMIT_VISITOR_ENV = "AUDIT_FIXTURES_LIMIT_VISITOR";
+
 function forcedErrors(): Readonly<Record<string, AuditErrorCode>> {
   const forced: Record<string, AuditErrorCode> = { ...FORCED_ERROR_ADDRESSES };
   for (const item of (process.env.AUDIT_FIXTURES_FAIL ?? "").split(",")) {
@@ -78,6 +89,8 @@ export type FixtureMode = {
   cache: ResponseCache;
   client: InfoClient;
   now: () => number;
+  /** The one visitor the per-visitor limit applies to, or null for none. */
+  limitedVisitor: string | null;
 };
 
 /** A client that never reaches the network: a request without a recording is an upstream error. */
@@ -118,5 +131,6 @@ export function fixtureMode(): FixtureMode | null {
     cache: withoutForced(diskCache(path.join(root, "responses")), forced),
     client: offlineClient(forced),
     now: () => manifest.recordedAt,
+    limitedVisitor: process.env.AUDIT_FIXTURES_LIMIT_VISITOR || null,
   };
 }

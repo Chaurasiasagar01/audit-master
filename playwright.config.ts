@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = 3100;
 /** The recorded fixture "account-long-record". No other test audits it live. */
 const FROZEN_FALLBACK_ADDRESS = "0xc965e4fc96e905be274d371a8e502b4dd1a6c698";
+/** The one visitor the per-visitor limit applies to (ADR 0028). tests/e2e/helpers.ts names the same one. */
+const LIMITED_VISITOR = "203.0.113.9";
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -26,6 +28,8 @@ export default defineConfig({
       // One listed address whose live fetch fails, for the frozen-report
       // fallback (ADR 0024). tests/e2e/helpers.ts names the same address.
       AUDIT_FIXTURES_FAIL: `${FROZEN_FALLBACK_ADDRESS}=upstream_error`,
+      // The limit on new audits is off for the tests, except for this visitor.
+      AUDIT_FIXTURES_LIMIT_VISITOR: LIMITED_VISITOR,
     },
     reuseExistingServer: false,
     timeout: 60_000,

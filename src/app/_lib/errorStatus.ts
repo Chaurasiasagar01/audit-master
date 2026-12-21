@@ -7,4 +7,5 @@ export const ERROR_STATUS: Record<AuditErrorCode, number> = {
   no_history: 404,
   rate_limited: 503,
   upstream_error: 502,
+  too_many_audits: 429,
 };

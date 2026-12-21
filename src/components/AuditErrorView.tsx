@@ -14,7 +14,8 @@ export function AuditErrorView({
   master?: string | undefined;
   retryHref: string;
 }) {
-  const retryable = code === "rate_limited" || code === "upstream_error";
+  const retryable =
+    code === "rate_limited" || code === "upstream_error" || code === "too_many_audits";
   return (
     <section
       className="panel mx-auto max-w-2xl border-l-2 border-l-warning p-6 sm:p-8"

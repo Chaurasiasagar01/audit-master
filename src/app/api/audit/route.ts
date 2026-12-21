@@ -26,7 +26,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   try {
     result = await audit(address);
   } catch {
-    // Not one of the spec's five cases: a fault on our side. Already logged by `audit`.
+    // Not one of the spec's cases: a fault on our side. Already logged by `audit`.
     return errorResponse(500, { code: "internal_error", message: "The audit failed." });
   }
 
@@ -54,6 +54,10 @@ export async function GET(request: NextRequest): Promise<Response> {
       message: ERROR_TEXTS[result.code].text,
       ...(result.master === undefined ? {} : { master: result.master }),
     },
-    result.code === "rate_limited" ? { "Retry-After": String(TRANSIENT_ERROR_SECONDS) } : {},
+    result.code === "rate_limited"
+      ? { "Retry-After": String(TRANSIENT_ERROR_SECONDS) }
+      : result.retryAfterSeconds === undefined
+        ? {}
+        : { "Retry-After": String(result.retryAfterSeconds) },
   );
 }

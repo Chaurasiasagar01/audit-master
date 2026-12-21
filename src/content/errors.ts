@@ -13,6 +13,10 @@ export const ERROR_TEXTS: Record<AuditErrorCode, Copy> = {
   no_history: fromPlan("No trading history found for this address."),
   rate_limited: fromPlan("Hyperliquid is busy. Try again in a minute."),
   upstream_error: fromPlan("Couldn't reach Hyperliquid."),
+  // ADR 0028: the visitor's own allowance of new audits is spent. One comes back within a minute.
+  too_many_audits: placeholder(
+    "You have started several new audits in a short time. Try again in a minute.",
+  ),
 };
 
 export const ERROR_UI = {

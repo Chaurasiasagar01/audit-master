@@ -29,8 +29,9 @@ Per-visitor rate limiting (question 5) is a separate decision that is still Priy
 
 ## Consequences
 
+- **Corrected on 2026-12-21 by [ADR 0028](0028-per-visitor-limit.md):** as first built, the budget was module state, and Next gives pages and route handlers separate copies of a module. The audit page and the API route each had a full budget. It is now held once per process.
 - **It is per process, not per site.** Two function instances each have a full budget, and a new instance starts with one. If instances share an outgoing IP address, together they can still pass Hyperliquid's limit. It softens the problem; it does not close question 5.
-- **It does not limit visitors.** A script requesting new addresses still makes the site spend its whole allowance. What changes is that the site queues and then answers "busy" itself, and stops sending requests Hyperliquid would refuse.
+- **It does not limit visitors.** (Since 2026-12-21 [ADR 0028](0028-per-visitor-limit.md) does, per process.) A script requesting new addresses still makes the site spend its whole allowance. What changes is that the site queues and then answers "busy" itself, and stops sending requests Hyperliquid would refuse.
 - A lone audit is as fast as before until the process has spent 1,200 in a burst. After that it proceeds at 20 weight a second, so a very busy address audited right after another can now end in "busy" where it would have been sent and possibly refused.
 - A leaderboard audit that is held back is retried at the next regeneration, and its row shows the previous figures meanwhile (ADR 0025).
 - **Not verified against Hyperliquid**: that a burst of 1,200 followed by 1,200 a minute is accepted. The extra weight per returned item is an estimate (ADR 0025).

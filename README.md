@@ -59,7 +59,9 @@ One app on Vercel, no database and no secrets.
 
 - `NEXT_PUBLIC_SITE_URL` must be set to the public origin, or link previews point at localhost.
 - `AUDIT_LEADERBOARD=live` must be set, or the leaderboard is the latest daily copy and never refreshes.
-- `AUDIT_FIXTURES_DIR` and `AUDIT_FIXTURES_FAIL` must never be set. They are for tests.
+- `AUDIT_FIXTURES_DIR`, `AUDIT_FIXTURES_FAIL` and `AUDIT_FIXTURES_LIMIT_VISITOR` must never be set. They are for tests.
+
+A visitor may start 5 new audits at once and one more each minute; cached reports are free (ADR 0028). The count is by IP address and is kept in each server process.
 
 ## Where things are
 
