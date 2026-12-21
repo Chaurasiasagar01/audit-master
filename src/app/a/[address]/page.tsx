@@ -35,14 +35,19 @@ export const maxDuration = 60;
  */
 export async function generateMetadata({ params }: PageProps<"/a/[address]">): Promise<Metadata> {
   const { address } = await params;
-  const title = isAddress(address)
-    ? fill(AUDIT_UI.pageTitle.text, { address: shortAddress(address.toLowerCase()) })
-    : AUDIT_UI.pageTitleInvalid.text;
+  // A listed address is titled by its name on the list, any other by its address (ADR 0036).
+  const agent = isAddress(address) ? listedAgent(address) : null;
+  const title =
+    agent !== null
+      ? fill(AUDIT_UI.pageTitleListed.text, { name: agent.name })
+      : isAddress(address)
+        ? fill(AUDIT_UI.pageTitle.text, { address: shortAddress(address.toLowerCase()) })
+        : AUDIT_UI.pageTitleInvalid.text;
   const result = await audit(address);
   const content = shareImageContent(address, result);
   // ADR 0031: only a listed address's audit page is indexable, and only when it shows a report.
   const indexable = auditPageIndexable({
-    listed: isAddress(address) && listedAgent(address) !== null,
+    listed: agent !== null,
     hasReport: result.ok,
     allowed: indexingAllowed(),
   });

@@ -53,7 +53,7 @@ Rules added while building the share image **[Proposed]** ([ADR 0021](../adr/002
 
 - The image shows those four things and nothing else: no figures, no rank, no chart, no logo. It is drawn in the site's theme. **[Decided]** ([ADR 0022](../adr/0022-visual-theme.md))
 - Every state is an image, answered `200`: for an error state the sentence is the error sentence of 5.6 and there is no verdict; for a malformed address there is no address.
-- The page's metadata carries `og:image` and `twitter:image` (both the image route, as absolute URLs), a large-image card, a title and a description. The description is the verdict sentence, or the error sentence. The page stays `noindex`.
+- The page's metadata carries `og:image` and `twitter:image` (both the image route, as absolute URLs), a large-image card, a title and a description. The title is the agent's name for a listed address and the shortened address for any other ([ADR 0036](../adr/0036-agent-name-in-title.md)). The description is the verdict sentence, or the error sentence. The page stays `noindex`.
 - Absolute URLs are built from the site URL setting (7.6).
 - The image reads the page's cached report and adds no upstream request.
 

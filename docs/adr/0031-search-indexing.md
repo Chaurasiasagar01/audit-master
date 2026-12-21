@@ -18,7 +18,7 @@ Every audit page was `noindex`, and the site had no `robots.txt` and no sitemap.
 6. **`/sitemap.xml`** lists exactly the indexable pages, with no dates.
 7. **A deployment that is not the public site is not indexed at all:** when `VERCEL_ENV` is `preview` or `development`, `robots.txt` disallows everything, the sitemap is empty and every page is `noindex`.
 8. Absolute addresses come from `NEXT_PUBLIC_SITE_URL`, like the link previews.
-9. Page titles and descriptions are unchanged.
+9. Page titles and descriptions are unchanged. (Changed by [ADR 0036](0036-agent-name-in-title.md) on 2026-12-21: a listed address's page is titled by the agent's name.)
 
 The rules are in `src/lib/indexing.ts`.
 
@@ -34,6 +34,6 @@ The rules are in `src/lib/indexing.ts`.
 - **A crawler that visits a listed address while its audit is failing sees `noindex`** and may drop the page until it next visits. The daily copy stands in for a failed fetch ([ADR 0024](0024-frozen-report-fallback.md)), so this needs both to fail.
 - A crawler is a visitor: its new audits count against the per-visitor limit ([ADR 0028](0028-per-visitor-limit.md)), and a refused one is `noindex` like any error.
 - The sitemap is built with the site, so a new listed address appears in it at the next deployment, which is also when it appears on the leaderboard.
-- An audit page's title is still the shortened address. A search for an agent's name finds the page only through the name on the leaderboard and the vault name on the page.
+- An audit page's title was still the shortened address, until [ADR 0036](0036-agent-name-in-title.md).
 - While the site is on a `.vercel.app` address ([open question 15](../specs/08-open-questions.md)), that is the address that gets indexed. Moving to another domain later needs redirects.
 - **Verified** with Playwright against the fixture build. **Not verified:** the preview rule on a real preview deployment, and anything a search engine does with it.
