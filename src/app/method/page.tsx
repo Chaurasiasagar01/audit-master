@@ -32,7 +32,10 @@ import { FLAG_CODES } from "@/engine/report";
 import { fill, formatNumber } from "@/lib/format";
 import { dailyCopies } from "@/snapshot/published";
 
-export const metadata: Metadata = { title: METHOD_TEXT.title.text };
+export const metadata: Metadata = {
+  title: METHOD_TEXT.title.text,
+  alternates: { canonical: "/method" },
+};
 
 const percent = (fraction: number) => `${formatNumber(fraction * 100)}%`;
 

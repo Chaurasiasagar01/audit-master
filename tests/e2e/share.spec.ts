@@ -94,8 +94,8 @@ test("audit page: og:image is an absolute URL that resolves to the share image",
     `Quartermaster | Agent Audit · 0xb865…8980 · ${verdict} · Not financial advice, past data only.`,
   );
 
-  // Still noindex (spec 05.7).
-  await expect(page.locator(named("robots"))).toHaveAttribute("content", /noindex/);
+  // A listed address showing a report is indexable (ADR 0031).
+  await expect(page.locator(named("robots"))).toHaveAttribute("content", "index, follow");
 });
 
 test("an error page has preview metadata too, with the error sentence and no verdict", async ({

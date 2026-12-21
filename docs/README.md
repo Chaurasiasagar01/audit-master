@@ -61,6 +61,7 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0028](adr/0028-per-visitor-limit.md) | Each visitor has an allowance of new audits, kept in the server process | Proposed |
 | [0029](adr/0029-analytics-and-error-monitoring.md) | Page analytics from the host; errors as structured lines in the server log | Proposed |
 | [0030](adr/0030-funding-figure.md) | Funding is its own figure, beside the profit and never inside a sum | Proposed |
+| [0031](adr/0031-search-indexing.md) | Search engines may index the three static pages and the listed addresses' audits | Proposed |
 
 ## Architecture
 

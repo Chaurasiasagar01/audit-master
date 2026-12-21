@@ -61,7 +61,8 @@ test("a long record: every figure, flags, chart, BTC comparison and one hash eve
     "Lost 20.6% after fees since August 2026, and fell 70.1% from its high along the way.",
   );
   await expect(page.getByTestId("subject-address")).toHaveText(address);
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  // A listed address showing a report is indexable (ADR 0031).
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
 
   for (const key of [...FIGURES, "worstPeriod"]) await expect(figure(page, key)).toBeVisible();
   await expect(figure(page, "return")).toContainText("−20.6%");
