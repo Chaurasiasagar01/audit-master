@@ -36,7 +36,7 @@ Order on the page:
 5. BTC comparison. **[Plan]**
 6. Share button, JSON download, and the report's SHA-256 hash. **[Plan]**
 
-For a vault: name, leader and description above the figures. **[Plan: fields from `vaultDetails`]**
+For a vault: name, leader, follower count and description above the figures. **[Plan: fields from `vaultDetails`]** The follower count is the listed holders with a share, without the leader; when Hyperliquid's list is full it is shown with a plus sign and a note that there may be more. **[Proposed]** ([ADR 0032](../adr/0032-vault-follower-count.md))
 
 For an address on the list with a sourced claim: the label "Describes itself as AI-driven", linking to the source. **[Plan: "we link the source of every claim"; wording from the handover of 2026-12-20]** The site reports the claim and does not assert it.
 

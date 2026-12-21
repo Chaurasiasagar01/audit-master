@@ -24,6 +24,7 @@ import {
   SHORT_RECORD_MIN_DAYS,
   STITCH_WINDOWS,
   TIMELINE_EVENTS_MAX,
+  VAULT_FOLLOWERS_LIST_MAX,
   WORST_WEEK_DAYS,
 } from "@/engine/constants";
 import { TIMELINE_KINDS } from "@/engine/timeline";
@@ -55,6 +56,7 @@ const SLOTS = {
   btcFall: percent(BTC_FALL_THRESHOLD),
   feeToken: FEE_TOKEN_USD,
   liveFills: formatNumber(LIVE_FILLS_MAX_PAGES * FILLS_PAGE_SIZE),
+  followersMax: VAULT_FOLLOWERS_LIST_MAX,
   liveFunding: formatNumber(LIVE_FUNDING_MAX_PAGES * FUNDING_PAGE_SIZE),
   ledgerEvents: formatNumber(LEDGER_MAX_PAGES * LEDGER_PAGE_SIZE),
   timelineEvents: formatNumber(TIMELINE_EVENTS_MAX),
@@ -91,6 +93,11 @@ const CONSTANTS: ReadonlyArray<[name: string, value: string, use: string]> = [
   ["WORST_WEEK_DAYS", `${WORST_WEEK_DAYS} days`, t.constantUses.weekDays.text],
   ["BTC_FALL_THRESHOLD", percent(BTC_FALL_THRESHOLD), t.constantUses.btcFall.text],
   ["FEE_TOKEN_USD", FEE_TOKEN_USD, t.constantUses.feeToken.text],
+  [
+    "VAULT_FOLLOWERS_LIST_MAX",
+    `${VAULT_FOLLOWERS_LIST_MAX} holders`,
+    t.constantUses.followersMax.text,
+  ],
   [
     "LIVE_FILLS_MAX_PAGES × FILLS_PAGE_SIZE",
     `${LIVE_FILLS_MAX_PAGES} × ${formatNumber(FILLS_PAGE_SIZE)} = ${formatNumber(

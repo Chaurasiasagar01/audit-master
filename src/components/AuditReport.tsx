@@ -8,6 +8,7 @@ import {
   BTC_FALL_THRESHOLD,
   SHORT_RECORD_MIN_CLOSING_FILLS,
   SHORT_RECORD_MIN_DAYS,
+  VAULT_FOLLOWERS_LIST_MAX,
 } from "@/engine/constants";
 import { LEADERBOARD_UI } from "@/content/leaderboard";
 import { TIMELINE_UI } from "@/content/timeline";
@@ -282,6 +283,18 @@ export function AuditReport({
             >
               {subject.vault.leader}
             </Link>
+          </p>
+          {/* How many hold a share; a full list is a lower bound (ADR 0032). */}
+          <p className="mt-1 text-sm" data-testid="vault-followers">
+            {AUDIT_UI.vaultFollowers.text}:{" "}
+            {subject.vault.followers === null
+              ? AUDIT_UI.vaultFollowersNone.text
+              : subject.vault.followersCapped
+                ? fill(AUDIT_UI.vaultFollowersCapped.text, {
+                    count: formatNumber(subject.vault.followers),
+                    max: formatNumber(VAULT_FOLLOWERS_LIST_MAX),
+                  })
+                : formatNumber(subject.vault.followers)}
           </p>
           {subject.vault.description ? (
             <p className="mt-3 max-w-3xl text-sm leading-relaxed whitespace-pre-line text-muted-foreground">

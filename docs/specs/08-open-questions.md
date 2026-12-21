@@ -86,7 +86,7 @@ Still open from the measurements (Priyansh): **22. "After fees" wording.** It is
 14. **Settled on 2026-12-20: cadence.** The leaderboard is live and a copy is saved daily ([ADR 0025](../adr/0025-live-leaderboard.md)).
 15. **Settled on 2026-12-20: domain and Vercel project.** Priyansh's Vercel account, project `agent-audit`, a `.vercel.app` address for now, moving under quartermasterlabs.com later. `NEXT_PUBLIC_SITE_URL` is set to the address; nothing else names it.
 16. **Funding as its own figure.** Built on 2026-12-21 with proposed rules ([ADR 0030](../adr/0030-funding-figure.md)): the net of the funding payments an audit reads, beside the fees, already inside the profit and never added to it. Still open: whether that is the figure wanted, and its wording. As raised: the summary promises what the account "made after fees and funding", and funding is fetched, but the metrics table has no funding row. Add one, or leave funding inside the PnL?
-17. **Vault follower count.** The plan lists "followers" among the vault details, but the API's follower list stopped at 100 rows. Show "100+", or leave it out?
+17. **Vault follower count.** Built on 2026-12-21 with proposed rules ([ADR 0032](../adr/0032-vault-follower-count.md)): the listed holders with a share, without the leader, and "99+" with a note when the list is full. Still open: whether that is the wording wanted. As raised: the plan lists "followers" among the vault details, but the API's follower list stopped at 100 rows. Show "100+", or leave it out?
 
 ## Proposed rules awaiting a yes
 
@@ -110,6 +110,7 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 | Share image content, metadata and caching; the site URL setting | [Web app 5.3](05-web-app.md), [Engineering 7.6](07-engineering.md), [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) |
 | The frozen-report fallback: when, for whom, and how it is marked | [Web app 5.3, 5.6](05-web-app.md), [ADR 0024](../adr/0024-frozen-report-fallback.md) |
 | One weight allowance per server process: 1,200 a minute, spendable at once; wait, then `rate_limited` at the audit's deadline; emptied by a 429 | [ADR 0027](../adr/0027-shared-weight-budget.md) |
+| The vault follower count: who counts, a full list as a lower bound, `null` without a list; report schema 5 | [ADR 0032](../adr/0032-vault-follower-count.md) |
 | Search indexing: what is indexable, `noindex` for an error state, canonical addresses, nothing indexed on a preview deployment | [ADR 0031](../adr/0031-search-indexing.md), [Web app 5.7](05-web-app.md) |
 | The funding figure: net of the retrieved payments, `null` with no fill, never added to the profit; report schema 4 | [ADR 0030](../adr/0030-funding-figure.md), [Metrics 3.6](03-metrics.md) |
 | Analytics from the host, page views only; faults as log lines, with a report route for the browser's (same origin, 8,000 bytes, 60 a minute) | [ADR 0029](../adr/0029-analytics-and-error-monitoring.md) |

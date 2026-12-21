@@ -26,6 +26,7 @@ import { round6 } from "./round";
 import { resolutionOf, stitchReadings } from "./stitch";
 import { buildTimeline, type Timeline } from "./timeline";
 import { tradeFigures } from "./trades";
+import { vaultFollowers } from "./vault";
 import { buildVerdict, type Verdict } from "./verdict";
 
 export type FlagCode =
@@ -70,7 +71,15 @@ export type Report = {
   subject: {
     address: string;
     kind: SubjectKind;
-    vault: { name: string; leader: string; description: string } | null;
+    vault: {
+      name: string;
+      leader: string;
+      description: string;
+      /** Followers holding a share, among those listed; null when no list came (ADR 0032). */
+      followers: number | null;
+      /** The list was full: there may be more followers than `followers`. */
+      followersCapped: boolean;
+    } | null;
   };
   record: {
     start: number | null;
@@ -295,6 +304,7 @@ export function buildReport(inputs: AuditInputs): Report {
     };
   }
 
+  const followers = inputs.vault === null ? null : vaultFollowers(inputs.vault);
   const funding = fundingFigures(inputs.fills, inputs.funding, inputs.fundingComplete);
 
   const reconciliation = reconcile(
@@ -320,6 +330,8 @@ export function buildReport(inputs: AuditInputs): Report {
               name: inputs.vault.name,
               leader: inputs.vault.leader.toLowerCase(),
               description: inputs.vault.description,
+              followers: followers!.count,
+              followersCapped: followers!.capped,
             },
     },
     record,

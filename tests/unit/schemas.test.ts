@@ -139,4 +139,27 @@ describe("schemas fail loudly on a mismatch", () => {
     ).toBe(false);
     expect(userRoleSchema.safeParse({}).success).toBe(false);
   });
+
+  it("takes a vault with or without a follower list, and refuses a malformed one (ADR 0032)", () => {
+    const vault = {
+      name: "V",
+      vaultAddress: "0x00000000000000000000000000000000000000aa",
+      leader: "0x00000000000000000000000000000000000000bb",
+      description: "",
+      portfolio: portfolio(),
+    };
+    expect(vaultDetailsSchema.safeParse(vault).success).toBe(true);
+    const rows = [
+      { user: "Leader", vaultEquity: "10.0", daysFollowing: 3 },
+      { user: "0x00000000000000000000000000000000000000cc", vaultEquity: "0.0" },
+    ];
+    const parsed = vaultDetailsSchema.safeParse({ ...vault, followers: rows });
+    expect(parsed.success).toBe(true);
+    // Fields the count does not use are kept, so the raw inputs stay raw.
+    expect(parsed.data?.followers?.[0]).toMatchObject({ daysFollowing: 3 });
+    expect(
+      vaultDetailsSchema.safeParse({ ...vault, followers: [{ user: "Leader", vaultEquity: 10 }] })
+        .success,
+    ).toBe(false);
+  });
 });

@@ -79,6 +79,12 @@ export const METHOD_TEXT = {
       ),
     },
     {
+      title: placeholder("A vault's follower count"),
+      body: placeholder(
+        "A follower is an address on Hyperliquid's list for the vault that holds a share worth more than zero. The leader's own share is not counted. Hyperliquid lists at most {followersMax} holders, the leader among them, so for a vault with a full list the count is the least it can be, and is shown with a plus sign. It is the count at the time of the audit, not a history.",
+      ),
+    },
+    {
       title: placeholder("Early PnL"),
       body: placeholder(
         "Hyperliquid's history does not start at the first trade. It starts up to about a week later, and the PnL made before then has no account value to divide by. That PnL is in the dollar profit and not in the percentage return, so the two can disagree, even in sign.",
@@ -161,6 +167,9 @@ export const METHOD_TEXT = {
     feeToken: placeholder("Only fees in this token are summed as dollars."),
     liveFills: placeholder(
       "The most fills an audit reads, on the audit page and on the leaderboard.",
+    ),
+    followersMax: placeholder(
+      "The most holders Hyperliquid lists for a vault, the leader among them.",
     ),
     liveFunding: placeholder(
       "The most funding payments an audit reads, on the audit page and on the leaderboard.",
@@ -295,6 +304,18 @@ export const RECONCILIATION_EVIDENCE = {
 export type ChangelogEntry = { version: string; date: string; changes: Copy[] };
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    version: "2.2.0",
+    date: "2026-12-21",
+    changes: [
+      placeholder(
+        "Added a vault's follower count to its report (report schema 5). Hyperliquid lists at most 100 holders of a vault, so for a larger vault the count is a lower bound and is shown with a plus sign.",
+      ),
+      placeholder(
+        "inputsHash now covers a vault's follower list, so every vault's report hash changed. An account's changed too, because the schema version is part of the report. No figure changed.",
+      ),
+    ],
+  },
   {
     version: "2.1.0",
     date: "2026-12-21",

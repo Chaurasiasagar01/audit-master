@@ -12,6 +12,12 @@ export const AUDIT_UI = {
   kindVault: placeholder("Vault audit"),
   asOf: placeholder("Data up to {date}"),
   vaultLeader: placeholder("Leader"),
+  // ADR 0032: the follower count, and what it is when Hyperliquid's list is full.
+  vaultFollowers: placeholder("Followers"),
+  vaultFollowersCapped: placeholder(
+    "{count}+ (Hyperliquid lists at most {max} holders, so there may be more)",
+  ),
+  vaultFollowersNone: placeholder("n/a (Hyperliquid sent no follower list)"),
   vaultHeading: placeholder("Vault"),
   notesHeading: placeholder("Notes on this record"),
   figuresHeading: placeholder("Figures"),

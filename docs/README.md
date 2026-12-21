@@ -62,6 +62,7 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0029](adr/0029-analytics-and-error-monitoring.md) | Page analytics from the host; errors as structured lines in the server log | Proposed |
 | [0030](adr/0030-funding-figure.md) | Funding is its own figure, beside the profit and never inside a sum | Proposed |
 | [0031](adr/0031-search-indexing.md) | Search engines may index the three static pages and the listed addresses' audits | Proposed |
+| [0032](adr/0032-vault-follower-count.md) | A vault's follower count is the listed holders, and a full list is a lower bound | Proposed |
 
 ## Architecture
 

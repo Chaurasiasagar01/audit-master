@@ -60,7 +60,7 @@ Request: `{"type":"vaultDetails","vaultAddress":"<address>"}`.
 
 Fields seen: `name`, `vaultAddress`, `leader`, `description`, `portfolio` (same eight windows as above), `apr`, `followerState`, `leaderFraction`, `leaderCommission`, `followers`, `maxDistributable`, `maxWithdrawable`, `isClosed`, `relationship`, `allowDeposits`, `alwaysCloseOnWithdraw`.
 
-- `followers` held 100 rows for HLP, one of them with `user: "Leader"` rather than an address. The list is therefore not a reliable follower count.
+- `followers` held 100 rows for HLP, one of them with `user: "Leader"` rather than an address. Measured again on 2026-12-21 on the 17 listed vaults: every list has exactly one "Leader" row, none has more than 100 rows (six have exactly 100), and lists that are not full keep followers who have withdrawn everything, with an equity of zero. The list is therefore an exact count below 100 rows and a lower bound at 100. ([ADR 0032](../adr/0032-vault-follower-count.md))
 
 ### `userFillsByTime`
 

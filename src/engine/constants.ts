@@ -5,9 +5,9 @@
  */
 
 /** Changes when the report's shape changes. */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 /** Changes when any definition or constant changes. */
-export const METHOD_VERSION = "2.1.0";
+export const METHOD_VERSION = "2.2.0";
 
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
@@ -67,6 +67,12 @@ export const LEDGER_MAX_PAGES = 5;
 
 /** The report lists at most this many events, the latest of those retrieved. Totals cover all. */
 export const TIMELINE_EVENTS_MAX = 500;
+
+/**
+ * `vaultDetails` lists at most this many followers, the leader among them.
+ * [Measured 2026-12-21] A full list means "this many or more" (ADR 0032).
+ */
+export const VAULT_FOLLOWERS_LIST_MAX = 100;
 
 /** Changes when the shape of leaderboard.json changes (spec 06.3). */
 export const LEADERBOARD_SCHEMA_VERSION = 1;

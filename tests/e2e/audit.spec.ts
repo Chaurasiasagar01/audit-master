@@ -147,6 +147,8 @@ test("a good vault: name, leader and description above the figures; a loss", asy
   await expect(vault).toContainText("korea wins again");
   await expect(vault).toContainText("0xd4ed6f78ee9540aa95a41939cf346830165bb75b");
   await expect(vault).toContainText("ai, crypto, and macro winners losers");
+  // The follower count: listed addresses holding a share, without the leader (ADR 0032).
+  await expect(page.getByTestId("vault-followers")).toHaveText("Followers: 10");
   // The vault block comes before the figures.
   expect(
     await vault.evaluate(
@@ -179,6 +181,9 @@ test("a short record: the badge, the reason, and figures still shown", async ({ 
   await expect(page.getByTestId("badges")).toContainText("fewer than 20 closing fills");
   await expect(page.getByTestId("verdict")).toContainText("Short record:");
   await expect(page.getByTestId("vault")).toContainText("Hyperliquidity Provider (HLP)");
+  // A full list is a lower bound, and says so.
+  await expect(page.getByTestId("vault-followers")).toContainText("Followers: 99+");
+  await expect(page.getByTestId("vault-followers")).toContainText("at most 100 holders");
 
   await expect(figure(page, "return")).toContainText("+247.1%");
   // The ledger read for this vault ends in 2023, so later deposits are dated by estimate.

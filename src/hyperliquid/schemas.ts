@@ -82,6 +82,8 @@ export const vaultDetailsSchema = z.looseObject({
   leader: addressString,
   description: z.string(),
   portfolio: portfolioSchema,
+  // Optional: the follower count is not worth failing an audit for (ADR 0032).
+  followers: z.array(z.looseObject({ user: z.string(), vaultEquity: decimalString })).optional(),
 });
 
 export const fillSchema = z.looseObject({
