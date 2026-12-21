@@ -24,7 +24,7 @@ Observed on 2026-12-20. The fetch layer validates every response against a schem
 
 Request: `{"type":"portfolio","user":"<address>"}`.
 
-Response: an array of `[windowName, window]` pairs for `day`, `week`, `month`, `allTime`, `perpDay`, `perpWeek`, `perpMonth`, `perpAllTime`.
+Response: an array of `[windowName, window]` pairs for `day`, `week`, `month`, `allTime`, `perpDay`, `perpWeek`, `perpMonth`, `perpAllTime`. The audit keeps the first four and drops the `perp` ones ([ADR 0034](../adr/0034-perp-windows-dropped.md)).
 
 Each window: `{ accountValueHistory: [[tsMs, "decimal"], ...], pnlHistory: [[tsMs, "decimal"], ...], vlm: "decimal" }`.
 

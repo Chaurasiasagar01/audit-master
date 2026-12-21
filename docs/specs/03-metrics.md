@@ -8,7 +8,7 @@ Every figure is computed the same way for every address. **[Plan]** The engine f
 
 The headline figures use the non-perp windows of `portfolio` (`allTime`, `month`, `week`, `day`), which cover the account as a whole. **[Plan: "v1 audits the account as a whole"]** For a vault, the series comes from `vaultDetails.portfolio`. **[Decided]** ([ADR 0010](../adr/0010-vault-subject.md))
 
-The plan also names `perpAllTime`. It is fetched and kept in the inputs, but no v1 figure is defined on it. **[Proposed]** (open question 9)
+The plan also names `perpAllTime`. No figure is defined on it, and since method 2.4.0 the four perps-only windows are not kept in the inputs. **[Decided]** by the handover for milestone 7 ([ADR 0034](../adr/0034-perp-windows-dropped.md))
 
 ### Stitching **[Decided]** ([ADR 0004](../adr/0004-stitched-history-resolution.md))
 

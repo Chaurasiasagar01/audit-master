@@ -20,7 +20,7 @@ See [ADR 0007](../adr/0007-report-hashing.md).
 
 | Hash | Over what | Where it appears |
 | --- | --- | --- |
-| `inputsHash` | SHA-256 of the canonical JSON of the raw inputs (every API response a figure is built from, after paging and de-duplication). Since method 1.1.0 this includes the ledger, which the return index (since 2.0.0) and the event timeline are built from. Since 2.2.0 it includes a vault's follower list ([ADR 0032](../adr/0032-vault-follower-count.md)). **[Proposed]** ([ADR 0023](../adr/0023-event-timeline.md)) | Inside the report **[Plan: "each report carries a hash of its inputs"]** |
+| `inputsHash` | SHA-256 of the canonical JSON of the raw inputs (every API response a figure is built from, after paging and de-duplication). Since method 1.1.0 this includes the ledger, which the return index (since 2.0.0) and the event timeline are built from. Since 2.2.0 it includes a vault's follower list ([ADR 0032](../adr/0032-vault-follower-count.md)). Since 2.4.0 it leaves out the perps-only windows of the portfolio ([ADR 0034](../adr/0034-perp-windows-dropped.md)). **[Proposed]** ([ADR 0023](../adr/0023-event-timeline.md)) | Inside the report **[Plan: "each report carries a hash of its inputs"]** |
 | Report hash | SHA-256 of the canonical report bytes, which are exactly the downloadable file | On the audit page next to the download, and in the `X-Report-SHA256` response header **[Plan: "downloadable JSON report with its SHA-256 hash"]** |
 | Snapshot hash | SHA-256 of the canonical leaderboard snapshot file | On `/leaderboard`, on `/method`, and in the repo **[Plan; "site and repo only" Decided]** |
 
@@ -42,7 +42,7 @@ Field names are final for `schemaVersion: 6` once this spec is accepted. Version
 ```jsonc
 {
   "schemaVersion": 6,
-  "methodVersion": "2.3.0",
+  "methodVersion": "2.4.0",
   "asOf": 1797742831028,
   "inputsHash": "<sha256 hex>",
 

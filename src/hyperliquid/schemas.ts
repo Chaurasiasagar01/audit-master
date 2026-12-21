@@ -56,8 +56,13 @@ const portfolioWindow = z
     }
   });
 
-/** The windows the engine stitches (spec 03.1). They must all be present. */
+/**
+ * The windows the engine stitches (spec 03.1). They must all be present, and
+ * they are the only ones kept: Hyperliquid also returns `perpDay`, `perpWeek`,
+ * `perpMonth` and `perpAllTime`, which no figure reads (ADR 0034).
+ */
 export const REQUIRED_PORTFOLIO_WINDOWS = ["day", "week", "month", "allTime"] as const;
+const KEPT_WINDOWS: ReadonlySet<string> = new Set(REQUIRED_PORTFOLIO_WINDOWS);
 
 export const portfolioSchema = z
   .array(z.tuple([z.string(), portfolioWindow]))
@@ -74,7 +79,9 @@ export const portfolioSchema = z
     if (base !== undefined && base.accountValueHistory.length === 0) {
       context.addIssue({ code: "custom", message: 'the "allTime" window has no readings' });
     }
-  });
+  })
+  // In the order returned, so the inputs do not depend on anything but the answer.
+  .transform((windows) => windows.filter(([name]) => KEPT_WINDOWS.has(name)));
 
 export const vaultDetailsSchema = z.looseObject({
   name: z.string(),

@@ -308,6 +308,18 @@ export type ChangelogEntry = { version: string; date: string; changes: Copy[] };
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.4.0",
+    date: "2026-12-21",
+    changes: [
+      placeholder(
+        "An audit no longer keeps Hyperliquid's perps-only history (the perpDay, perpWeek, perpMonth and perpAllTime series). No figure was ever computed from it: the audit covers the whole account.",
+      ),
+      placeholder(
+        "inputsHash no longer covers those series, so every report hash changed. No figure changed.",
+      ),
+    ],
+  },
+  {
     version: "2.3.0",
     date: "2026-12-21",
     changes: [
