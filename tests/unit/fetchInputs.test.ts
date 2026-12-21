@@ -128,11 +128,13 @@ describe("fetchInputs on recorded fixtures (no network)", () => {
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
   });
 
-  it("lifts the vault's portfolio out of vaultDetails and drops followers", async () => {
+  it("lifts the vault's portfolio out of vaultDetails and keeps the follower list", async () => {
     const inputs = await loadFixtureInputs("vault-hlp");
     expect(inputs.vault?.name).toBe("Hyperliquidity Provider (HLP)");
     expect(inputs.vault).not.toHaveProperty("portfolio");
-    expect(inputs.vault).not.toHaveProperty("followers");
+    // 100 rows: the list is full, and one row is the leader (ADR 0032).
+    expect(inputs.vault?.followers).toHaveLength(100);
+    expect(inputs.vault?.followers?.filter((row) => row.user === "Leader")).toHaveLength(1);
     expect(inputs.fills).toEqual([]);
     expect(inputs.fundingComplete).toBe(false);
   });

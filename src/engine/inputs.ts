@@ -77,12 +77,20 @@ export type UserRole = {
   data?: { user?: string | undefined; master?: string | undefined } | undefined;
 };
 
-/** `vaultDetails` without `portfolio` (lifted to `AuditInputs.portfolio`) and without `followers`. */
+/**
+ * One row of a vault's follower list. `user` is an address, or the word
+ * "Leader" for the leader's own share. Other fields are kept as returned.
+ */
+export type VaultFollower = { user: string; vaultEquity: string; [field: string]: unknown };
+
+/** `vaultDetails` without `portfolio` (lifted to `AuditInputs.portfolio`). */
 export type VaultMeta = {
   name: string;
   vaultAddress: string;
   leader: string;
   description: string;
+  /** At most 100 rows, the leader among them (ADR 0032). Absent if Hyperliquid sends none. */
+  followers?: VaultFollower[] | undefined;
 };
 
 export type SubjectKind = "account" | "vault";

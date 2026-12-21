@@ -216,8 +216,8 @@ export async function fetchInputs(
       { type: "vaultDetails", vaultAddress: address },
       vaultDetailsSchema,
     );
-    // The portfolio is lifted out; `followers` is dropped (not a reliable count, spec 02).
-    const { portfolio: vaultPortfolio, followers: _followers, ...meta } = details;
+    // The portfolio is lifted out; the rest, with the follower list, stays as returned.
+    const { portfolio: vaultPortfolio, ...meta } = details;
     portfolio = vaultPortfolio;
     vault = meta;
   } else {
