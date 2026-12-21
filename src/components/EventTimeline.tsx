@@ -25,7 +25,7 @@ const DOT: Record<TimelineKind, string> = {
  * without JavaScript like the rest of the report.
  */
 export function EventTimeline({ timeline }: { timeline: Timeline }) {
-  const { eventsCount, eventsFrom, eventsTo, eventsCapped, totals, events } = timeline;
+  const { eventsCount, eventsFrom, eventsTo, eventsCapped, eventsGap, totals, events } = timeline;
   const count = formatNumber(eventsCount);
   const kinds = TIMELINE_KINDS.filter((kind) => totals[kind].count > 0);
 
@@ -43,7 +43,14 @@ export function EventTimeline({ timeline }: { timeline: Timeline }) {
               from: formatDate(eventsFrom),
               to: formatDate(eventsTo),
             })}
-        {eventsCapped ? ` ${fill(t.capped.text, { count })}` : null}
+        {eventsGap !== null
+          ? ` ${fill(t.cappedWithLatest.text, {
+              from: formatDate(eventsGap[0]),
+              to: formatDate(eventsGap[1]),
+            })}`
+          : eventsCapped
+            ? ` ${fill(t.capped.text, { count })}`
+            : null}
         {events.length < eventsCount
           ? ` ${fill(t.listed.text, { shown: formatNumber(events.length), count })}`
           : null}

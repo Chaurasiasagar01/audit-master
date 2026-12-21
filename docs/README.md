@@ -53,7 +53,7 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0020](adr/0020-ledger-not-in-inputs-hash.md) | `inputsHash` does not cover the ledger | Superseded by 0023 |
 | [0021](adr/0021-snapshot-layout-and-share-image.md) | How the snapshot is stored and tested, and how the share image is made | Proposed |
 | [0022](adr/0022-visual-theme.md) | One dark theme in the Hyperliquid palette | Accepted |
-| [0023](adr/0023-event-timeline.md) | The event timeline is part of the report, built from the ledger | Proposed, changed by 0026 (the ledger also dates money movements) |
+| [0023](adr/0023-event-timeline.md) | The event timeline is part of the report, built from the ledger | Proposed, changed by 0026 (the ledger also dates money movements) and 0035 (the latest events) |
 | [0024](adr/0024-frozen-report-fallback.md) | A listed address falls back to its frozen report when the live fetch fails | Proposed |
 | [0025](adr/0025-live-leaderboard.md) | The leaderboard is live, refreshed an address at a time, with a dated copy saved each day | Proposed |
 | [0026](adr/0026-flow-adjusted-return.md) | A step's return is divided by the money at work, dated from the ledger | Proposed |
@@ -65,6 +65,7 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0032](adr/0032-vault-follower-count.md) | A vault's follower count is the listed holders, and a full list is a lower bound | Proposed |
 | [0033](adr/0033-fees-in-other-tokens.md) | Fees not paid in USDC are valued in dollars where the fill itself says how | Proposed |
 | [0034](adr/0034-perp-windows-dropped.md) | The perps-only history is not kept in the audit inputs | Accepted for `perpAllTime`; the rest Proposed |
+| [0035](adr/0035-timeline-latest-events.md) | The timeline lists the latest 50 events, and a ledger past the budget is read from both ends | Accepted for the list; the second reading Proposed |
 
 ## Architecture
 

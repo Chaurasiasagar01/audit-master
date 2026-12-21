@@ -131,10 +131,10 @@ export const METHOD_TEXT = {
       "The return index uses these events for one thing: to date the deposits and withdrawals inside each step. The amounts come from the readings, not from the ledger.",
     ),
     placeholder(
-      "An audit reads at most {ledgerEvents} ledger events, starting from the oldest. When there are more, the report says so, and what it shows are the earliest ones. A vault with many followers reaches that limit quickly, because every follower's deposit and withdrawal is an event.",
+      "An audit reads at most {ledgerEvents} ledger events, starting from the oldest. When there are more, it also reads the events of the last {ledgerTailDays} days, so the report holds the earliest events and the latest ones, and says which stretch between them it did not read. A vault with many followers reaches that limit quickly, because every follower's deposit and withdrawal is an event. If the last {ledgerTailDays} days hold no event, or too many to read, the report holds the earliest events only and says so.",
     ),
     placeholder(
-      "The report lists the latest {timelineEvents} of the events it read. The totals by kind cover all of them.",
+      "The report lists the latest {timelineEvents} of the events it read. Older events are not listed. The totals by kind cover all the events read.",
     ),
     placeholder(
       "Amounts are the dollar values Hyperliquid states. An event with no stated dollar value shows n/a and is counted but not added to a total; a kind with no stated value at all has no total. Hyperliquid's ledger fields are not a published contract: a field this method does not recognise is treated as absent, never guessed.",
@@ -177,7 +177,13 @@ export const METHOD_TEXT = {
     liveFunding: placeholder(
       "The most funding payments an audit reads, on the audit page and on the leaderboard.",
     ),
-    ledger: placeholder("The most ledger events an audit reads."),
+    ledger: placeholder("The most ledger events an audit reads, starting from the oldest."),
+    ledgerTailWindow: placeholder(
+      "When an address has more ledger events than that, the audit also reads its events from this long before the current day.",
+    ),
+    ledgerTail: placeholder(
+      "The most events that second reading takes. If the period holds more, the report keeps the earliest events only.",
+    ),
     timelineEvents: placeholder(
       "The most events a report lists. Its totals cover every event read.",
     ),
@@ -307,6 +313,21 @@ export const RECONCILIATION_EVIDENCE = {
 export type ChangelogEntry = { version: string; date: string; changes: Copy[] };
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    version: "2.5.0",
+    date: "2026-12-21",
+    changes: [
+      placeholder(
+        "The event timeline lists the latest 50 events instead of the latest 500. The totals still cover every event read.",
+      ),
+      placeholder(
+        "For an address with more ledger events than an audit reads, the audit now also reads the last 7 days of events, so the timeline shows the latest events and not only the earliest. The report says which stretch it did not read (report schema 7).",
+      ),
+      placeholder(
+        "The return of such an address can change, because the deposits and withdrawals of those 7 days are now dated. Every report hash changed, because the report has a new field. No figure changed for an address whose events were all read before.",
+      ),
+    ],
+  },
   {
     version: "2.4.0",
     date: "2026-12-21",

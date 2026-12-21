@@ -1,10 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { FILLS_PAGE_SIZE, LIVE_FILLS_MAX_PAGES as FILLS_MAX_PAGES } from "@/engine/constants";
+import {
+  FILLS_PAGE_SIZE,
+  LEDGER_MAX_PAGES,
+  LEDGER_PAGE_SIZE,
+  LEDGER_TAIL_MAX_PAGES,
+  LEDGER_TAIL_WINDOW_MS,
+  LIVE_FILLS_MAX_PAGES as FILLS_MAX_PAGES,
+} from "@/engine/constants";
 import { isAddress, normalizeAddress } from "@/hyperliquid/address";
 import { cacheKey, diskCache, memoryCache } from "@/hyperliquid/cache";
 import type { InfoClient, InfoRequest } from "@/hyperliquid/client";
 import { AuditError } from "@/hyperliquid/errors";
-import { candleEndTime, fetchFills, fetchInputs, resolveSubject } from "@/hyperliquid/fetchInputs";
+import {
+  candleEndTime,
+  fetchFills,
+  fetchInputs,
+  fetchLedger,
+  resolveSubject,
+} from "@/hyperliquid/fetchInputs";
 import {
   fixture,
   loadFixtureInputs,
@@ -227,6 +240,79 @@ describe("fetchInputs behaviour", () => {
     const error = await caught(fetchFills(client, memoryCache(), "0xabc"));
     expect(error.code).toBe("upstream_error");
     expect(error.details).toEqual({ reason: "fills_order", requestType: "userFillsByTime" });
+  });
+
+  describe("the ledger of an address past the page budget (ADR 0035)", () => {
+    const DAY = 86_400_000;
+    const NOW = Date.UTC(2026, 11, 20, 15);
+    const END = Date.UTC(2026, 11, 21);
+    const TAIL_FROM = Date.UTC(2026, 11, 20) - LEDGER_TAIL_WINDOW_MS;
+    const event = (time: number) => ({
+      time,
+      hash: `0x${time}`,
+      delta: { type: "deposit", usdc: "1.0" },
+    });
+    /** Full pages for as long as it is asked from the oldest: the budget runs out. */
+    const headPage = (start: number) =>
+      Array.from({ length: LEDGER_PAGE_SIZE }, (_, i) => event(start + i + 1));
+
+    it("reads the last days as well, bounded by the day, and joins the two parts", async () => {
+      const { client, requests } = scriptedClient((body) =>
+        body.endTime === undefined
+          ? headPage(body.startTime as number)
+          : [event(TAIL_FROM + 5), event(TAIL_FROM + DAY)],
+      );
+      const result = await fetchLedger(client, memoryCache(), "0xabc", NOW);
+      expect(requests).toHaveLength(LEDGER_MAX_PAGES + 1);
+      expect(requests.at(-1)).toMatchObject({ startTime: TAIL_FROM, endTime: END });
+      expect(result.complete).toBe(false);
+      expect(result.tailFrom).toBe(TAIL_FROM);
+      expect(result.ledger).toHaveLength(LEDGER_PAGE_SIZE * LEDGER_MAX_PAGES + 2);
+      expect(result.ledger.at(-1)!.time).toBe(TAIL_FROM + DAY);
+    });
+
+    it("keeps the earliest events only when the last days hold nothing", async () => {
+      const { client } = scriptedClient((body) =>
+        body.endTime === undefined ? headPage(body.startTime as number) : [],
+      );
+      const result = await fetchLedger(client, memoryCache(), "0xabc", NOW);
+      expect(result).toMatchObject({ complete: false, tailFrom: null });
+      expect(result.ledger).toHaveLength(LEDGER_PAGE_SIZE * LEDGER_MAX_PAGES);
+    });
+
+    it("keeps the earliest events only when the last days hold too many to read", async () => {
+      const { client, requests } = scriptedClient((body) => headPage(body.startTime as number));
+      const result = await fetchLedger(client, memoryCache(), "0xabc", NOW);
+      expect(requests).toHaveLength(LEDGER_MAX_PAGES + LEDGER_TAIL_MAX_PAGES);
+      expect(result).toMatchObject({ complete: false, tailFrom: null });
+      expect(result.ledger).toHaveLength(LEDGER_PAGE_SIZE * LEDGER_MAX_PAGES);
+    });
+
+    it("is complete when the first reading already reaches the last days", async () => {
+      // The budget runs out inside the last days; the second reading covers the rest.
+      const first = TAIL_FROM + DAY;
+      const { client } = scriptedClient((body) => {
+        const start = body.startTime as number;
+        if (body.endTime === undefined) return headPage(start === 0 ? first : start);
+        const all = [
+          ...Array.from({ length: LEDGER_PAGE_SIZE * LEDGER_MAX_PAGES }, (_, i) =>
+            event(first + i + 1),
+          ),
+          event(END - 1),
+        ];
+        return all.filter((e) => e.time >= start).slice(0, LEDGER_PAGE_SIZE);
+      });
+      const result = await fetchLedger(client, memoryCache(), "0xabc", NOW);
+      expect(result).toMatchObject({ complete: true, tailFrom: null });
+      expect(result.ledger).toHaveLength(LEDGER_PAGE_SIZE * LEDGER_MAX_PAGES + 1);
+    });
+
+    it("asks once for an address whose ledger fits the budget", async () => {
+      const { client, requests } = scriptedClient(() => [event(1), event(2)]);
+      const result = await fetchLedger(client, memoryCache(), "0xabc", NOW);
+      expect(requests).toHaveLength(1);
+      expect(result).toMatchObject({ complete: true, tailFrom: null });
+    });
   });
 
   it("bounds the candle request at the end of the current UTC day so it caches all day", () => {

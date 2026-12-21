@@ -359,7 +359,12 @@ export function buildReport(inputs: AuditInputs): Report {
       expectedUsd: roundOrNull(reconciliation.expectedUsd),
       observedUsd: roundOrNull(reconciliation.observedUsd),
     },
-    timeline: buildTimeline(inputs.ledger, inputs.ledgerComplete, inputs.address),
+    timeline: buildTimeline(
+      inputs.ledger,
+      inputs.ledgerComplete,
+      inputs.address,
+      inputs.ledgerTailFrom,
+    ),
     flags: sortFlags(flags),
     verdict: buildVerdict({ computed: verdictComputed, shortRecord: record.shortRecord }),
     series,

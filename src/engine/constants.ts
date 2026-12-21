@@ -5,9 +5,9 @@
  */
 
 /** Changes when the report's shape changes. */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 /** Changes when any definition or constant changes. */
-export const METHOD_VERSION = "2.4.0";
+export const METHOD_VERSION = "2.5.0";
 
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
@@ -78,8 +78,18 @@ export const LIVE_FUNDING_MAX_PAGES = 20;
 export const LEDGER_PAGE_SIZE = 2_000;
 export const LEDGER_MAX_PAGES = 5;
 
+/**
+ * When the budget above runs out, the ledger is read a second time from this
+ * long before the end of the current day, so the latest events are known as
+ * well as the earliest (ADR 0035). The endpoint cannot be read backwards: it
+ * returns the oldest events at or after `startTime` [Measured 2026-12-21].
+ */
+export const LEDGER_TAIL_WINDOW_MS = 7 * DAY_MS;
+/** Pages for that second reading. If it does not reach the end, it is not used. */
+export const LEDGER_TAIL_MAX_PAGES = 2;
+
 /** The report lists at most this many events, the latest of those retrieved. Totals cover all. */
-export const TIMELINE_EVENTS_MAX = 500;
+export const TIMELINE_EVENTS_MAX = 50;
 
 /**
  * `vaultDetails` lists at most this many followers, the leader among them.

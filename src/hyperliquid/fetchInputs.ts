@@ -15,6 +15,8 @@ import {
   FUNDING_PAGE_SIZE,
   LEDGER_MAX_PAGES,
   LEDGER_PAGE_SIZE,
+  LEDGER_TAIL_MAX_PAGES,
+  LEDGER_TAIL_WINDOW_MS,
   LIVE_FILLS_MAX_PAGES,
   LIVE_FUNDING_MAX_PAGES,
 } from "@/engine/constants";
@@ -169,12 +171,22 @@ export async function fetchFunding(
   return { funding: result.items, complete: result.complete };
 }
 
+const ledgerIdentity = (item: LedgerItem) => `${item.time}|${item.hash}|${item.delta.type}`;
+
+/**
+ * The ledger, from the oldest event. When the page budget runs out before
+ * the end, it is read once more over the last LEDGER_TAIL_WINDOW_MS, so the
+ * latest events are known too (ADR 0035). `tailFrom` is where that second
+ * reading starts, and is null when there was none, when it found nothing new,
+ * or when it did not reach the end either.
+ */
 export async function fetchLedger(
   client: InfoClient,
   cache: ResponseCache,
   address: string,
-): Promise<{ ledger: LedgerItem[]; complete: boolean }> {
-  const result = await pageForward<LedgerItem>({
+  nowMs: number,
+): Promise<{ ledger: LedgerItem[]; complete: boolean; tailFrom: number | null }> {
+  const head = await pageForward<LedgerItem>({
     fetchPage: (startTime) =>
       request(
         client,
@@ -183,12 +195,44 @@ export async function fetchLedger(
         ledgerSchema,
       ),
     timeOf: (item) => item.time,
-    identityOf: (item) => `${item.time}|${item.hash}|${item.delta.type}`,
+    identityOf: ledgerIdentity,
     pageSize: LEDGER_PAGE_SIZE,
     maxPages: LEDGER_MAX_PAGES,
     startTime: 0,
   });
-  return { ledger: result.items, complete: result.complete };
+  if (head.complete) return { ledger: head.items, complete: true, tailFrom: null };
+
+  // Both bounds are stable all day, so the request caches, like the candles'.
+  const endTime = candleEndTime(nowMs);
+  const tailFrom = endTime - DAY_MS - LEDGER_TAIL_WINDOW_MS;
+  const lastOfHead = head.items[head.items.length - 1]!.time;
+  // The first reading may already be inside the last days: then this one carries on from it.
+  const joined = lastOfHead >= tailFrom;
+  const tail = await pageForward<LedgerItem>({
+    fetchPage: (startTime) =>
+      request(
+        client,
+        cache,
+        { type: "userNonFundingLedgerUpdates", user: address, startTime, endTime },
+        ledgerSchema,
+      ),
+    timeOf: (item) => item.time,
+    identityOf: ledgerIdentity,
+    pageSize: LEDGER_PAGE_SIZE,
+    maxPages: LEDGER_TAIL_MAX_PAGES,
+    startTime: joined ? lastOfHead : tailFrom,
+  });
+  const earliestOnly = { ledger: head.items, complete: false, tailFrom: null };
+  if (!tail.complete) return earliestOnly;
+
+  const seen = new Set(head.items.map(ledgerIdentity));
+  const fresh = tail.items.filter((item) => !seen.has(ledgerIdentity(item)));
+  // Together they are the whole ledger.
+  if (joined) {
+    return { ledger: [...head.items, ...fresh], complete: true, tailFrom: null };
+  }
+  if (fresh.length === 0) return earliestOnly;
+  return { ledger: [...head.items, ...fresh], complete: false, tailFrom };
 }
 
 /**
@@ -247,7 +291,11 @@ export async function fetchInputs(
     fundingComplete = result.complete;
   }
 
-  const { ledger, complete: ledgerComplete } = await fetchLedger(client, cache, address);
+  const {
+    ledger,
+    complete: ledgerComplete,
+    tailFrom: ledgerTailFrom,
+  } = await fetchLedger(client, cache, address, now());
   const btcCandles = await fetchBtcCandles(client, cache, now());
 
   return {
@@ -262,6 +310,7 @@ export async function fetchInputs(
     fundingComplete,
     ledger,
     ledgerComplete,
+    ledgerTailFrom,
     btcCandles,
   };
 }

@@ -114,6 +114,12 @@ export type AuditInputs = {
   ledger: LedgerItem[];
   /** False when the page budget ran out before the end of the ledger was reached. */
   ledgerComplete: boolean;
+  /**
+   * Null unless the ledger was read in two parts (ADR 0035): the earliest
+   * events up to the page budget, then every event from this time on. The
+   * events between the last one before this time and this time were not read.
+   */
+  ledgerTailFrom: number | null;
   /** BTC daily candles, ascending. The last one may still be open. */
   btcCandles: Candle[];
 };

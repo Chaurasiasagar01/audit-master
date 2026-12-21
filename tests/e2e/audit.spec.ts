@@ -203,12 +203,12 @@ test("a short record: the badge, the reason, and figures still shown", async ({ 
 
   // A vault's ledger is its followers' money, and this one runs past the event budget.
   await expect(page.getByTestId("timeline-coverage")).toHaveText(
-    "9,996 ledger events, from 4 May 2023 to 4 Sept 2023. The event budget ran out: these are the earliest 9,996 events, not all of them. The list shows the latest 500 of them. The totals cover all 9,996.",
+    "10,821 ledger events, from 4 May 2023 to 20 Dec 2026. This address has more events than an audit reads. These are its earliest and its latest: the events between 4 Sept 2023 and 13 Dec 2026 were not read. The list shows the latest 50. Older events are not shown. The totals cover all 10,821.",
   );
   await expect(
     page.getByTestId("timeline-totals").locator('[data-kind="follower_deposit"]'),
   ).toBeVisible();
-  await expect(page.getByTestId("timeline-table").locator("tbody tr")).toHaveCount(500);
+  await expect(page.getByTestId("timeline-table").locator("tbody tr")).toHaveCount(50);
 
   await expectHashesAgree(page, "vault-hlp");
   done();

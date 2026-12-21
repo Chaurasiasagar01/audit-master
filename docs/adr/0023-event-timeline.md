@@ -2,6 +2,7 @@
 
 - Status: Proposed (built on Sagar's instruction of 2026-12-20, "build the event timeline"; the rules below are the developer's and await a yes)
 - Changed by [ADR 0026](0026-flow-adjusted-return.md) on 2026-12-20: the return index reads the ledger to date money movements, so "no figure is computed from it" no longer holds for the ledger.
+- Changed by [ADR 0035](0035-timeline-latest-events.md) on 2026-12-21: the list is the latest 50 events, and a ledger past the budget is also read over its last 7 days. Priyansh confirmed the timeline's place and asked for the latest events in his handover for milestone 7.
 - Date: 2026-12-20
 - Source: the plan ("Deposits, withdrawals, transfers, liquidations (reconciliation and the event timeline)"), which names the timeline and defines nothing else about it (open question 10). Carries out the third point of [ADR 0020](0020-ledger-not-in-inputs-hash.md).
 
