@@ -215,7 +215,7 @@ describe("the snapshot on disk", () => {
 
     const reportPath = path.join(root, DATE, `reports/${address}.json`);
     const original = readFileSync(reportPath, "utf8");
-    writeFileSync(reportPath, original.replace('"schemaVersion":5', '"schemaVersion":6'));
+    writeFileSync(reportPath, original.replace('"schemaVersion":6', '"schemaVersion":7'));
     expect(verifySnapshot(root)).toEqual([
       `reports/${address}.json is not what the engine produces.`,
     ]);

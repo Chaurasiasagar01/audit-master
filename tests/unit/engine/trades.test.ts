@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pnlAt, reconcile } from "@/engine/reconcile";
-import { tradeFigures } from "@/engine/trades";
+import { feeUsd, tradeFigures } from "@/engine/trades";
 import { fill, fundingItem } from "./helpers";
 
 describe("tradeFigures", () => {
@@ -57,16 +57,51 @@ describe("tradeFigures", () => {
     ).toBeNull();
   });
 
-  it("sums fee over all fills in USDC, without adding builderFee, and nets rebates", () => {
+  it("sums fee over all fills, without adding builderFee, and nets rebates", () => {
     const figures = tradeFigures([
       fill({ fee: "1.5" }),
       fill({ fee: "0.6", builderFee: "0.5" }), // fee already includes the builder fee
       fill({ fee: "-0.1" }), // rebate
-      fill({ fee: "0.002", feeToken: "HYPE" }),
-      fill({ fee: "0.0", feeToken: "USDE" }),
     ]);
     expect(figures.feesUsd).toBeCloseTo(2.0, 12);
-    expect(figures.feesNonUsdcFillCount).toBe(2);
+    expect(figures.feesOtherTokensFillCount).toBe(0);
+    expect(figures.feesUnconvertedFillCount).toBe(0);
+  });
+
+  describe("fees not paid in USDC (ADR 0033)", () => {
+    it("counts a fee in another dollar token as that many dollars, whatever the fill", () => {
+      for (const feeToken of ["USDH", "USDT0", "USDE"]) {
+        // A perp on a market margined in the token: the price is BTC's, and is not used.
+        const perp = fill({ fee: "0.4", feeToken, coin: "hyna:BTC", px: "90000" });
+        expect(feeUsd(perp)).toBe(0.4);
+      }
+      expect(feeUsd(fill({ fee: "0.4", feeToken: "USDH", dir: "Sell", coin: "@254" }))).toBe(0.4);
+    });
+
+    it("values a spot buy's fee, paid in the coin bought, at the fill price", () => {
+      const buy = fill({ fee: "0.0007", feeToken: "HYPE", dir: "Buy", coin: "@107", px: "59.315" });
+      expect(feeUsd(buy)).toBeCloseTo(0.0415205, 12);
+    });
+
+    it("does not guess at anything else", () => {
+      expect(feeUsd(fill({ fee: "0.002", feeToken: "HYPE", dir: "Open Long" }))).toBeNull();
+      expect(
+        feeUsd(fill({ fee: "0.002", feeToken: "HYPE", dir: "Sell", coin: "@107" })),
+      ).toBeNull();
+    });
+
+    it("adds them to the total and says how much of it they are", () => {
+      const figures = tradeFigures([
+        fill({ fee: "1.5" }),
+        fill({ fee: "0.25", feeToken: "USDE", coin: "hyna:BTC" }),
+        fill({ fee: "0.01", feeToken: "HYPE", dir: "Buy", coin: "@107", px: "50" }),
+        fill({ fee: "0.002", feeToken: "HYPE" }), // a perp fill: cannot be valued
+      ]);
+      expect(figures.feesUsd).toBeCloseTo(2.25, 12);
+      expect(figures.feesOtherTokensUsd).toBeCloseTo(0.75, 12);
+      expect(figures.feesOtherTokensFillCount).toBe(2);
+      expect(figures.feesUnconvertedFillCount).toBe(1);
+    });
   });
 
   it("reports the period the fills cover", () => {

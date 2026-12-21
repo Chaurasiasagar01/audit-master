@@ -117,7 +117,7 @@ export const METHOD_TEXT = {
     {
       title: placeholder("Fees in other tokens"),
       body: placeholder(
-        "Only fees paid in {feeToken} are summed as dollars. Fills that paid a fee in another token are counted, not converted.",
+        "Fees are summed in dollars. A fee paid in {dollarTokens} counts as that many dollars; none of these is checked against its peg. A spot buy pays its fee in the coin bought, and that fee is valued at the price of the same fill. A fee in any other token is not valued: those fills are counted and left out of the total. The reconciliation numbers further down use fees paid in {feeToken} only, as they were measured.",
       ),
     },
   ],
@@ -164,7 +164,10 @@ export const METHOD_TEXT = {
     luckTop: placeholder("Best closing fills in the luck check."),
     weekDays: placeholder("Length of the worst-week window."),
     btcFall: placeholder("A BTC peak-to-trough fall of at least this much is a bad market."),
-    feeToken: placeholder("Only fees in this token are summed as dollars."),
+    feeToken: placeholder(
+      "The token fees are normally paid in. The reconciliation numbers use fees in this token only.",
+    ),
+    dollarTokens: placeholder("A fee paid in one of these tokens is counted as that many dollars."),
     liveFills: placeholder(
       "The most fills an audit reads, on the audit page and on the leaderboard.",
     ),
@@ -304,6 +307,18 @@ export const RECONCILIATION_EVIDENCE = {
 export type ChangelogEntry = { version: string; date: string; changes: Copy[] };
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    version: "2.3.0",
+    date: "2026-12-21",
+    changes: [
+      placeholder(
+        "Fees paid now counts fees that were not paid in USDC. A fee in USDH, USDT0 or USDE counts as that many dollars, and a spot buy's fee, which is paid in the coin bought, is valued at the fill price. Before, such fills were counted and left out, so the figure was too low for an account that buys spot or trades on a market margined in another dollar token.",
+      ),
+      placeholder(
+        "The report says how much of the total came from such fees, and how many fills could still not be valued (report schema 6). Fees paid changed on every report with such fills; no other figure changed.",
+      ),
+    ],
+  },
   {
     version: "2.2.0",
     date: "2026-12-21",

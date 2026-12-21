@@ -7,6 +7,7 @@ import {
   BASE_WINDOW,
   BTC_FALL_THRESHOLD,
   DAILY_RESOLUTION_MAX_GAP_HOURS,
+  DOLLAR_FEE_TOKENS,
   FEE_TOKEN_USD,
   FILLS_PAGE_SIZE,
   FUNDING_PAGE_SIZE,
@@ -55,6 +56,7 @@ const SLOTS = {
   weekDays: WORST_WEEK_DAYS,
   btcFall: percent(BTC_FALL_THRESHOLD),
   feeToken: FEE_TOKEN_USD,
+  dollarTokens: DOLLAR_FEE_TOKENS.join(", "),
   liveFills: formatNumber(LIVE_FILLS_MAX_PAGES * FILLS_PAGE_SIZE),
   followersMax: VAULT_FOLLOWERS_LIST_MAX,
   liveFunding: formatNumber(LIVE_FUNDING_MAX_PAGES * FUNDING_PAGE_SIZE),
@@ -93,6 +95,7 @@ const CONSTANTS: ReadonlyArray<[name: string, value: string, use: string]> = [
   ["WORST_WEEK_DAYS", `${WORST_WEEK_DAYS} days`, t.constantUses.weekDays.text],
   ["BTC_FALL_THRESHOLD", percent(BTC_FALL_THRESHOLD), t.constantUses.btcFall.text],
   ["FEE_TOKEN_USD", FEE_TOKEN_USD, t.constantUses.feeToken.text],
+  ["DOLLAR_FEE_TOKENS", DOLLAR_FEE_TOKENS.join(", "), t.constantUses.dollarTokens.text],
   [
     "VAULT_FOLLOWERS_LIST_MAX",
     `${VAULT_FOLLOWERS_LIST_MAX} holders`,

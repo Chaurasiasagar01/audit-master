@@ -113,7 +113,11 @@ export type Report = {
     winRate: number | null;
     luckCheck: number | null;
     feesUsd: number;
-    feesNonUsdcFillCount: number;
+    /** The part of `feesUsd` not paid in USDC, converted to dollars (ADR 0033). */
+    feesOtherTokensUsd: number;
+    feesOtherTokensFillCount: number;
+    /** Fills whose fee could not be valued in dollars. Not in `feesUsd`. */
+    feesUnconvertedFillCount: number;
   };
   /** Funding received minus paid, over the payments retrieved (ADR 0030). Already inside the PnL. */
   funding: {
@@ -345,7 +349,9 @@ export function buildReport(inputs: AuditInputs): Report {
       winRate: roundOrNull(trades.winRate),
       luckCheck: roundOrNull(trades.luckCheck),
       feesUsd: round6(trades.feesUsd),
-      feesNonUsdcFillCount: trades.feesNonUsdcFillCount,
+      feesOtherTokensUsd: round6(trades.feesOtherTokensUsd),
+      feesOtherTokensFillCount: trades.feesOtherTokensFillCount,
+      feesUnconvertedFillCount: trades.feesUnconvertedFillCount,
     },
     funding: { ...funding, netUsd: roundOrNull(funding.netUsd) },
     reconciliation: {

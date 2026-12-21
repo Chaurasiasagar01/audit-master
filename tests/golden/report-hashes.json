@@ -1,32 +1,32 @@
 {
   "vault-hlp": {
     "address": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303",
-    "reportSha256": "ec1c07cb3144cd2f754ec285f4e99cd80eb0ee755fbd182f9688d6db7a5c66ec",
+    "reportSha256": "e848513134a1970fe6bfef7ba405bd24ea88d2dcb1716bd74bbd92f50f6278c5",
     "inputsHash": "9b0972062f1fe4dc730cc752514a9cca87ad8592068e9fbbaac041679c9de592"
   },
   "vault-small": {
     "address": "0x8b82d6e0b60e8a8cda97afcdf1aaae569e3747b8",
-    "reportSha256": "46c8cedf9367973fb1a05012980d0c43c91e050021d6c40463719384f354459c",
+    "reportSha256": "8ed1873c1398cf96c677e5ee1331dc04252225f743133f898c22e2dd04ea4f35",
     "inputsHash": "90657ae6375b0373080876fc979077e3e27860c27b06248056cdc8beb52e9e07"
   },
   "vault-young": {
     "address": "0x5580ac4fc2d0b5e1792edf0b3ede4f97edca57b1",
-    "reportSha256": "bf615374ae550ddc6dd28a974c82c64aa8e23c02313cf6c77af86367be55730c",
+    "reportSha256": "bd8197e65404b9964c8bae45e53d875dcc19d20d56997961f625c6efdf890ad2",
     "inputsHash": "71f44d89b2b5557698565003396176524ed3f9d9d82c118cf7f52f288e8700b6"
   },
   "account-perp-only": {
     "address": "0xc410292a3994fbf4af75587fb51c82f04c5e7fa9",
-    "reportSha256": "c2e9eade58fa34977575f138559f4b9966b6feed7c80b36819cef088b1a7583d",
+    "reportSha256": "270ffc930e843857569e9206b3c841bf09a741354c62f7e30d06861c9bd134cd",
     "inputsHash": "374e6b4dd09d8f583da696740fe8dcd962ee0945b64b002b4bb326a77b8522ab"
   },
   "account-active": {
     "address": "0xb8658b787e988494de815fec7f575cca79ab8980",
-    "reportSha256": "66405befa81e3ef39bff447f0dc5d516edbd41cd2cbb82e49ba2b420f1905b58",
+    "reportSha256": "53760ced3c0a7b7e4191e74cd0e7a0e9a6a3d3090f021950fb1e635709bef20f",
     "inputsHash": "91b33ba533a5cf36ef5295bed1f553f32fcdd203d29b7513be0e9b95913957a0"
   },
   "account-long-record": {
     "address": "0xc965e4fc96e905be274d371a8e502b4dd1a6c698",
-    "reportSha256": "5599e703db0ff996a7463be75b9aba1b3944586d7258345ef22e3971c8ba1eb7",
+    "reportSha256": "2118905088ef5fe75e496ad9a79aa361fefb02a7071c0dfc7db3e162b43e155d",
     "inputsHash": "76fdeb057ebe2d883f364bb5259c7bb79a92b15e030b271b11caf5bf86d8a540"
   }
 }
