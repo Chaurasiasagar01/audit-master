@@ -136,6 +136,8 @@ The newest committed copy is checked too: every report in `data/snapshots/<date>
 - Security headers: content security policy, `X-Content-Type-Options`, `Referrer-Policy`, frame denial. Set in `next.config.ts`. The policy has no nonce, so static pages stay static; it allows the app's own inline scripts and styles. **[Proposed]**
 - Rollback is Vercel's instant rollback to the previous deployment.
 - Logging: structured server logs for each audit (address, duration, upstream calls, error code). Addresses are public data.
+- Error monitoring: a fault while answering a request is a `request_error` line, and a fault in a visitor's browser is a `client_error` line, sent to `POST /api/client-error`. Neither carries an IP address. There are no alerts. **[Proposed]** ([ADR 0029](../adr/0029-analytics-and-error-monitoring.md))
+- Analytics: Vercel Web Analytics, page views only, no cookie, rendered only on Vercel. **It must be switched on in the Vercel project.** **[Proposed]** ([ADR 0029](../adr/0029-analytics-and-error-monitoring.md))
 
 Domain, Vercel team and repo host are not stated in the plan. (open question 15)
 

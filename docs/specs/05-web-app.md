@@ -13,6 +13,7 @@ Next.js on Vercel, with the audit logic in TypeScript in the same app. The Hyper
 | `/leaderboard` | Static, regenerated in the background every 5 minutes | The live leaderboard: each address re-audited about every 3 hours **[Handover; [ADR 0025](../adr/0025-live-leaderboard.md)]** |
 | `/method` | Static | Definitions, limits, constants, flag meanings, changelog **[Plan]** |
 | `/api/audit?address=` | Route handler, cached 10 minutes | The canonical report JSON **[Plan: route and cache from the diagram]** |
+| `POST /api/client-error` | Route handler, never cached | Takes a fault reported by a visitor's browser and writes it to the server log **[Proposed]** ([ADR 0029](../adr/0029-analytics-and-error-monitoring.md)) |
 | `/a/<address>/opengraph-image` | Generated image, cached 10 minutes | Share image, 1200 by 630 PNG **[Plan: "share image for each report"; route Proposed]** |
 
 Every page carries the line "not financial advice, past data only". **[Plan]**

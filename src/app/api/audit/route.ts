@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { audit } from "@/app/_lib/audit";
 import { ERROR_STATUS } from "@/app/_lib/errorStatus";
 import { ERROR_TEXTS } from "@/content/errors";
+import { requestErrorLine } from "@/lib/errorReport";
 import { LIVE_CACHE_SECONDS, TRANSIENT_ERROR_SECONDS } from "@/hyperliquid/platformCache";
 
 function errorResponse(
@@ -25,8 +26,18 @@ export async function GET(request: NextRequest): Promise<Response> {
   let result;
   try {
     result = await audit(address);
-  } catch {
-    // Not one of the spec's cases: a fault on our side. Already logged by `audit`.
+  } catch (error) {
+    // Not one of the spec's cases: a fault on our side. Caught here, so Next
+    // never sees it and it is logged here instead (ADR 0029).
+    console.error(
+      JSON.stringify(
+        requestErrorLine(
+          error,
+          { path: request.nextUrl.pathname, method: request.method },
+          { routePath: "/api/audit", routeType: "route" },
+        ),
+      ),
+    );
     return errorResponse(500, { code: "internal_error", message: "The audit failed." });
   }
 
