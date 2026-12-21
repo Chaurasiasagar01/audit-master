@@ -23,10 +23,10 @@ test("method: every figure, constant, flag, limit, the evidence, hash check and 
   await page.goto("/method");
   await expectPageIntact(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Method");
-  await expect(page.getByTestId("method-version")).toContainText("2.0.0");
+  await expect(page.getByTestId("method-version")).toContainText("2.1.0");
 
   // Every figure has its definition and limits.
-  await expect(page.locator("#figures [data-figure]")).toHaveCount(12);
+  await expect(page.locator("#figures [data-figure]")).toHaveCount(13);
   await expect(page.locator("#figures")).toContainText(
     "What $100 following this account would be worth now",
   );

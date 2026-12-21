@@ -82,8 +82,8 @@ describe("buildReport", () => {
     const report = buildReport(
       inputs({ portfolio: sixtyDays(), fills: closingFills(25), btcCandles: btc }),
     );
-    expect(report.schemaVersion).toBe(3);
-    expect(report.methodVersion).toBe("2.0.0");
+    expect(report.schemaVersion).toBe(4);
+    expect(report.methodVersion).toBe("2.1.0");
     expect(report.asOf).toBe(T0 + 60 * DAY);
     expect(report.subject).toEqual({
       address: "0x00000000000000000000000000000000000000aa",

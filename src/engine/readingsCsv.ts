@@ -106,6 +106,8 @@ export function figuresCsv(report: Report): string {
     ["win_rate", report.trades.winRate],
     ["luck_check", report.trades.luckCheck],
     ["fees_usd", report.trades.feesUsd],
+    ["funding_net_usd", report.funding.netUsd],
+    ["funding_payments", report.funding.count],
   ];
   return `figure,value\n${rows.map(([name, value]) => `${name},${value === null ? "" : value}`).join("\n")}\n`;
 }

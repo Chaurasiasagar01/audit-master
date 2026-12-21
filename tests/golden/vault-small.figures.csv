@@ -29,3 +29,5 @@ closing_fills,323
 win_rate,0.628483
 luck_check,
 fees_usd,725.549295
+funding_net_usd,-4798.333804
+funding_payments,905

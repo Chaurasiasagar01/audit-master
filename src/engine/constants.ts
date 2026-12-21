@@ -5,9 +5,9 @@
  */
 
 /** Changes when the report's shape changes. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 /** Changes when any definition or constant changes. */
-export const METHOD_VERSION = "2.0.0";
+export const METHOD_VERSION = "2.1.0";
 
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;

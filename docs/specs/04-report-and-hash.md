@@ -37,12 +37,12 @@ Fills are not embedded (up to 10,000 of them). They are covered by `inputsHash`,
 
 ## 4.4 Shape
 
-Field names are final for `schemaVersion: 3` once this spec is accepted. Version 2 added `timeline`. Version 3 added the flag `flows_estimated` and renamed `steps_skipped_zero_value` to `steps_skipped_low_capital` ([ADR 0026](../adr/0026-flow-adjusted-return.md)). Ratios are fractions. Times are integer milliseconds UTC. `null` means "not computable", with a matching entry in `flags`.
+Field names are final for `schemaVersion: 4` once this spec is accepted. Version 2 added `timeline`. Version 3 added the flag `flows_estimated` and renamed `steps_skipped_zero_value` to `steps_skipped_low_capital` ([ADR 0026](../adr/0026-flow-adjusted-return.md)). Version 4 added `funding` ([ADR 0030](../adr/0030-funding-figure.md)). Ratios are fractions. Times are integer milliseconds UTC. `null` means "not computable", with a matching entry in `flags`.
 
 ```jsonc
 {
-  "schemaVersion": 3,
-  "methodVersion": "2.0.0",
+  "schemaVersion": 4,
+  "methodVersion": "2.1.0",
   "asOf": 1797742831028,
   "inputsHash": "<sha256 hex>",
 
@@ -87,6 +87,14 @@ Field names are final for `schemaVersion: 3` once this spec is accepted. Version
     "luckCheck": 0.41,               // or null
     "feesUsd": 1203.5,
     "feesNonUsdcFillCount": 0
+  },
+
+  "funding": {                       // ADR 0030; already inside the PnL
+    "netUsd": -11645.53904,          // received minus paid; null when there is no fill to read it from
+    "count": 288,
+    "from": 1787011200000,           // or null
+    "to": 1797627600041,             // or null
+    "capped": false                  // true when the funding budget ran out
   },
 
   "reconciliation": {

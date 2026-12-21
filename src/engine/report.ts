@@ -16,6 +16,7 @@ import {
   worstPeriod,
   worstWeek,
 } from "./figures";
+import { fundingFigures } from "./funding";
 import { sha256Hex } from "./hash";
 import type { AuditInputs, SubjectKind } from "./inputs";
 import { reconcile, type ReconciliationStatus } from "./reconcile";
@@ -104,6 +105,14 @@ export type Report = {
     luckCheck: number | null;
     feesUsd: number;
     feesNonUsdcFillCount: number;
+  };
+  /** Funding received minus paid, over the payments retrieved (ADR 0030). Already inside the PnL. */
+  funding: {
+    netUsd: number | null;
+    count: number;
+    from: number | null;
+    to: number | null;
+    capped: boolean;
   };
   reconciliation: {
     status: ReconciliationStatus;
@@ -286,6 +295,8 @@ export function buildReport(inputs: AuditInputs): Report {
     };
   }
 
+  const funding = fundingFigures(inputs.fills, inputs.funding, inputs.fundingComplete);
+
   const reconciliation = reconcile(
     stitched,
     inputs.fills,
@@ -324,6 +335,7 @@ export function buildReport(inputs: AuditInputs): Report {
       feesUsd: round6(trades.feesUsd),
       feesNonUsdcFillCount: trades.feesNonUsdcFillCount,
     },
+    funding: { ...funding, netUsd: roundOrNull(funding.netUsd) },
     reconciliation: {
       status: reconciliation.status,
       expectedUsd: roundOrNull(reconciliation.expectedUsd),

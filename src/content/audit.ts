@@ -33,6 +33,13 @@ export const AUDIT_UI = {
   badMarketNo: placeholder("Does not include a BTC fall of {btcFall} or more."),
   tradesCount: placeholder("{count} closing fills"),
   feesNonUsdc: placeholder("{count} fill(s) paid fees in another token, not counted here."),
+  // ADR 0030: what the funding figure covers. It is inside the profit already.
+  fundingCoverage: placeholder("{count} payments, {from} to {to}. Already inside the profit."),
+  fundingNone: placeholder("No funding payments since the first fill."),
+  fundingNotRead: placeholder("Funding is read from the first fill, and there are no fills."),
+  fundingCappedNote: placeholder(
+    "The funding budget ran out: these are the earliest {count} payments, not all of them.",
+  ),
 
   fillsCoverage: placeholder("Trade-level figures cover {count} fills, from {from} to {to}."),
   fillsNone: placeholder("Hyperliquid returns no fills for this address."),

@@ -296,6 +296,18 @@ export type ChangelogEntry = { version: string; date: string; changes: Copy[] };
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.1.0",
+    date: "2026-12-21",
+    changes: [
+      placeholder(
+        "Added the funding figure: funding received minus funding paid, over the funding payments an audit reads. The report has a new funding section (report schema 4).",
+      ),
+      placeholder(
+        "Every report hash changed, because the report has a new section. No other figure changed.",
+      ),
+    ],
+  },
+  {
     version: "2.0.0",
     date: "2026-12-20",
     changes: [
