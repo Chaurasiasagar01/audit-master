@@ -61,6 +61,10 @@ One app on Vercel, no database and no secrets.
 - `AUDIT_LEADERBOARD=live` must be set, or the leaderboard is the latest daily copy and never refreshes.
 - `AUDIT_FIXTURES_DIR`, `AUDIT_FIXTURES_FAIL` and `AUDIT_FIXTURES_LIMIT_VISITOR` must never be set. They are for tests.
 
+- Switch on Web Analytics in the Vercel project, or no page view is counted (ADR 0029).
+
+Faults are lines in the server log: `request_error` from the server, `client_error` from visitors' browsers. Nothing alerts on them.
+
 A visitor may start 5 new audits at once and one more each minute; cached reports are free (ADR 0028). The count is by IP address and is kept in each server process.
 
 ## Where things are

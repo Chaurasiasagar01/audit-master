@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
@@ -80,6 +81,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <p aria-hidden="true">{BRAND}</p>
           </div>
         </footer>
+        {/*
+          Page views, counted by the host with no cookie (ADR 0029). Only on
+          Vercel: anywhere else its script does not exist and would be a 404.
+        */}
+        {process.env.VERCEL ? <Analytics /> : null}
       </body>
     </html>
   );
