@@ -1,6 +1,7 @@
 # ADR 0027: One allowance of rate-limit weight for everything a server process sends
 
 - Status: Proposed (built on Sagar's instruction of 2026-12-20, "build the in-app global budget"; the rules are the developer's and await a yes)
+- Confirmed in part by Priyansh's handover for milestone 7 (2026-12-20): a rate limit across server instances is not for launch, so one allowance per server process stands for launch.
 - Date: 2026-12-20
 - Source: open question 5. Adds to [ADR 0008](0008-caching-and-rate-limits.md) and [ADR 0025](0025-live-leaderboard.md).
 
