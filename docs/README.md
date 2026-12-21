@@ -58,6 +58,7 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0025](adr/0025-live-leaderboard.md) | The leaderboard is live, refreshed an address at a time, with a dated copy saved each day | Proposed |
 | [0026](adr/0026-flow-adjusted-return.md) | A step's return is divided by the money at work, dated from the ledger | Proposed |
 | [0027](adr/0027-shared-weight-budget.md) | One allowance of rate-limit weight for everything a server process sends | Proposed |
+| [0028](adr/0028-per-visitor-limit.md) | Each visitor has an allowance of new audits, kept in the server process | Proposed |
 
 ## Architecture
 

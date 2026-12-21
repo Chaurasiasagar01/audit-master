@@ -93,7 +93,10 @@ Vercel functions have no durable disk, so the plan's "disk cache" applies to the
 
 - Every request the site sends to Hyperliquid, for a visitor or for the leaderboard, draws on one allowance of 1,200 weight a minute per server process. A request waits for it; one that would wait past its audit's deadline is answered `rate_limited` without calling Hyperliquid, and logged with `reason: "budget"`. **[Proposed]** ([ADR 0027](../adr/0027-shared-weight-budget.md))
 
-That allowance is per process and does not limit visitors. Protecting the live route from being used to hammer Hyperliquid (per-visitor rate limiting) is not in the plan and still needs a decision. (open question 5)
+- Each visitor, counted by IP address, may start 5 new audits at once and one more each minute; cached reports are free. With none left the answer is `too_many_audits`, logged as `visitor_limited` without the IP address. **[Proposed]** ([ADR 0028](../adr/0028-per-visitor-limit.md))
+- State that all routes must share (the weight allowance, the visitors' allowances) is kept once per process through `src/app/_lib/processWide.ts`: Next gives pages and route handlers separate copies of module state. **[Measured]**
+
+Both limits are per process. A limit that holds across function instances needs the host's firewall or a store, and is still to be decided. (open question 5)
 
 ## 7.4 Testing
 
@@ -109,7 +112,7 @@ That allowance is per process and does not limit visitors. Protecting the live r
 | End-to-end | Every leaderboard row opens its audit page; every error state renders; a bad address breaks no page; the share image is a 1200 by 630 PNG in every state | **[Plan, days 5 and 6]** |
 | Smoke | After deploy: home, one audit, leaderboard, method, one error state | **[Plan, day 7]** |
 
-Tests never call the live API. Fixtures are recorded responses. **[Proposed]** Playwright runs the built app with `AUDIT_FIXTURES_DIR=tests/fixtures`, which makes the server replay the recordings with the clock fixed to the recording time; two reserved addresses force `rate_limited` and `upstream_error`. ([ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md)) The test server also sets `AUDIT_FIXTURES_FAIL`, which makes the live fetch of one listed fixture fail, so the frozen-report fallback is tested. ([ADR 0024](../adr/0024-frozen-report-fallback.md))
+Tests never call the live API. Fixtures are recorded responses. **[Proposed]** Playwright runs the built app with `AUDIT_FIXTURES_DIR=tests/fixtures`, which makes the server replay the recordings with the clock fixed to the recording time; two reserved addresses force `rate_limited` and `upstream_error`. ([ADR 0019](../adr/0019-live-cache-and-audit-page-rendering.md)) The test server also sets `AUDIT_FIXTURES_FAIL`, which makes the live fetch of one listed fixture fail, so the frozen-report fallback is tested. ([ADR 0024](../adr/0024-frozen-report-fallback.md)) The per-visitor limit is off in fixture mode except for the visitor named in `AUDIT_FIXTURES_LIMIT_VISITOR`, which the test server sets. ([ADR 0028](../adr/0028-per-visitor-limit.md))
 
 The leaderboard is tested against a snapshot of the six recorded accounts. `pnpm e2e` first runs `pnpm build:e2e`, which builds that snapshot from `tests/fixtures/agents.json` into `tests/fixtures/snapshots` (not committed) and builds the app in fixture mode, so the static pages read it. The fixture list carries no AI-agent claim and is not `data/agents.json`. ([ADR 0021](../adr/0021-snapshot-layout-and-share-image.md))
 
@@ -128,7 +131,8 @@ The newest committed copy is checked too: every report in `data/snapshots/<date>
 - The site URL is `NEXT_PUBLIC_SITE_URL` (`src/content/site.ts`). It defaults to `http://localhost:3000` and **must be set for a deployment**: link previews need absolute URLs, and the domain is not decided (open question 15). **[Proposed]**
 - `AUDIT_LEADERBOARD=live` **must be set for a deployment**: it lets the site audit the list. Without it the leaderboard is the latest daily copy and is never refreshed. ([ADR 0025](../adr/0025-live-leaderboard.md))
 - The leaderboard pages set `maxDuration` to 300 seconds; the host plan must allow it. **Not verified.**
-- `AUDIT_FIXTURES_DIR` must never be set in a deployment. Neither must `AUDIT_FIXTURES_FAIL`, which is read only when the first is set.
+- `AUDIT_FIXTURES_DIR` must never be set in a deployment. Neither must `AUDIT_FIXTURES_FAIL` or `AUDIT_FIXTURES_LIMIT_VISITOR`, which are read only when the first is set.
+- The per-visitor limit reads the visitor's IP address from `x-real-ip` or `x-forwarded-for`, which the host must set itself. Vercel does. ([ADR 0028](../adr/0028-per-visitor-limit.md))
 - Security headers: content security policy, `X-Content-Type-Options`, `Referrer-Policy`, frame denial. Set in `next.config.ts`. The policy has no nonce, so static pages stay static; it allows the app's own inline scripts and styles. **[Proposed]**
 - Rollback is Vercel's instant rollback to the previous deployment.
 - Logging: structured server logs for each audit (address, duration, upstream calls, error code). Addresses are public data.

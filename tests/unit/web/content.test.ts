@@ -41,6 +41,7 @@ describe("content covers the engine", () => {
       no_history: 404,
       rate_limited: 503,
       upstream_error: 502,
+      too_many_audits: 429,
     });
     expect(Object.keys(ERROR_TEXTS).sort()).toEqual(Object.keys(ERROR_STATUS).sort());
   });

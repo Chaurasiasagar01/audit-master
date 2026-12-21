@@ -1,9 +1,18 @@
 /**
  * Errors the fetch layer can raise. The codes are the API route's error
  * codes from spec 05.6 [Proposed].
+ *
+ * `too_many_audits` is the one the fetch layer never raises: the site
+ * answers it itself, before Hyperliquid is called, to a visitor who has
+ * started too many new audits (ADR 0028).
  */
 export type AuditErrorCode =
-  "invalid_address" | "agent_wallet" | "no_history" | "rate_limited" | "upstream_error";
+  | "invalid_address"
+  | "agent_wallet"
+  | "no_history"
+  | "rate_limited"
+  | "upstream_error"
+  | "too_many_audits";
 
 export type AuditErrorDetails = {
   /** For `agent_wallet`: the master account, when the API names it. */

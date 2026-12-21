@@ -31,16 +31,17 @@ export default async function Image({
   try {
     result = await audit(address);
   } catch {
-    // Not one of the spec's five cases. Already logged by `audit`.
+    // Not one of the spec's cases. Already logged by `audit`.
     result = null;
   }
   const png = await shareImagePng(shareImageContent(address, result));
 
   // Like /api/audit: a report is cacheable for its 10 minutes; a rate limit
   // or upstream failure, or the frozen report standing in for one (ADR 0024),
-  // only as long as the failure is held; our own fault not at all.
+  // only as long as the failure is held; our own fault not at all, and
+  // neither is a refusal that belongs to one visitor (ADR 0028).
   const cacheControl =
-    result === null
+    result === null || (!result.ok && result.code === "too_many_audits")
       ? "no-store"
       : `public, s-maxage=${
           (result.ok && result.frozen) ||

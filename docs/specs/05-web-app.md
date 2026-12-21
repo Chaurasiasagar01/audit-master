@@ -102,6 +102,7 @@ Errors: body `{ "error": { "code", "message", ...details } }`. **[Proposed]**
 | Never used / empty **[Plan]** | 404 | `no_history` | "No trading history found for this address." |
 | Hyperliquid rate limit after retries **[Plan]** | 503 | `rate_limited` | "Hyperliquid is busy. Try again in a minute." with `Retry-After` |
 | Hyperliquid error, timeout or unexpected shape | 502 | `upstream_error` | "Couldn't reach Hyperliquid." |
+| The visitor has started too many new audits **[Proposed]** ([ADR 0028](../adr/0028-per-visitor-limit.md)) | 429 | `too_many_audits` | A sentence asking them to try again in a minute, with `Retry-After` |
 
 Short record is not an error: it is a `200` with the badge. **[Plan]** So is a record that is not computable. **[Decided]** ([ADR 0018](../adr/0018-floored-records-not-computable.md))
 
@@ -111,8 +112,10 @@ Rules added while building the route **[Proposed]** ([ADR 0019](../adr/0019-live
 - `Retry-After` is 60 seconds. A `rate_limited` or `upstream_error` result is held for 60 seconds (`TRANSIENT_ERROR_LIFE`); every other result for 10 minutes.
 - One live audit spends at most 45 seconds on Hyperliquid (`AUDIT_DEADLINE_MS`), then answers `upstream_error`. The routes that run an audit set `maxDuration` to 60 seconds.
 - Error responses are `Cache-Control: no-store`.
-- A failure that is none of the five cases is a `500` with code `internal_error`.
+- A failure that is none of the cases above is a `500` with code `internal_error`.
 - The page `/a/<address>` answers `200` for every state, including errors; the statuses above are the API route's.
+
+The per-visitor limit **[Proposed]** ([ADR 0028](../adr/0028-per-visitor-limit.md)): a visitor, counted by IP address, may start 5 new audits at once and one more each minute, across the audit page, the share image and this route. Only an audit that has to be computed counts; a cached report is free. With none left the answer is `too_many_audits`: `Retry-After` is the seconds until the next one (at most 60), the response is `no-store`, and it is never kept for the address. The share image for it is `no-store` too. No frozen report stands in for it.
 
 The frozen-report fallback **[Proposed]** ([ADR 0024](../adr/0024-frozen-report-fallback.md)): for an address in the published snapshot, a `rate_limited` or `upstream_error` result is replaced by a `200` with the snapshot's report bytes for that address. Every success carries `X-Report-Source`, `live` or `snapshot`; a snapshot answer also carries `X-Snapshot-Date` and `Cache-Control: public, s-maxage=60`. The other error cases, and addresses not in the snapshot, are unchanged.
 

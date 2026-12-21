@@ -38,6 +38,13 @@ export const FORCED = {
  */
 export const FROZEN_FALLBACK = "account-long-record";
 
+/**
+ * The one visitor the test server limits (ADR 0028): requests that carry
+ * this address in `x-real-ip`. playwright.config.ts names the same one in
+ * AUDIT_FIXTURES_LIMIT_VISITOR.
+ */
+export const LIMITED_VISITOR = "203.0.113.9";
+
 export const DISCLAIMER = "Not financial advice, past data only.";
 
 export const sha256 = (bytes: Buffer | string): string =>
