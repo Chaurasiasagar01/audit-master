@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { liveBoard } from "@/app/_lib/board";
 import { LeaderboardTable } from "@/components/LeaderboardTable";
@@ -10,6 +11,8 @@ import { HOME_LEADERBOARD_ROWS } from "@/engine/constants";
 import { fill, formatDate, formatNumber } from "@/lib/format";
 
 const t = LEADERBOARD_UI;
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /** A background regeneration audits the address that is due; the host must let it finish. */
 // Must be a literal for Next. Keep it equal to BOARD_MAX_DURATION_SECONDS.

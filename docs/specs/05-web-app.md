@@ -14,6 +14,7 @@ Next.js on Vercel, with the audit logic in TypeScript in the same app. The Hyper
 | `/method` | Static | Definitions, limits, constants, flag meanings, changelog **[Plan]** |
 | `/api/audit?address=` | Route handler, cached 10 minutes | The canonical report JSON **[Plan: route and cache from the diagram]** |
 | `POST /api/client-error` | Route handler, never cached | Takes a fault reported by a visitor's browser and writes it to the server log **[Proposed]** ([ADR 0029](../adr/0029-analytics-and-error-monitoring.md)) |
+| `/robots.txt`, `/sitemap.xml` | Static | What search engines may index **[Proposed]** ([ADR 0031](../adr/0031-search-indexing.md)) |
 | `/a/<address>/opengraph-image` | Generated image, cached 10 minutes | Share image, 1200 by 630 PNG **[Plan: "share image for each report"; route Proposed]** |
 
 Every page carries the line "not financial advice, past data only". **[Plan]**
@@ -132,5 +133,5 @@ All error states are tested, and no page breaks on a bad address. **[Plan, day-6
 - One dark theme in the Hyperliquid palette. **[Decided]** ([ADR 0022](../adr/0022-visual-theme.md))
 - The home page's search button shows that an audit is running, since the audit page itself has no loading state.
 - Accessibility: keyboard-reachable ⓘ popovers, a text table of the chart's data, colour not the only carrier of meaning.
-- Audit pages for addresses not on the leaderboard are `noindex`. (open question 11)
+- Search indexing **[Proposed]** ([ADR 0031](../adr/0031-search-indexing.md)): the home page, the leaderboard, the method page and the audit pages of listed addresses that show a report are indexable, each with its canonical address. Every other audit page is `noindex`. `/robots.txt` disallows `/api/` and `/search`; `/sitemap.xml` lists exactly the indexable pages. A preview deployment is not indexed at all.
 - No cookies, no accounts, no personal data stored. Analytics choice is open. (open question 12)

@@ -9,7 +9,10 @@ import { fill, formatDate, formatDateTime, formatNumber } from "@/lib/format";
 
 const t = LEADERBOARD_UI;
 
-export const metadata: Metadata = { title: t.title.text };
+export const metadata: Metadata = {
+  title: t.title.text,
+  alternates: { canonical: "/leaderboard" },
+};
 
 /** A background regeneration audits the address that is due; the host must let it finish. */
 // Must be a literal for Next. Keep it equal to BOARD_MAX_DURATION_SECONDS.

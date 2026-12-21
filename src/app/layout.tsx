@@ -6,6 +6,7 @@ import { Logo } from "@/components/Logo";
 import { HOME_UI } from "@/content/audit";
 import { LEADERBOARD_UI } from "@/content/leaderboard";
 import { BRAND, BRAND_PARTS, DISCLAIMER, siteUrl } from "@/content/site";
+import { indexingAllowed } from "@/lib/indexing";
 import "./globals.css";
 
 // Self-hosted at build time by next/font: no request leaves for a font host,
@@ -22,6 +23,8 @@ export const metadata: Metadata = {
   metadataBase: siteUrl(),
   title: { default: BRAND, template: `%s · ${BRAND}` },
   description: DISCLAIMER,
+  // ADR 0031: a deployment that is not the public site is not indexed at all.
+  ...(indexingAllowed() ? {} : { robots: { index: false, follow: false } }),
 };
 
 export const viewport: Viewport = {

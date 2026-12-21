@@ -7,6 +7,7 @@ import type { Report } from "@/engine/report";
 import { isAddress } from "@/hyperliquid/address";
 import { BRAND } from "@/content/site";
 import { fill, shortAddress } from "@/lib/format";
+import { auditPageIndexable, auditPagePath, indexingAllowed } from "@/lib/indexing";
 import {
   SHARE_IMAGE_SIZE,
   SHARE_IMAGE_TYPE,
@@ -37,13 +38,21 @@ export async function generateMetadata({ params }: PageProps<"/a/[address]">): P
   const title = isAddress(address)
     ? fill(AUDIT_UI.pageTitle.text, { address: shortAddress(address.toLowerCase()) })
     : AUDIT_UI.pageTitleInvalid.text;
-  const content = shareImageContent(address, await audit(address));
+  const result = await audit(address);
+  const content = shareImageContent(address, result);
+  // ADR 0031: only a listed address's audit page is indexable, and only when it shows a report.
+  const indexable = auditPageIndexable({
+    listed: isAddress(address) && listedAgent(address) !== null,
+    hasReport: result.ok,
+    allowed: indexingAllowed(),
+  });
   const image = { url: shareImagePath(address), ...SHARE_IMAGE_SIZE, alt: shareImageAlt(content) };
   return {
     title,
     description: content.sentence,
-    // Spec 05.7: audit pages are noindex (open question 11).
-    robots: { index: false },
+    robots: { index: indexable, follow: indexable },
+    // However the address was typed, the page is the lower-case one.
+    ...(isAddress(address) ? { alternates: { canonical: auditPagePath(address) } } : {}),
     openGraph: {
       type: "website",
       siteName: BRAND,
