@@ -16,19 +16,70 @@ Every figure describes the past. Nothing here is a recommendation.
 
 ## Run it
 
-Needs Node 22 or later and pnpm.
+### 1. What you need
+
+- Node 22 or later (`node -v`).
+- pnpm 12 (`pnpm -v`). If it is missing: `corepack enable`, which installs the version `package.json` names.
+- Nothing else. There is no database, no account and no `.env` file to create.
+
+### 2. Install
 
 ```sh
+git clone https://github.com/Chaurasiasagar01/audit-master.git
+cd audit-master
 pnpm install
-pnpm dev            # http://localhost:3000, live Hyperliquid data
 ```
 
-To run against the recorded fixtures instead of the live API:
+### 3. Start it
+
+```sh
+pnpm dev
+```
+
+Open http://localhost:3000. Stop it with Ctrl+C.
+
+This is the development server, with live Hyperliquid data: pasting an address calls Hyperliquid's public API, so it needs the internet, and a busy address can take a minute. The leaderboard shows the latest saved daily copy from `data/snapshots` and calls nothing.
+
+To try it, paste any Hyperliquid address or vault into the search box, or open one directly: http://localhost:3000/a/0xdfc24b077bc1425ad1dea75bcb6f8158e10df303 (the HLP vault).
+
+### 4. Other ways to run it
+
+**As it runs in production** (a built app, live data):
+
+```sh
+pnpm build
+pnpm start          # http://localhost:3000
+```
+
+Add `AUDIT_LEADERBOARD=live` in front of both commands to have the leaderboard re-audit the listed addresses itself. Without it the leaderboard is the latest daily copy.
+
+**Offline, on recorded data** (no call to Hyperliquid, the same answers every time):
 
 ```sh
 pnpm build:e2e
 AUDIT_FIXTURES_DIR=tests/fixtures pnpm start
 ```
+
+Only the addresses in `tests/fixtures/accounts.json` can be audited this way. Any other address fails.
+
+### 5. Settings
+
+All optional on your own machine. Set them in front of the command, as above.
+
+| Variable               | What it does                                                                                     | Default                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------ | ----------------------- |
+| `NEXT_PUBLIC_SITE_URL` | The public address, used in link previews and share links. Read when the app is built            | `http://localhost:3000` |
+| `AUDIT_LEADERBOARD`    | `live` makes the leaderboard re-audit each listed address about every 3 hours                    | the latest daily copy   |
+| `AUDIT_FIXTURES_DIR`   | A folder of recorded responses to replay in place of Hyperliquid. For tests and offline use only | not set: live data      |
+
+### 6. If it does not start
+
+- **`pnpm: command not found`**: run `corepack enable`, then open a new terminal.
+- **The Node version is refused**: install Node 22 or later.
+- **Port 3000 is in use**: `pnpm dev --port 3001`, or `pnpm start --port 3001`.
+- **`pnpm start` says there is no build**: run `pnpm build` first.
+- **An audit says Hyperliquid is busy or could not be read**: the public API limits requests. Wait a minute and try again.
+- **An audit fails for every address after an offline run**: the app was built or started with `AUDIT_FIXTURES_DIR` set. Run `pnpm build` and `pnpm start` again without it.
 
 ## Check it
 
@@ -37,8 +88,10 @@ pnpm typecheck
 pnpm lint
 pnpm format:check
 pnpm test           # unit, contract, golden and determinism tests; never calls the live API
-pnpm e2e            # builds in fixture mode, then runs Playwright
+pnpm e2e            # builds on the recorded data, then runs the browser tests
 ```
+
+The browser tests need a browser once: `pnpm exec playwright install chromium`.
 
 ## Build the leaderboard
 
