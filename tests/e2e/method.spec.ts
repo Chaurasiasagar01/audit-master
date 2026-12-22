@@ -9,6 +9,8 @@ const FLAG_CODES = [
   "no_closing_fills",
   "no_positive_closed_pnl",
   "not_computable",
+  "pnl_before_record",
+  "pnl_in_skipped_steps",
   "step_floored",
   "steps_skipped_low_capital",
   "stitch_window_skipped",
@@ -23,7 +25,7 @@ test("method: every figure, constant, flag, limit, the evidence, hash check and 
   await page.goto("/method");
   await expectPageIntact(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Method");
-  await expect(page.getByTestId("method-version")).toContainText("2.5.0");
+  await expect(page.getByTestId("method-version")).toContainText("2.6.0");
 
   // Every figure has its definition and limits.
   await expect(page.locator("#figures [data-figure]")).toHaveCount(13);

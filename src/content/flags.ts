@@ -64,6 +64,20 @@ export const FLAG_TEXTS: Record<FlagCode, FlagText> = {
     ),
     reason: placeholder("not computable for this record"),
   },
+  pnl_before_record: {
+    label: placeholder("Early profit or loss outside the return"),
+    text: placeholder(
+      "The profit or loss this account made before its first account-value reading is more than 20% of what it held at that reading. That amount is in the dollar profit and not in the percentage return, so the return leaves out too much to be ranked on.",
+    ),
+    reason: placeholder("early profit or loss outside the return"),
+  },
+  pnl_in_skipped_steps: {
+    label: placeholder("Skipped periods hold a large profit or loss"),
+    text: placeholder(
+      "The profit or loss made in the skipped periods is more than 20% of what the account held at its first reading. That amount is in the dollar profit and not in the percentage return, so the return leaves out too much to be ranked on.",
+    ),
+    reason: placeholder("skipped periods hold a large profit or loss"),
+  },
   step_floored: {
     label: placeholder("Loss larger than the money at work in one period"),
     text: placeholder(
@@ -100,6 +114,9 @@ export const FLAG_TEXTS: Record<FlagCode, FlagText> = {
     reason: placeholder("the record never fell from a high"),
   },
 };
+
+/** The leaderboard's word for a row unranked by either of the two flags of ADR 0037. */
+export const PNL_OUTSIDE_RETURN_LABEL = placeholder("Return leaves out a large profit or loss");
 
 export const SHORT_RECORD_TEXTS = {
   badge: placeholder("Short record"),

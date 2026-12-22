@@ -82,8 +82,8 @@ describe("buildReport", () => {
     const report = buildReport(
       inputs({ portfolio: sixtyDays(), fills: closingFills(25), btcCandles: btc }),
     );
-    expect(report.schemaVersion).toBe(7);
-    expect(report.methodVersion).toBe("2.5.0");
+    expect(report.schemaVersion).toBe(8);
+    expect(report.methodVersion).toBe("2.6.0");
     expect(report.asOf).toBe(T0 + 60 * DAY);
     expect(report.subject).toEqual({
       address: "0x00000000000000000000000000000000000000aa",
@@ -101,6 +101,8 @@ describe("buildReport", () => {
       includesBtcFall20: false,
       shortRecord: false,
       shortRecordReasons: [],
+      pnlBeforeStartUsd: 0,
+      pnlSkippedUsd: 0,
     });
     // 1.1 × 0.8 × 1.05⁴ = 1.0696455
     expect(report.figures.return).toBe(0.069646);
@@ -139,6 +141,83 @@ describe("buildReport", () => {
     expect(report.figures.return).toBe(0.1);
     expect(report.record.start).toBe(T0 + DAY);
     expect(report.series.readings).toHaveLength(2);
+    expect(report.record.pnlBeforeStartUsd).toBe(250);
+  });
+
+  describe("profit or loss outside the return (ADR 0037)", () => {
+    /** A zero anchor, then a first reading of 1,000 that already carries `early` of PnL, then +10%. */
+    const withEarlyPnl = (early: number) =>
+      buildReport(
+        inputs({
+          portfolio: portfolio([
+            [T0, "0.0", "0.0"],
+            [T0 + DAY, 1000, early],
+            [T0 + 40 * DAY, 1100, early + 100],
+          ]),
+        }),
+      );
+    const codes = (report: ReturnType<typeof buildReport>) => report.flags.map((f) => f.code);
+
+    it("flags PnL before the first reading above 20% of that reading's value, gain or loss", () => {
+      expect(codes(withEarlyPnl(250))).toContain("pnl_before_record");
+      expect(codes(withEarlyPnl(-250))).toContain("pnl_before_record");
+      expect(withEarlyPnl(-250).record.pnlBeforeStartUsd).toBe(-250);
+    });
+
+    it("does not flag at exactly 20%, or with none", () => {
+      expect(codes(withEarlyPnl(200))).not.toContain("pnl_before_record");
+      expect(codes(withEarlyPnl(-200))).not.toContain("pnl_before_record");
+      expect(codes(withEarlyPnl(200.01))).toContain("pnl_before_record");
+      expect(codes(withEarlyPnl(0))).not.toContain("pnl_before_record");
+    });
+
+    /** 1,000 at the start; emptied; `gain` of PnL lands in a step with nothing at work. */
+    const withSkippedPnl = (gain: number) =>
+      buildReport(
+        inputs({
+          portfolio: portfolio([
+            [T0, 1000, 0],
+            [T0 + DAY, "0.0", 10],
+            [T0 + 2 * DAY, "0.0", 10 + gain], // nothing at work: skipped
+            [T0 + 3 * DAY, 1000, 10 + gain],
+            [T0 + 40 * DAY, 1100, 110 + gain],
+          ]),
+          ledger: [
+            { time: T0 + DAY, hash: "0x1", delta: { type: "withdraw", usdc: "1010" } },
+            { time: T0 + 2 * DAY, hash: "0x2", delta: { type: "withdraw", usdc: String(gain) } },
+            { time: T0 + 3 * DAY, hash: "0x3", delta: { type: "deposit", usdc: "1000" } },
+          ],
+        }),
+      );
+
+    it("flags PnL in the skipped steps above 20% of the first reading's value", () => {
+      const over = withSkippedPnl(300);
+      expect(over.record.pnlSkippedUsd).toBe(300);
+      expect(codes(over)).toContain("pnl_in_skipped_steps");
+      expect(codes(over)).not.toContain("pnl_before_record");
+      expect(over.figures.return).not.toBeNull();
+
+      const under = withSkippedPnl(150);
+      expect(under.record.pnlSkippedUsd).toBe(150);
+      expect(codes(under)).toContain("steps_skipped_low_capital");
+      expect(codes(under)).not.toContain("pnl_in_skipped_steps");
+    });
+
+    it("has neither amount when there is no record", () => {
+      const report = buildReport(inputs({ portfolio: portfolio([[T0, "0.0", "0.0"]]) }));
+      expect(report.record.pnlBeforeStartUsd).toBeNull();
+      expect(report.record.pnlSkippedUsd).toBeNull();
+      expect(codes(report)).not.toContain("pnl_before_record");
+    });
+
+    it("adds the dollar line to the verdict when return and profit disagree in sign", () => {
+      const report = withEarlyPnl(-6773);
+      expect(report.figures.return).toBe(0.1);
+      expect(report.figures.profitUsd).toBe(-6673);
+      expect(report.verdict.dollarLineId).toBe("dollar_loss");
+      expect(report.verdict.text).toContain("In dollars it lost $6,673");
+      expect(withEarlyPnl(250).verdict.dollarLineId).toBeNull();
+    });
   });
 
   it("computes worst week inside the daily-resolution span only", () => {

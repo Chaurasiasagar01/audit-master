@@ -1,32 +1,32 @@
 {
   "vault-hlp": {
     "address": "0xdfc24b077bc1425ad1dea75bcb6f8158e10df303",
-    "reportSha256": "149636ca8a7487fa590c3df9f0a6e77860767a650848ea1ea7c70ca4d6f98548",
+    "reportSha256": "80f0efd68e49fba7fc366f2e796569595d7b5623ec6f77e3a2158097a0acb5b2",
     "inputsHash": "9e45f108ff7d2cffcad60efadc9e801dfb95aea17461726c65840d94877688cb"
   },
   "vault-small": {
     "address": "0x8b82d6e0b60e8a8cda97afcdf1aaae569e3747b8",
-    "reportSha256": "989206e352345945f0fd7dc520adae4ee2d92f41bb6af1f677a6d7c23c70b514",
+    "reportSha256": "de1bd5558180e03252692a8b023ade11be3688a43d9162117106fff99bf7f473",
     "inputsHash": "48ed94dd6de75ce36ee6b63678fdce7fa38907f8ab7d54b377858a77dbdcac53"
   },
   "vault-young": {
     "address": "0x5580ac4fc2d0b5e1792edf0b3ede4f97edca57b1",
-    "reportSha256": "61d1415b7f9f4aa037a6b9a1f2957135440276a45a80ab711788235ca0734e7c",
+    "reportSha256": "cd28cba77385d8d62eb123a67b3181d676e86e3f275000362572ceec2c65a811",
     "inputsHash": "834dfaa11451fca62263c2c324640b29391688a182abcb2f97d1ea3323d1f33d"
   },
   "account-perp-only": {
     "address": "0xc410292a3994fbf4af75587fb51c82f04c5e7fa9",
-    "reportSha256": "42e9d4ac2a30936909e63fe6953e6c32214d2cf4e29ffdbc5c5477790a2127bd",
+    "reportSha256": "026aef046272decc335fdd381d2e3fa3a20a8ec0a642dbe33d145b87ca4f2a68",
     "inputsHash": "9b2892bd3d2dad5ca5e2afed0814d4fc576180c2e890f330a4ed8e1195f7f693"
   },
   "account-active": {
     "address": "0xb8658b787e988494de815fec7f575cca79ab8980",
-    "reportSha256": "37ce630f0a98b510e5e5af5a52806a8131a17480d27f0f3a8d68c7037bbb7bea",
+    "reportSha256": "d606875ba8f58443144d1de999dd2fed0762efead681b5228a41722a4ffb04b5",
     "inputsHash": "72a07ebc3de315ee94f7a5cd4dc7deffc1f383ca539e9781debcaa91b13cb1ac"
   },
   "account-long-record": {
     "address": "0xc965e4fc96e905be274d371a8e502b4dd1a6c698",
-    "reportSha256": "5214ede57f43e7cbf79f712ea1fa3443521de625ce62d139dfbb54e2e3ca1b5d",
+    "reportSha256": "30a93f8aa969b45228b572241cbc4af0f7eebf69d15c2e61b31d049068919308",
     "inputsHash": "f467f9788cf31a7168ba473f56a03961d87f3bc68f9fa78363feff3fcb0fd575"
   }
 }

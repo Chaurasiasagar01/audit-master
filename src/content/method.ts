@@ -237,7 +237,7 @@ export const METHOD_TEXT = {
     "Ranked rows are sorted by risk-adjusted return (return divided by worst drop), highest first, and ties break by address.",
   ),
   rankingUnranked: placeholder(
-    "A row has no rank when its return figures are not computable, when it is a short record, or when its worst drop is zero, so the ratio cannot be divided. When more than one applies, the first in that order is the reason shown. Unranked rows are listed after the ranked ones, in address order.",
+    "A row has no rank when its return figures are not computable, when it is a short record, when the profit or loss its return leaves out (from before the first reading, or in the skipped periods) is more than 20% of the account value at the first reading, or when its worst drop is zero, so the ratio cannot be divided. When more than one applies, the first in that order is the reason shown. Unranked rows are listed after the ranked ones, in address order.",
   ),
   // The limit ADR 0006 says this page must state.
   rankingLimit: placeholder(
@@ -313,6 +313,24 @@ export const RECONCILIATION_EVIDENCE = {
 export type ChangelogEntry = { version: string; date: string; changes: Copy[] };
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    version: "2.6.0",
+    date: "2026-12-22",
+    changes: [
+      placeholder(
+        "A record is flagged, and not ranked, when the profit or loss from before its first account-value reading is more than 20% of the account value at that reading. That amount was always in the dollar profit and never in the percentage return.",
+      ),
+      placeholder(
+        "The same limit applies to the profit or loss made in the skipped periods: past 20% of the account value at the first reading, the record is flagged and not ranked.",
+      ),
+      placeholder(
+        "When the percentage return and the dollar profit point in opposite directions, the verdict has a second sentence that gives the dollar figure and says why the two differ.",
+      ),
+      placeholder(
+        "Every report hash changed, because the report has new fields (report schema 8). No figure changed.",
+      ),
+    ],
+  },
   {
     version: "2.5.0",
     date: "2026-12-21",

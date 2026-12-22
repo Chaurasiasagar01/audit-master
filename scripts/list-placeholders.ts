@@ -11,7 +11,11 @@ import * as figures from "../src/content/figures";
 import * as flags from "../src/content/flags";
 import * as leaderboard from "../src/content/leaderboard";
 import * as method from "../src/content/method";
-import { BANNED_VERDICT_WORDING, VERDICT_TEMPLATES } from "../src/content/verdicts";
+import {
+  BANNED_VERDICT_WORDING,
+  VERDICT_DOLLAR_LINES,
+  VERDICT_TEMPLATES,
+} from "../src/content/verdicts";
 
 export function collect(value: unknown, path: string, out: Array<[string, string]>): void {
   if (value === null || typeof value !== "object") return;
@@ -27,6 +31,9 @@ const out: Array<[string, string]> = [];
 for (const template of VERDICT_TEMPLATES) {
   if (template.placeholder)
     out.push([`verdicts.VERDICT_TEMPLATES.${template.id}`, template.sentence]);
+}
+for (const line of VERDICT_DOLLAR_LINES) {
+  if (line.placeholder) out.push([`verdicts.VERDICT_DOLLAR_LINES.${line.id}`, line.sentence]);
 }
 out.push(["verdicts.BANNED_VERDICT_WORDING (whole list)", BANNED_VERDICT_WORDING.join(", ")]);
 collect(errors, "errors", out);

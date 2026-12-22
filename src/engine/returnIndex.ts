@@ -29,6 +29,8 @@ export type ReturnIndex = {
   details: Array<StepDetail | null>;
   /** Steps skipped because the money at work was under MIN_STEP_CAPITAL_USD. */
   skippedLowCapital: number;
+  /** The profit or loss made in those skipped steps: in the dollar profit, not in the index. */
+  skippedPnl: number;
   /** Steps in which a material part of the money moved is not dated by the ledger. */
   flowsEstimated: number;
   /** Steps whose return was below −100% and was floored at −100%. */
@@ -68,6 +70,7 @@ export function buildReturnIndex(stitched: Reading[], flows: Flow[]): ReturnInde
   const steps: Array<number | null> = [null];
   const details: Array<StepDetail | null> = [null];
   let skippedLowCapital = 0;
+  let skippedPnl = 0;
   let flowsEstimated = 0;
   let floored = 0;
 
@@ -99,6 +102,7 @@ export function buildReturnIndex(stitched: Reading[], flows: Flow[]): ReturnInde
 
     if (capital < MIN_STEP_CAPITAL_USD) {
       skippedLowCapital += 1;
+      skippedPnl += pnl;
       steps.push(null);
       index.push(previousIndex);
       continue;
@@ -114,5 +118,14 @@ export function buildReturnIndex(stitched: Reading[], flows: Flow[]): ReturnInde
     index.push(previousIndex * (1 + stepReturn));
   }
 
-  return { readings, index, steps, details, skippedLowCapital, flowsEstimated, floored };
+  return {
+    readings,
+    index,
+    steps,
+    details,
+    skippedLowCapital,
+    skippedPnl,
+    flowsEstimated,
+    floored,
+  };
 }

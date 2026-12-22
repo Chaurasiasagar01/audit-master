@@ -1,6 +1,6 @@
 import type { UnrankedReason } from "@/engine/leaderboard";
 import { type Copy, fromPlan, placeholder } from "./copy";
-import { FLAG_TEXTS, SHORT_RECORD_TEXTS } from "./flags";
+import { FLAG_TEXTS, PNL_OUTSIDE_RETURN_LABEL, SHORT_RECORD_TEXTS } from "./flags";
 
 /**
  * Wording of the leaderboard, on its own page, on the home page and on the
@@ -68,5 +68,6 @@ export const LEADERBOARD_UI = {
 export const UNRANKED_REASON_TEXTS: Record<UnrankedReason, Copy> = {
   not_computable: FLAG_TEXTS.not_computable.label,
   short_record: SHORT_RECORD_TEXTS.badge,
+  pnl_outside_return: PNL_OUTSIDE_RETURN_LABEL,
   zero_worst_drop: FLAG_TEXTS.zero_worst_drop.label,
 };

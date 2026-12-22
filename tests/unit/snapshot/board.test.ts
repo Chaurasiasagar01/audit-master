@@ -147,8 +147,9 @@ describe("assembling the board", () => {
     ];
     const board = assembleBoard({ agents, outcomes, now: NOW });
     expect(board.leaderboard.rows.map((row) => [row.name, row.rank])).toEqual([
-      ["account-active", 1],
-      ["vault-small", 2],
+      // account-active has +$13,202 in a skipped step: unranked (ADR 0037).
+      ["vault-small", 1],
+      ["account-active", null],
     ]);
     expect(board.leaderboard.listed).toBe(2);
     expect(board.leaderboard.snapshotDate).toBe("2026-12-22");

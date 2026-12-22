@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { BANNED_VERDICT_WORDING, VERDICT_TEMPLATES } from "@/content/verdicts";
+import {
+  BANNED_VERDICT_WORDING,
+  VERDICT_DOLLAR_LINES,
+  VERDICT_TEMPLATES,
+} from "@/content/verdicts";
 import {
   buildVerdict,
+  chooseDollarLine,
   chooseTemplate,
+  formatDollars,
   formatMonth,
   formatPercent,
   type VerdictFacts,
@@ -17,6 +23,7 @@ const computed = (overrides: Partial<NonNullable<VerdictFacts["computed"]>> = {}
   start,
   end: start + 200 * DAY,
   floored: false,
+  profitUsd: 1200,
   ...overrides,
 });
 
@@ -44,6 +51,7 @@ describe("verdict text", () => {
   it("fills the plan's example sentence", () => {
     expect(buildVerdict({ computed: computed(), shortRecord: false })).toEqual({
       templateId: "gain_behind_btc",
+      dollarLineId: null,
       text: "Made 12% after fees since March 2026, against 30% for holding BTC, and fell 31% from its high along the way.",
     });
   });
@@ -86,9 +94,71 @@ describe("verdict text", () => {
     expect(formatPercent(-1)).toBe("100%");
   });
 
+  it("formats dollars as a whole-dollar magnitude with thousands separators", () => {
+    expect(formatDollars(-5698.4)).toBe("$5,698");
+    expect(formatDollars(42322.85)).toBe("$42,323");
+    expect(formatDollars(999.4)).toBe("$999");
+    expect(formatDollars(1000)).toBe("$1,000");
+    expect(formatDollars(1234567.5)).toBe("$1,234,568");
+    expect(formatDollars(0.2)).toBe("$0");
+  });
+
   it("formats the month in UTC", () => {
     expect(formatMonth(Date.UTC(2026, 2, 1))).toBe("March 2026");
     expect(formatMonth(Date.UTC(2026, 2, 1) - 1)).toBe("February 2026");
+  });
+});
+
+describe("the dollar line (ADR 0037)", () => {
+  const facts = (overrides: Parameters<typeof computed>[0], shortRecord = false): VerdictFacts => ({
+    computed: computed(overrides),
+    shortRecord,
+  });
+
+  it.each([
+    [null, facts({ totalReturn: 0.293, profitUsd: 100 })],
+    ["dollar_loss", facts({ totalReturn: 0.293, profitUsd: -5698 })],
+    ["dollar_profit", facts({ totalReturn: -0.206, profitUsd: 42322.85 })],
+    [null, facts({ totalReturn: -0.206, profitUsd: -10 })],
+    // A return of zero reads "Made 0%".
+    ["dollar_loss", facts({ totalReturn: 0, profitUsd: -50 })],
+    // Compared in whole dollars: "$0" is not a disagreement.
+    [null, facts({ totalReturn: 0.1, profitUsd: -0.4 })],
+    [null, facts({ totalReturn: -0.1, profitUsd: 0.4 })],
+    [null, facts({ totalReturn: -0.1, profitUsd: 0 })],
+    // No return, no line.
+    [null, facts({ floored: true, totalReturn: -1, profitUsd: 500 })],
+    [null, { computed: null, shortRecord: true }],
+  ] as Array<[string | null, VerdictFacts]>)("chooses %s", (expected, value) => {
+    expect(chooseDollarLine(value)).toBe(expected);
+  });
+
+  it("follows the template's sentence, for a gain with a dollar loss", () => {
+    const verdict = buildVerdict(
+      facts({ totalReturn: 0.293, btcReturn: -0.05, worstDrop: 0.051, profitUsd: -5698 }),
+    );
+    expect(verdict).toEqual({
+      templateId: "gain_ahead_of_btc",
+      dollarLineId: "dollar_loss",
+      text: "Made 29.3% after fees since March 2026, against a 5% loss for holding BTC, and fell 5.1% from its high along the way. In dollars it lost $5,698: the percentage counts every period alike, however much money the account held, and leaves out anything before its first reading.",
+    });
+  });
+
+  it("follows a loss with a dollar profit, and a short record too", () => {
+    const loss = buildVerdict(facts({ totalReturn: -0.206, profitUsd: 42322.85 }));
+    expect(loss.templateId).toBe("loss");
+    expect(loss.text).toMatch(/^Lost 20\.6% .*\. In dollars it made \$42,323: /);
+    const short = buildVerdict(facts({ totalReturn: -0.206, profitUsd: 42322.85 }, true));
+    expect(short.templateId).toBe("short_record_loss");
+    expect(short.dollarLineId).toBe("dollar_profit");
+    expect(short.text).not.toMatch(/[{}]/);
+  });
+
+  it("has one line for each direction", () => {
+    expect(VERDICT_DOLLAR_LINES.map((line) => line.id).sort()).toEqual([
+      "dollar_loss",
+      "dollar_profit",
+    ]);
   });
 });
 
@@ -97,7 +167,7 @@ describe("verdict lint (ADR 0009)", () => {
     expect(new Set(VERDICT_TEMPLATES.map((t) => t.id)).size).toBe(VERDICT_TEMPLATES.length);
   });
 
-  it.each(VERDICT_TEMPLATES.map((t) => [t.id, t.sentence] as const))(
+  it.each([...VERDICT_TEMPLATES, ...VERDICT_DOLLAR_LINES].map((t) => [t.id, t.sentence] as const))(
     "%s contains no recommendation or accusation wording",
     (_id, sentence) => {
       for (const banned of BANNED_VERDICT_WORDING) {

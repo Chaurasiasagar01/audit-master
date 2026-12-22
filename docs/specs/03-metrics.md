@@ -77,7 +77,9 @@ Known limits, stated on the method page **[Proposed wording]**:
 - Inside a step the money is treated as earning evenly over time, so a deposit just before a sharp move is under- or over-counted. The coarser the readings, the larger the error.
 - When the ledger read for an audit does not date the money that moved, the mid-step assumption stands in.
 - A skipped step's PnL is in profit (USD) and not in the return.
-- Profit (USD) and return can disagree in sign: the return is time-weighted.
+- Profit (USD) and return can disagree in sign: the return is time-weighted. The verdict then carries a second sentence with the dollar figure ([spec 04.5](04-report-and-hash.md)).
+
+Profit or loss outside the return **[Decided by Priyansh, 2026-12-22; details Proposed]** ([ADR 0037](../adr/0037-pnl-outside-return.md)): the report records the PnL from before the record's first reading (`record.pnlBeforeStartUsd`) and the PnL in the skipped steps (`record.pnlSkippedUsd`). When the size of either is more than 20% of the account value at the first reading (`PNL_OUTSIDE_RETURN_MAX_SHARE`), the report carries the flag `pnl_before_record` or `pnl_in_skipped_steps` and the record gets no leaderboard rank. The figures are still computed and shown.
 
 ## 3.3 Figures
 

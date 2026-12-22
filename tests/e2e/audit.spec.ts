@@ -58,7 +58,8 @@ test("a long record: every figure, flags, chart, BTC comparison and one hash eve
   await expectPageIntact(page);
 
   await expect(page.getByTestId("verdict")).toHaveText(
-    "Lost 20.6% after fees since August 2026, and fell 70.1% from its high along the way.",
+    // Return and dollar profit disagree in sign, so the dollar line follows (ADR 0037).
+    "Lost 20.6% after fees since August 2026, and fell 70.1% from its high along the way. In dollars it made $42,323: the percentage counts every period alike, however much money the account held, and leaves out anything before its first reading.",
   );
   await expect(page.getByTestId("subject-address")).toHaveText(address);
   // A listed address showing a report is indexable (ADR 0031).
@@ -92,6 +93,10 @@ test("a long record: every figure, flags, chart, BTC comparison and one hash eve
   await expect(badge(page, "fills_capped")).toHaveCount(0);
   // One step had no money at work once its withdrawals were counted (ADR 0026).
   await expect(badge(page, "steps_skipped_low_capital")).toBeVisible();
+  // Its $13,202 of PnL is more than 20% of the first reading's value, and so
+  // is the PnL from before that reading (ADR 0037).
+  await expect(badge(page, "pnl_in_skipped_steps")).toBeVisible();
+  await expect(badge(page, "pnl_before_record")).toBeVisible();
   await expect(badge(page, "flows_estimated")).toHaveCount(0);
   await expect(page.getByTestId("fills-coverage")).toHaveText(
     "Trade-level figures cover 728 fills, from 17 Aug 2026 to 18 Dec 2026.",
