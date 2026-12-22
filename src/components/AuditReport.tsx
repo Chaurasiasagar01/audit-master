@@ -214,6 +214,13 @@ export function AuditReport({
         >
           {report.verdict.text}
         </h1>
+        {/* Open question 22: what "after fees" counts for positions still open. */}
+        <p
+          className="mt-3 max-w-3xl text-sm text-muted-foreground"
+          data-testid="open-positions-note"
+        >
+          {AUDIT_UI.openPositionsNote.text}
+        </p>
       </header>
 
       {/* 2. Badges: short record, then every flag */}
