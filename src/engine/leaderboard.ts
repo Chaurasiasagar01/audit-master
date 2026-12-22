@@ -9,16 +9,20 @@ import type { Report } from "./report";
  * Pure, like the rest of the engine: a function of the reports and the list.
  */
 
-export type UnrankedReason = "not_computable" | "short_record" | "zero_worst_drop";
+export type UnrankedReason =
+  "not_computable" | "short_record" | "pnl_outside_return" | "zero_worst_drop";
 
 /**
  * [Decided 2026-12-20] When a row has more than one reason to be unranked,
  * the one shown is the first of these that applies: no figures at all, then
- * too little history, then a ratio that cannot be divided.
+ * too little history, then a return that leaves out too much of the profit
+ * or loss (ADR 0037; its place in this order is Proposed), then a ratio that
+ * cannot be divided.
  */
 export const UNRANKED_REASON_PRECEDENCE: readonly UnrankedReason[] = [
   "not_computable",
   "short_record",
+  "pnl_outside_return",
   "zero_worst_drop",
 ];
 
@@ -67,6 +71,11 @@ export function unrankedReasons(report: Report): UnrankedReason[] {
     not_computable: report.flags.some((flag) => flag.code === "not_computable"),
     // Plan: short records carry no rank.
     short_record: report.record.shortRecord,
+    // ADR 0037 [Decided by Priyansh, 2026-12-22]: too much of the profit or
+    // loss is outside the return for the return to be ranked on.
+    pnl_outside_return: report.flags.some(
+      (flag) => flag.code === "pnl_before_record" || flag.code === "pnl_in_skipped_steps",
+    ),
     // ADR 0006: with a worst drop of zero the ratio is "n/a". A ratio missing
     // for any reason cannot be sorted, so it is never ranked.
     zero_worst_drop: report.figures.riskAdjustedReturn === null,

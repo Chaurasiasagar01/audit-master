@@ -37,7 +37,7 @@ Fills are not embedded (up to 10,000 of them). They are covered by `inputsHash`,
 
 ## 4.4 Shape
 
-Field names are final for `schemaVersion: 7` once this spec is accepted. Version 2 added `timeline`. Version 3 added the flag `flows_estimated` and renamed `steps_skipped_zero_value` to `steps_skipped_low_capital` ([ADR 0026](../adr/0026-flow-adjusted-return.md)). Version 4 added `funding` ([ADR 0030](../adr/0030-funding-figure.md)). Version 5 added `followers` and `followersCapped` to `subject.vault` ([ADR 0032](../adr/0032-vault-follower-count.md)). Version 6 replaced `feesNonUsdcFillCount` with `feesOtherTokensUsd`, `feesOtherTokensFillCount` and `feesUnconvertedFillCount` ([ADR 0033](../adr/0033-fees-in-other-tokens.md)). Version 7 added `timeline.eventsGap` ([ADR 0035](../adr/0035-timeline-latest-events.md)). Ratios are fractions. Times are integer milliseconds UTC. `null` means "not computable", with a matching entry in `flags`.
+Field names are final for `schemaVersion: 8` once this spec is accepted. Version 8 added `record.pnlBeforeStartUsd`, `record.pnlSkippedUsd`, `verdict.dollarLineId` and the flags `pnl_before_record` and `pnl_in_skipped_steps` ([ADR 0037](../adr/0037-pnl-outside-return.md)). Version 2 added `timeline`. Version 3 added the flag `flows_estimated` and renamed `steps_skipped_zero_value` to `steps_skipped_low_capital` ([ADR 0026](../adr/0026-flow-adjusted-return.md)). Version 4 added `funding` ([ADR 0030](../adr/0030-funding-figure.md)). Version 5 added `followers` and `followersCapped` to `subject.vault` ([ADR 0032](../adr/0032-vault-follower-count.md)). Version 6 replaced `feesNonUsdcFillCount` with `feesOtherTokensUsd`, `feesOtherTokensFillCount` and `feesUnconvertedFillCount` ([ADR 0033](../adr/0033-fees-in-other-tokens.md)). Version 7 added `timeline.eventsGap` ([ADR 0035](../adr/0035-timeline-latest-events.md)). Ratios are fractions. Times are integer milliseconds UTC. `null` means "not computable", with a matching entry in `flags`.
 
 ```jsonc
 {
@@ -64,7 +64,9 @@ Field names are final for `schemaVersion: 7` once this spec is accepted. Version
     "dailyResolutionFrom": 1795132021942,
     "includesBtcFall20": true,
     "shortRecord": false,
-    "shortRecordReasons": []         // "under_30_days" | "under_20_closing_fills"
+    "shortRecordReasons": [],        // "under_30_days" | "under_20_closing_fills"
+    "pnlBeforeStartUsd": -6773.1,    // PnL from before the first reading: in profitUsd, not in the return (ADR 0037); or null
+    "pnlSkippedUsd": 0               // PnL in the skipped steps, likewise; or null
   },
 
   "figures": {
@@ -137,7 +139,7 @@ Field names are final for `schemaVersion: 7` once this spec is accepted. Version
     // { "code": "not_computable" }
   ],
 
-  "verdict": { "templateId": "gain_behind_btc", "text": "…" },
+  "verdict": { "templateId": "gain_behind_btc", "dollarLineId": null, "text": "…" },   // dollarLineId: "dollar_loss" | "dollar_profit" | null
 
   "series": {
     "readings": [[1719439920068, "14321.395991", 14319.80268, 1.0]],    // t, accountValue (raw string), pnl (allTime basis, number), index
@@ -172,6 +174,7 @@ Rules:
 - Template choice is a pure function of the figures, so it is covered by the report hash.
 - A template only describes the past. A lint test rejects any template containing recommendation wording; the banned list is agreed with Priyansh. **[Proposed]**
 - Cases that need a template **[Proposed list; wording pending]**: gain ahead of BTC; gain behind BTC; loss; index floored to zero; short record; figures not computable.
+- A second sentence follows the template's when the return and the dollar profit disagree in sign: the sentence says "Made" and the profit is a loss, or says "Lost" and it is a gain. It gives the dollar figure in whole dollars and says why the two differ. `dollarLineId` names it. Compared in whole dollars; no line without a return. **[Decided by Priyansh, 2026-12-22; details Proposed; wording pending]** ([ADR 0037](../adr/0037-pnl-outside-return.md))
 - The phrase "after fees" may be used: the day-1 check confirmed that `portfolio` PnL is net of fees and funding **[Measured]**. It also includes unrealised PnL (open question 22).
 
 ## 4.6 Versioning **[Proposed]**

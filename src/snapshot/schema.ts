@@ -14,7 +14,9 @@ export const currentSchema = z.strictObject({
 
 export const leaderboardRowSchema = z.strictObject({
   rank: z.number().int().positive().nullable(),
-  unrankedReason: z.enum(["not_computable", "short_record", "zero_worst_drop"]).nullable(),
+  unrankedReason: z
+    .enum(["not_computable", "short_record", "pnl_outside_return", "zero_worst_drop"])
+    .nullable(),
   address,
   name: z.string().min(1),
   kind: z.enum(["account", "vault"]),

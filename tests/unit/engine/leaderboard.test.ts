@@ -78,10 +78,41 @@ describe("unranked reason (spec 06.4, ADR 0006, ADR 0018)", () => {
     expect(unrankedReason(report("a1", NONE, { flags: NOT_COMPUTABLE }))).toBe("not_computable");
   });
 
-  it("applies the precedence not_computable, short_record, zero_worst_drop", () => {
+  it("is pnl_outside_return for either flag of ADR 0037, even with a ratio", () => {
+    const figures = { return: 0.3, worstDrop: 0.05, ratio: 6 };
+    const before: Flag[] = [{ code: "pnl_before_record" }];
+    const skipped: Flag[] = [{ code: "pnl_in_skipped_steps" }];
+    expect(unrankedReason(report("a1", figures, { flags: before }))).toBe("pnl_outside_return");
+    expect(unrankedReason(report("a1", figures, { flags: skipped }))).toBe("pnl_outside_return");
+    // Skipped steps under the limit do not unrank.
+    const underLimit: Flag[] = [{ code: "steps_skipped_low_capital", count: 2 }];
+    expect(unrankedReason(report("a1", figures, { flags: underLimit }))).toBeNull();
+    // A short record is named first.
+    expect(unrankedReasons(report("a1", figures, { flags: before, shortRecord: true }))).toEqual([
+      "short_record",
+      "pnl_outside_return",
+    ]);
+  });
+
+  it("lists a row with a large PnL outside its return after the ranked rows", () => {
+    const outside = report(
+      "a1",
+      { return: 0.3, worstDrop: 0.05, ratio: 6 },
+      { flags: [{ code: "pnl_before_record" }] },
+    );
+    const board = buildLeaderboard("2026-12-22", [entry(outside), entry(ranked("b2", 1.5))]);
+    expect(board.rows.map((row) => [row.address.slice(-2), row.rank, row.unrankedReason])).toEqual([
+      ["b2", 1, null],
+      ["a1", null, "pnl_outside_return"],
+    ]);
+    expect(leaderboardSchema.safeParse(board).success).toBe(true);
+  });
+
+  it("applies the precedence not_computable, short_record, pnl_outside_return, zero_worst_drop", () => {
     expect(UNRANKED_REASON_PRECEDENCE).toEqual([
       "not_computable",
       "short_record",
+      "pnl_outside_return",
       "zero_worst_drop",
     ]);
     // Floored and short: every reason applies, the first is shown.

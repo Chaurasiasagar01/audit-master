@@ -100,17 +100,18 @@ describe("snapshot determinism (spec 06.2, spec 07.5)", () => {
     }
   });
 
-  it("ranks the four long records and gives the two short ones their reason", async () => {
+  it("ranks three long records and gives the other three their reason", async () => {
     const { leaderboard } = await build();
     const label = (address: string) => manifest.accounts.find((a) => a.address === address)!.label;
     expect(
       leaderboard.rows.map((row) => [label(row.address), row.rank, row.unrankedReason]),
     ).toEqual([
-      ["account-active", 1, null],
-      ["account-long-record", 2, null],
-      ["vault-small", 3, null],
-      ["account-perp-only", 4, null],
+      ["account-long-record", 1, null],
+      ["vault-small", 2, null],
+      ["account-perp-only", 3, null],
       ["vault-young", null, "short_record"],
+      // +$13,202 of PnL in a skipped step (ADR 0037).
+      ["account-active", null, "pnl_outside_return"],
       ["vault-hlp", null, "short_record"],
     ]);
     const unranked = leaderboard.rows.filter((row) => row.rank === null).map((row) => row.address);
@@ -215,7 +216,7 @@ describe("the snapshot on disk", () => {
 
     const reportPath = path.join(root, DATE, `reports/${address}.json`);
     const original = readFileSync(reportPath, "utf8");
-    writeFileSync(reportPath, original.replace('"schemaVersion":7', '"schemaVersion":8'));
+    writeFileSync(reportPath, original.replace('"schemaVersion":8', '"schemaVersion":9'));
     expect(verifySnapshot(root)).toEqual([
       `reports/${address}.json is not what the engine produces.`,
     ]);

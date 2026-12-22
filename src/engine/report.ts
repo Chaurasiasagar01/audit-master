@@ -2,6 +2,7 @@ import { canonicalJson, compareCodePoints } from "./canonical";
 import {
   DAY_MS,
   METHOD_VERSION,
+  PNL_OUTSIDE_RETURN_MAX_SHARE,
   SCHEMA_VERSION,
   SHORT_RECORD_MIN_CLOSING_FILLS,
   SHORT_RECORD_MIN_DAYS,
@@ -22,7 +23,7 @@ import type { AuditInputs, SubjectKind } from "./inputs";
 import { reconcile, type ReconciliationStatus } from "./reconcile";
 import { ledgerFlows } from "./flows";
 import { buildReturnIndex } from "./returnIndex";
-import { round6 } from "./round";
+import { parseDecimal, round6 } from "./round";
 import { resolutionOf, stitchReadings } from "./stitch";
 import { buildTimeline, type Timeline } from "./timeline";
 import { tradeFigures } from "./trades";
@@ -37,6 +38,8 @@ export type FlagCode =
   | "no_closing_fills"
   | "no_positive_closed_pnl"
   | "not_computable"
+  | "pnl_before_record"
+  | "pnl_in_skipped_steps"
   | "step_floored"
   | "steps_skipped_low_capital"
   | "stitch_window_skipped"
@@ -51,6 +54,8 @@ export const FLAG_CODES: readonly FlagCode[] = [
   "no_closing_fills",
   "no_positive_closed_pnl",
   "not_computable",
+  "pnl_before_record",
+  "pnl_in_skipped_steps",
   "step_floored",
   "steps_skipped_low_capital",
   "stitch_window_skipped",
@@ -92,6 +97,13 @@ export type Report = {
     includesBtcFall20: boolean | null;
     shortRecord: boolean;
     shortRecordReasons: ShortRecordReason[];
+    /**
+     * Profit or loss from before the record's first reading, and in the
+     * skipped steps: both are in `profitUsd` and neither is in the return
+     * (ADR 0016, ADR 0026, ADR 0037). Null when there is no record.
+     */
+    pnlBeforeStartUsd: number | null;
+    pnlSkippedUsd: number | null;
   };
   figures: {
     return: number | null;
@@ -220,6 +232,8 @@ export function buildReport(inputs: AuditInputs): Report {
       includesBtcFall20: null,
       shortRecord: true,
       shortRecordReasons: reasons,
+      pnlBeforeStartUsd: null,
+      pnlSkippedUsd: null,
     };
     figures = {
       return: null,
@@ -265,6 +279,15 @@ export function buildReport(inputs: AuditInputs): Report {
     const btc = btcComparison(inputs.btcCandles, start, end);
     if (btc === null) flags.push({ code: "btc_not_available" });
 
+    // ADR 0037: profit or loss the return does not see, against the money the record starts with.
+    const startValue = parseDecimal(readings[0]!.accountValue);
+    const pnlBeforeStart = readings[0]!.pnl - firstStitched.pnl;
+    const outsideLimit = PNL_OUTSIDE_RETURN_MAX_SHARE * startValue;
+    if (Math.abs(pnlBeforeStart) > outsideLimit) flags.push({ code: "pnl_before_record" });
+    if (Math.abs(returnIndex.skippedPnl) > outsideLimit) {
+      flags.push({ code: "pnl_in_skipped_steps" });
+    }
+
     const reasons = shortRecordReasons(days, trades.closingFills);
     record = {
       start,
@@ -277,6 +300,8 @@ export function buildReport(inputs: AuditInputs): Report {
       includesBtcFall20: btc === null ? null : btc.includesFall,
       shortRecord: reasons.length > 0,
       shortRecordReasons: reasons,
+      pnlBeforeStartUsd: round6(pnlBeforeStart),
+      pnlSkippedUsd: round6(returnIndex.skippedPnl),
     };
     figures = {
       return: floored ? null : round6(totalReturn),
@@ -305,6 +330,7 @@ export function buildReport(inputs: AuditInputs): Report {
       start,
       end,
       floored,
+      profitUsd,
     };
   }
 

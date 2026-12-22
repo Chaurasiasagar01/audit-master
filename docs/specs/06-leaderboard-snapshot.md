@@ -105,9 +105,10 @@ The file contains no wall-clock time other than `snapshotDate`, which is an argu
 2. Unranked rows follow, with `rank: null`:
    - short record **[Plan]**;
    - worst drop of zero, where the ratio shows as "n/a" **[Decided]**;
-   - return-index figures not computable **[Proposed]**.
+   - return-index figures not computable **[Proposed]**;
+   - profit or loss outside the return above 20% of the account value at the first reading, from before the record or in the skipped steps (`pnl_outside_return`) **[Decided by Priyansh, 2026-12-22]** ([ADR 0037](../adr/0037-pnl-outside-return.md)).
 3. Ties, and the order within the unranked group, break by address ascending, so the order is reproducible. **[Proposed]**
-4. A row with more than one reason shows the first that applies of `not_computable`, `short_record`, `zero_worst_drop`. **[Decided]** (`UNRANKED_REASON_PRECEDENCE`)
+4. A row with more than one reason shows the first that applies of `not_computable`, `short_record`, `pnl_outside_return`, `zero_worst_drop`. **[Decided; the place of `pnl_outside_return` Proposed]** (`UNRANKED_REASON_PRECEDENCE`)
 
 The whole rule is one pure function, `rankRows` in `src/engine/leaderboard.ts`.
 

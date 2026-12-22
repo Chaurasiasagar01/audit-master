@@ -12,7 +12,8 @@ import {
  * The leaderboard, computed by the site from the recorded fixtures
  * (spec 05.4, 06.4, 06.7, ADR 0025). `pnpm build:e2e` also saves a dated copy
  * of the same six addresses, whose rows are what the live board must show.
- * Four of the six recorded records are ranked and two are short.
+ * Three of the six recorded records are ranked, two are short, and one has
+ * too much profit outside its return to be ranked (ADR 0037).
  */
 const { current, bytes, rows, listed } = fixtureSnapshot();
 
@@ -27,11 +28,12 @@ test("the fixture snapshot is the expected one", () => {
       "vault-hlp",
     ].find((name) => fixture(name).address === address);
   expect(rows.map((row) => [label(row.address), row.rank, row.unrankedReason])).toEqual([
-    ["account-active", 1, null],
-    ["account-long-record", 2, null],
-    ["vault-small", 3, null],
-    ["account-perp-only", 4, null],
+    ["account-long-record", 1, null],
+    ["vault-small", 2, null],
+    ["account-perp-only", 3, null],
     ["vault-young", null, "short_record"],
+    // +$13,202 of PnL in a skipped step (ADR 0037).
+    ["account-active", null, "pnl_outside_return"],
     ["vault-hlp", null, "short_record"],
   ]);
   expect(listed).toBe(6);
@@ -64,6 +66,7 @@ test("leaderboard: ranked rows, then unranked rows with their reasons, in the ra
   const REASONS: Record<string, string> = {
     not_computable: "Return figures not computable",
     short_record: "Short record",
+    pnl_outside_return: "Return leaves out a large profit or loss",
     zero_worst_drop: "No risk-adjusted return",
   };
   for (const [i, row] of rows.entries()) {
@@ -105,13 +108,19 @@ test("leaderboard: ranked rows, then unranked rows with their reasons, in the ra
 
   // The figures of the top row, as the audit page prints them.
   const first = shown.first();
-  await expect(first.locator('[data-column="return"]')).toHaveText("−20.6%");
-  await expect(first.locator('[data-column="worstDrop"]')).toHaveText("70.1%");
-  await expect(first.locator('[data-column="riskAdjustedReturn"]')).toHaveText("−0.29");
-  await expect(first.locator('[data-column="vsBtc"]')).toHaveText("+6.7 points");
-  await expect(first.locator('[data-column="recordDays"]')).toHaveText("122 days");
-  await expect(first.locator('[data-column="address"]')).toHaveText("0xb865…8980");
+  await expect(first.locator('[data-column="return"]')).toHaveText("−39.0%");
+  await expect(first.locator('[data-column="worstDrop"]')).toHaveText("62.9%");
+  await expect(first.locator('[data-column="riskAdjustedReturn"]')).toHaveText("−0.62");
+  await expect(first.locator('[data-column="vsBtc"]')).toHaveText("+12.0 points");
+  await expect(first.locator('[data-column="recordDays"]')).toHaveText("745 days");
+  await expect(first.locator('[data-column="address"]')).toHaveText("0xc965…c698");
   await expect(first.locator('[data-column="kind"]')).toHaveText("Account");
+
+  // The row unranked by ADR 0037 keeps its figures.
+  const outside = page.locator('[data-unranked-reason="pnl_outside_return"]');
+  await expect(outside).toHaveCount(1);
+  await expect(outside.locator('[data-column="return"]')).toHaveText("−20.6%");
+  await expect(outside.locator('[data-column="address"]')).toHaveText("0xb865…8980");
 
   // No fixture entry has a sourced claim, so no AI-agent label appears anywhere.
   await expect(page.getByTestId("ai-claim-source")).toHaveCount(0);

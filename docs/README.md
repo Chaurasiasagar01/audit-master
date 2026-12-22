@@ -67,6 +67,7 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0034](adr/0034-perp-windows-dropped.md) | The perps-only history is not kept in the audit inputs | Accepted for `perpAllTime`; the rest Proposed |
 | [0035](adr/0035-timeline-latest-events.md) | The timeline lists the latest 50 events, and a ledger past the budget is read from both ends | Accepted for the list; the second reading Proposed |
 | [0036](adr/0036-agent-name-in-title.md) | A listed address's audit page is titled by the agent's name | Accepted; the details Proposed |
+| [0037](adr/0037-pnl-outside-return.md) | A record whose return leaves out a large profit or loss is flagged and not ranked, and the verdict says when return and profit disagree | Accepted; the details Proposed |
 
 ## Architecture
 

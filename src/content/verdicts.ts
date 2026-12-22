@@ -11,6 +11,11 @@
  *
  * Slots: {return} {btcReturn} {worstDrop} {since} {days}. Percent slots are
  * magnitudes ("12%"), so the sentence supplies the direction.
+ *
+ * A second sentence, one of VERDICT_DOLLAR_LINES, follows the template's when
+ * the percentage return and the dollar profit point in opposite directions
+ * (ADR 0037). Its one slot is {profit}, a magnitude in whole dollars
+ * ("$5,698").
  */
 export type VerdictTemplateId =
   | "gain_ahead_of_btc"
@@ -75,6 +80,36 @@ export const VERDICT_TEMPLATES: readonly VerdictTemplate[] = [
   {
     id: "not_computable",
     sentence: "The figures could not be computed from this address's public history.",
+    placeholder: true,
+  },
+];
+
+/** Which way the dollar profit points when it disagrees with the return (ADR 0037). */
+export type VerdictDollarLineId = "dollar_loss" | "dollar_profit";
+
+export type VerdictDollarLine = {
+  id: VerdictDollarLineId;
+  sentence: string;
+  placeholder: boolean;
+};
+
+/**
+ * [Decided by Priyansh, 2026-12-22: "add the verdict line for return and
+ * profit disagreeing in sign, in plain English".] The wording is a stand-in.
+ */
+export const VERDICT_DOLLAR_LINES: readonly VerdictDollarLine[] = [
+  {
+    // After a sentence that says "Made".
+    id: "dollar_loss",
+    sentence:
+      "In dollars it lost {profit}: the percentage counts every period alike, however much money the account held, and leaves out anything before its first reading.",
+    placeholder: true,
+  },
+  {
+    // After a sentence that says "Lost".
+    id: "dollar_profit",
+    sentence:
+      "In dollars it made {profit}: the percentage counts every period alike, however much money the account held, and leaves out anything before its first reading.",
     placeholder: true,
   },
 ];

@@ -5,9 +5,9 @@
  */
 
 /** Changes when the report's shape changes. */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 /** Changes when any definition or constant changes. */
-export const METHOD_VERSION = "2.5.0";
+export const METHOD_VERSION = "2.6.0";
 
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
@@ -33,6 +33,15 @@ export const MIN_STEP_CAPITAL_USD = 1;
  * more than this share of the money at work. [Proposed] (ADR 0026)
  */
 export const FLOW_ESTIMATED_MIN_SHARE = 0.01;
+
+/**
+ * A record is flagged, and not ranked, when the profit or loss its return
+ * does not see is larger than this share of the account value at the record's
+ * first reading (ADR 0037). It is applied twice, separately: to the PnL from
+ * before the first reading, and to the PnL of the skipped steps.
+ * [Decided by Priyansh, 2026-12-22]
+ */
+export const PNL_OUTSIDE_RETURN_MAX_SHARE = 0.2;
 
 /** A record is short under this many days, or under this many closing fills. [Plan] */
 export const SHORT_RECORD_MIN_DAYS = 30;
