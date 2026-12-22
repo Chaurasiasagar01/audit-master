@@ -70,6 +70,7 @@ All optional on your own machine. Set them in front of the command, as above.
 | ---------------------- | ------------------------------------------------------------------------------------------------ | ----------------------- |
 | `NEXT_PUBLIC_SITE_URL` | The public address, used in link previews and share links. Read when the app is built            | `http://localhost:3000` |
 | `AUDIT_LEADERBOARD`    | `live` makes the leaderboard re-audit each listed address about every 3 hours                    | the latest daily copy   |
+| `SENTRY_DSN`           | A Sentry project's DSN. Faults are then also sent to Sentry, which alerts on them                | not set: the log only   |
 | `AUDIT_FIXTURES_DIR`   | A folder of recorded responses to replay in place of Hyperliquid. For tests and offline use only | not set: live data      |
 
 ### 6. If it does not start
@@ -108,7 +109,7 @@ pnpm snapshot --verify             # checks the newest copy from its reports, no
 
 ## Deploy
 
-One app on Vercel, no database and no secrets.
+One app on Vercel, no database, and one optional secret.
 
 - `NEXT_PUBLIC_SITE_URL` must be set to the public origin, or link previews point at localhost.
 - `AUDIT_LEADERBOARD=live` must be set, or the leaderboard is the latest daily copy and never refreshes.
@@ -116,7 +117,9 @@ One app on Vercel, no database and no secrets.
 
 - Switch on Web Analytics in the Vercel project, or no page view is counted (ADR 0029).
 
-Faults are lines in the server log: `request_error` from the server, `client_error` from visitors' browsers. Nothing alerts on them.
+- `SENTRY_DSN`, optional: the DSN of a Sentry project. With it, every fault is also sent to Sentry, which groups them and emails an alert (ADR 0039). Set it in the host's environment, never in the repository.
+
+Faults are lines in the server log: `request_error` from the server, `client_error` from visitors' browsers. Without `SENTRY_DSN` nothing alerts on them.
 
 A visitor may start 5 new audits at once and one more each minute; cached reports are free (ADR 0028). The count is by IP address and is kept in each server process.
 

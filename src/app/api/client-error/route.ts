@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { reportFault } from "@/lib/alerts";
 import {
   createReportLimiter,
   parseClientErrorReport,
@@ -37,13 +38,11 @@ export async function POST(request: NextRequest): Promise<Response> {
   if (report === null) return empty(400);
   // Dropped quietly when there are too many: the browser has nothing to do about it.
   if (allow()) {
-    console.error(
-      JSON.stringify({
-        event: "client_error",
-        ...report,
-        userAgent: (request.headers.get("user-agent") ?? "").slice(0, 200),
-      }),
-    );
+    await reportFault({
+      event: "client_error",
+      ...report,
+      userAgent: (request.headers.get("user-agent") ?? "").slice(0, 200),
+    });
   }
   return empty(204);
 }

@@ -236,6 +236,19 @@ describe("an address Hyperliquid could not be read for keeps its earlier report 
     expect(third.carried).toEqual([{ address: failing, fromDate: DATE, code: "upstream_error" }]);
   });
 
+  it("carries a report for at most 7 days, then stops", async () => {
+    const root = tempRoot();
+    writeSnapshot(root, await daily(DATE, replay));
+    const failingFetch = replayFailing(failure("upstream_error"));
+    // 2026-12-20 + 7 days: still carried.
+    const seventh = await daily("2026-12-27", failingFetch, root);
+    expect(seventh.carried).toEqual([{ address: failing, fromDate: DATE, code: "upstream_error" }]);
+    // One day more: the build stops and names the address and the age.
+    await expect(daily("2026-12-28", failingFetch, root)).rejects.toThrow(
+      new RegExp(`Snapshot stopped at ${failing}.*${DATE}, 8 days old.*at most 7`),
+    );
+  });
+
   it("drops the record when the same date is built again and nothing fails", async () => {
     const root = tempRoot();
     writeSnapshot(root, await daily(DATE, replay));

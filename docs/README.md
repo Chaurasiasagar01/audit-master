@@ -67,8 +67,9 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0034](adr/0034-perp-windows-dropped.md) | The perps-only history is not kept in the audit inputs | Accepted |
 | [0035](adr/0035-timeline-latest-events.md) | The timeline lists the latest 50 events, and a ledger past the budget is read from both ends | Accepted |
 | [0036](adr/0036-agent-name-in-title.md) | A listed address's audit page is titled by the agent's name | Accepted; the link-preview title Proposed |
-| [0037](adr/0037-pnl-outside-return.md) | A record whose return leaves out a large profit or loss is flagged and not ranked, and the verdict says when return and profit disagree | Accepted; the details Proposed |
-| [0038](adr/0038-non-json-retry-and-carry-over.md) | A body that is not JSON is asked for again, and a daily copy carries over the report of an address it could not read | Accepted; the details Proposed |
+| [0037](adr/0037-pnl-outside-return.md) | A record whose return leaves out a large profit or loss is flagged and not ranked, and the verdict says when return and profit disagree | Accepted |
+| [0038](adr/0038-non-json-retry-and-carry-over.md) | A body that is not JSON is asked for again, and a daily copy carries over the report of an address it could not read | Accepted |
+| [0039](adr/0039-delegated-decisions-and-alerts.md) | The choices left open on 2026-12-22 are settled by the developer, and faults alert through Sentry when its key is set | Accepted |
 
 ## Handovers
 

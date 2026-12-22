@@ -25,6 +25,15 @@ export const SUMS_FILE = "SHA256SUMS";
 export const CURRENT_FILE = "current.json";
 /** Present only in a copy that carried a report over from an earlier one (ADR 0038). */
 export const CARRIED_FILE = "carried.json";
+/**
+ * The oldest report a copy may carry, in days between the copy it was audited
+ * for and this one (ADR 0038). Past it the build stops, so an address that
+ * can no longer be read is seen and not shown stale for ever.
+ */
+export const MAX_CARRIED_DAYS = 7;
+
+const daysBetween = (from: string, to: string): number =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 export const inputsFile = (address: string) => `inputs/${address}.json`;
 export const reportFile = (address: string) => `reports/${address}.json`;
 
@@ -229,6 +238,12 @@ export async function buildSnapshot(options: {
       }
       // Checked here, so the build stops at this address and not at the end.
       carriedReport(agent, earlier.json);
+      const age = daysBetween(earlier.fromDate, snapshotDate);
+      if (age > MAX_CARRIED_DAYS) {
+        throw new SnapshotError(
+          `${stopped} Its last report is of ${earlier.fromDate}, ${age} days old; a report is carried for at most ${MAX_CARRIED_DAYS}.`,
+        );
+      }
       items.push({ agent, carried: { ...earlier, code: code as string } });
       options.onCarried?.(
         agent,
