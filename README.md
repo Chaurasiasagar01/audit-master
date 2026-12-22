@@ -72,4 +72,4 @@ A visitor may start 5 new audits at once and one more each minute; cached report
 - `docs/` holds the specs and the decision records. Start at `docs/README.md`.
 - `src/engine/` is the audit maths: pure, no I/O, the same code for the leaderboard, its daily copies and the live route.
 - `src/hyperliquid/` is all network access.
-- `src/content/` is every sentence a visitor reads. Stand-ins awaiting final wording are listed by `pnpm placeholders`.
+- `src/content/` is every sentence a visitor reads. Stand-ins awaiting final wording are listed by `pnpm placeholders`, and written as a sheet by `pnpm placeholders --csv <file>`.
