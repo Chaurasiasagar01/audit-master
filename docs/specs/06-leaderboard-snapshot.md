@@ -73,6 +73,8 @@ One exception **[Decided by Priyansh, 2026-12-22; details Proposed]** ([ADR 0038
 { "carried": [{ "address": "0x…", "code": "upstream_error", "fromDate": "2026-12-21" }] }   // fromDate: the copy the report was audited for
 ```
 
+A report is carried for at most 7 days from the copy it was audited for; after that the build stops at the address ([ADR 0039](../adr/0039-delegated-decisions-and-alerts.md)).
+
 The build still stops when no earlier report can be used (none, one that does not hash to its row, or one of another method or schema version), when the failure is a finding about the address, and when no address at all could be audited afresh. A copy made with `--inputs` never carries over.
 
 ## 6.3 `leaderboard.json` **[Proposed shape]**

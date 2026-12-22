@@ -27,7 +27,8 @@
  * report of the copy current.json names, normally yesterday's. The copy says
  * so in <out>/<date>/carried.json, and the run prints each such address. It
  * still stops when there is no such report, when that report was made with
- * another method, or when no address at all could be read. Not with
+ * another method, when it is more than 7 days old, or when no address at
+ * all could be read. Not with
  * --inputs: a copy with inputs reproduces from them alone.
  *
  * Verify: checks the copy that current.json names (spec 07.5). With inputs,

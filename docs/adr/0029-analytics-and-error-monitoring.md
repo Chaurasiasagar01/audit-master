@@ -2,6 +2,7 @@
 
 - Status: Proposed (built on Sagar's instruction of 2026-12-21, "build the analytics and error monitoring"; the choices are the developer's and await a yes)
 - Priyansh's handover for milestone 7 (2026-12-20) switches Web Analytics on and asks for error alerts "if cheap: Sentry's free tier or an alert on the host's logs". The log lines of this ADR stand; the alert on top of them is not chosen or built yet.
+- The alert is chosen and built: [ADR 0039](0039-delegated-decisions-and-alerts.md) sends the same lines to Sentry when `SENTRY_DSN` is set. "No third-party service" in point 5 holds without that key.
 - Date: 2026-12-21
 - Source: open question 12. The plan has neither, and says to "watch what people ask for" after launch.
 

@@ -1,6 +1,6 @@
 # ADR 0037: A record whose return leaves out a large profit or loss is flagged and not ranked, and the verdict says when return and profit disagree
 
-- Status: Accepted (Priyansh, 2026-12-22: "Flag and unrank when PnL before the first reading is more than 20% of the first reading's value. Also add the verdict line for return and profit disagreeing in sign, in plain English. Apply the same 20% rule to Q40 (withdrawal steps): flag and unrank past it."). Proposed for the details marked below.
+- Status: Accepted (Priyansh, 2026-12-22: "Flag and unrank when PnL before the first reading is more than 20% of the first reading's value. Also add the verdict line for return and profit disagreeing in sign, in plain English. Apply the same 20% rule to Q40 (withdrawal steps): flag and unrank past it."). The details listed as Proposed below are settled as built: on 2026-12-22 Priyansh left the remaining choices to the developer ([ADR 0039](0039-delegated-decisions-and-alerts.md)).
 - Date: 2026-12-22
 - Source: open questions 40, 41 and 44. Adds to [ADR 0016](0016-profit-includes-early-pnl.md), [ADR 0026](0026-flow-adjusted-return.md), [ADR 0006](0006-leaderboard-ranking.md) and [ADR 0009](0009-templated-verdict.md).
 

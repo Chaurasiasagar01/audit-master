@@ -5,6 +5,7 @@ import {
   TRANSIENT_ERROR_CODES,
   TRANSIENT_ERROR_SECONDS,
 } from "@/hyperliquid/platformCache";
+import { reportFault } from "@/lib/alerts";
 import { requestErrorLine } from "@/lib/errorReport";
 import { SHARE_IMAGE_SIZE, SHARE_IMAGE_TYPE, shareImageContent } from "@/lib/shareImage";
 
@@ -34,13 +35,11 @@ export default async function Image({
   } catch (error) {
     // Not one of the spec's cases. Caught here, so Next never sees it and it
     // is logged here instead (ADR 0029).
-    console.error(
-      JSON.stringify(
-        requestErrorLine(
-          error,
-          { path: `/a/${address}/opengraph-image`, method: "GET" },
-          { routePath: "/a/[address]/opengraph-image", routeType: "route" },
-        ),
+    await reportFault(
+      requestErrorLine(
+        error,
+        { path: `/a/${address}/opengraph-image`, method: "GET" },
+        { routePath: "/a/[address]/opengraph-image", routeType: "route" },
       ),
     );
     result = null;
