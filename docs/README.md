@@ -58,15 +58,15 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0025](adr/0025-live-leaderboard.md) | The leaderboard is live, refreshed an address at a time, with a dated copy saved each day | Proposed |
 | [0026](adr/0026-flow-adjusted-return.md) | A step's return is divided by the money at work, dated from the ledger | Proposed |
 | [0027](adr/0027-shared-weight-budget.md) | One allowance of rate-limit weight for everything a server process sends | Proposed |
-| [0028](adr/0028-per-visitor-limit.md) | Each visitor has an allowance of new audits, kept in the server process | Proposed |
+| [0028](adr/0028-per-visitor-limit.md) | Each visitor has an allowance of new audits, kept in the server process | Accepted |
 | [0029](adr/0029-analytics-and-error-monitoring.md) | Page analytics from the host; errors as structured lines in the server log | Proposed |
-| [0030](adr/0030-funding-figure.md) | Funding is its own figure, beside the profit and never inside a sum | Proposed |
+| [0030](adr/0030-funding-figure.md) | Funding is its own figure, beside the profit and never inside a sum | Accepted |
 | [0031](adr/0031-search-indexing.md) | Search engines may index the three static pages and the listed addresses' audits | Proposed |
-| [0032](adr/0032-vault-follower-count.md) | A vault's follower count is the listed holders, and a full list is a lower bound | Proposed |
-| [0033](adr/0033-fees-in-other-tokens.md) | Fees not paid in USDC are valued in dollars where the fill itself says how | Proposed |
-| [0034](adr/0034-perp-windows-dropped.md) | The perps-only history is not kept in the audit inputs | Accepted for `perpAllTime`; the rest Proposed |
-| [0035](adr/0035-timeline-latest-events.md) | The timeline lists the latest 50 events, and a ledger past the budget is read from both ends | Accepted for the list; the second reading Proposed |
-| [0036](adr/0036-agent-name-in-title.md) | A listed address's audit page is titled by the agent's name | Accepted; the details Proposed |
+| [0032](adr/0032-vault-follower-count.md) | A vault's follower count is the listed holders, and a full list is a lower bound | Accepted |
+| [0033](adr/0033-fees-in-other-tokens.md) | Fees not paid in USDC are valued in dollars where the fill itself says how | Accepted for the dollar tokens at one dollar; the rest Proposed |
+| [0034](adr/0034-perp-windows-dropped.md) | The perps-only history is not kept in the audit inputs | Accepted |
+| [0035](adr/0035-timeline-latest-events.md) | The timeline lists the latest 50 events, and a ledger past the budget is read from both ends | Accepted |
+| [0036](adr/0036-agent-name-in-title.md) | A listed address's audit page is titled by the agent's name | Accepted; the link-preview title Proposed |
 | [0037](adr/0037-pnl-outside-return.md) | A record whose return leaves out a large profit or loss is flagged and not ranked, and the verdict says when return and profit disagree | Accepted; the details Proposed |
 
 ## Architecture

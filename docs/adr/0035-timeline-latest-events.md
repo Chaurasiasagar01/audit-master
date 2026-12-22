@@ -1,6 +1,6 @@
 # ADR 0035: The timeline lists the latest 50 events, and a ledger past the budget is read from both ends
 
-- Status: Accepted for what the handover for milestone 7 decided ("Show the latest events first, capped at about 50, with a note saying older events are not shown"). Proposed for how the latest events of a ledger past the budget are read: the second reading, its 7 days and 2 pages, and what happens when it fails.
+- Status: Accepted for what the handover for milestone 7 decided ("Show the latest events first, capped at about 50, with a note saying older events are not shown"). Accepted for how the latest events of a ledger past the budget are read (Priyansh, 2026-12-22: "Yes to everything else as built: … the 10,000-event approach"): the second reading, its 7 days and 2 pages, and what happens when it fails.
 - Date: 2026-12-21
 - Source: open question 10. Changes points 2 and 5 of [ADR 0023](0023-event-timeline.md).
 

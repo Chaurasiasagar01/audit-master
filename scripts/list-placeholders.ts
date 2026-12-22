@@ -12,7 +12,7 @@ import * as flags from "../src/content/flags";
 import * as leaderboard from "../src/content/leaderboard";
 import * as method from "../src/content/method";
 import {
-  BANNED_VERDICT_WORDING,
+  BANNED_OTHER_WORDING,
   VERDICT_DOLLAR_LINES,
   VERDICT_TEMPLATES,
 } from "../src/content/verdicts";
@@ -35,7 +35,8 @@ for (const template of VERDICT_TEMPLATES) {
 for (const line of VERDICT_DOLLAR_LINES) {
   if (line.placeholder) out.push([`verdicts.VERDICT_DOLLAR_LINES.${line.id}`, line.sentence]);
 }
-out.push(["verdicts.BANNED_VERDICT_WORDING (whole list)", BANNED_VERDICT_WORDING.join(", ")]);
+// The recommendation words are Priyansh's (2026-12-22); only the rest is a stand-in.
+out.push(["verdicts.BANNED_OTHER_WORDING (whole list)", BANNED_OTHER_WORDING.join(", ")]);
 collect(errors, "errors", out);
 collect(flags, "flags", out);
 collect(figures, "figures", out);
