@@ -70,6 +70,14 @@ Every requirement carries its origin, so nothing unstated in the plan is passed 
 | [0037](adr/0037-pnl-outside-return.md) | A record whose return leaves out a large profit or loss is flagged and not ranked, and the verdict says when return and profit disagree | Accepted; the details Proposed |
 | [0038](adr/0038-non-json-retry-and-carry-over.md) | A body that is not JSON is asked for again, and a daily copy carries over the report of an address it could not read | Accepted; the details Proposed |
 
+## Handovers
+
+Documents from Priyansh that the specs and decision records cite, kept as sent. They are sources, not the current state: where one disagrees with a spec or an ADR, the spec or ADR is newer.
+
+| Date       | Document                                                    | Cited as                                    |
+| ---------- | ----------------------------------------------------------- | ------------------------------------------- |
+| 2026-12-20 | [Handover for milestone 7](handovers/2026-12-20-milestone-7.md) | "Priyansh's handover for milestone 7"       |
+
 ## Architecture
 
 Redrawn from the diagram in the plan ("One audit engine serves both the frozen leaderboard and live audits").
