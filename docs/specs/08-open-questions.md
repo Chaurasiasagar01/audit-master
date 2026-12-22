@@ -59,7 +59,7 @@ His words are quoted. Where an item further down still says "still open" about o
 | 7 | The chart | Yes to "the chart": account value, with the periods below the previous peak shaded. | As built |
 | 22 | "After fees" and open positions | "Yes, say open positions are valued at current prices." | Not built: which sentence carries it is not chosen. In a verdict it changes every report hash |
 | 45 | Source link of the six Alpha Arena claims | "Switch the source to nof1.ai if their page shows the addresses." | Not changed. Read on 2026-12-22: nof1.ai's home page shows no address, and `/leaderboard` and `/models/gpt-5` answer 404. Its link to alphaarena.ai was not followed |
-| 46 | A body that is not JSON | "Retry a non-JSON answer up to 3 times, then skip that address and use yesterday's copy for it, rather than stopping the whole daily job." | Not built |
+| 46 | A body that is not JSON | "Retry a non-JSON answer up to 3 times, then skip that address and use yesterday's copy for it, rather than stopping the whole daily job." | Built ([ADR 0038](../adr/0038-non-json-retry-and-carry-over.md)). Carrying over on a timeout or a rate limit too, and stopping when nothing could be read, are Proposed |
 | 12, 48 | Error alerts | "Sentry free plan for alerts: yes." | Not built |
 | 15, 47 | The host's plan | "Let's go Pro on my account and add you as a member. Gives us both access and log alerts." | Waiting on his invitation. Questions 47 to 50 describe the Hobby plan and are to be read again on Pro |
 | — | Banned recommendation words | "safe, guaranteed, risk-free, recommended, best, top pick, should, buy, sell, invest, copy this, can't lose." | Built: `BANNED_RECOMMENDATION_WORDING` in `src/content/verdicts.ts`, linted on the verdicts and on every content string |
@@ -103,7 +103,7 @@ His words are quoted. Where an item further down still says "still open" about o
 
 44. **Settled on 2026-12-22 by Priyansh ([ADR 0037](../adr/0037-pnl-outside-return.md)): "Flag and unrank when PnL before the first reading is more than 20% of the first reading's value."** Counting a gain like a loss is Proposed. From the daily copy of 2026-12-22 it unranks three of the six Alpha Arena accounts (GPT-5, Gemini, Claude); not yet seen on a fresh run. As raised: **An account that lost most of its money ranks first.** "Alpha Arena S1: GPT-5" received $10,000 on 17 Oct 2025. Hyperliquid's first reading is on 22 Oct, when the account held $3,281 and its PnL was already −$6,773. The return index starts at that reading ([ADR 0016](../adr/0016-profit-includes-early-pnl.md)), so the report shows a return of +29.3% and a worst drop of 5.1% beside a profit of −$5,698, and the measured board ranks it 1 of 24. The dollar figure is right and the page shows it; the ranking reads only the index. The other five Alpha Arena accounts start the same way and rank 11 to 23. Question 41 is the same disagreement; here it decides first place. Not changed: whether such a record is ranked, flagged or re-based is a method decision (Priyansh).
 45. **The six Alpha Arena claims link to a prediction-market page**, not to a page of Nof1's. The handover's rule is that the source is where the claim is made, and the label reads "Describes itself as AI-driven". Kept as sent (Priyansh).
-46. **A body that is not JSON is not tried again.** It happened once in the 289 requests of the measured run. It stops a daily copy ([ADR 0025](../adr/0025-live-leaderboard.md)) and fails a live audit with `upstream_error`. Whether to retry it like a 429 is not decided.
+46. **Settled on 2026-12-22 by Priyansh and built ([ADR 0038](../adr/0038-non-json-retry-and-carry-over.md)).** Still open: whether a report may be carried over for any number of days in a row. As raised: **A body that is not JSON is not tried again.** It happened once in the 289 requests of the measured run. It stops a daily copy ([ADR 0025](../adr/0025-live-leaderboard.md)) and fails a live audit with `upstream_error`. Whether to retry it like a 429 is not decided.
 
 ## Needs a product decision (Priyansh)
 
@@ -157,7 +157,8 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 | Analytics from the host, page views only; faults as log lines, with a report route for the browser's (same origin, 8,000 bytes, 60 a minute) | [ADR 0029](../adr/0029-analytics-and-error-monitoring.md) |
 | The step formula as written, `FLOW_ESTIMATED_MIN_SHARE` of 1%, and `vaultCreate` and `vaultDistribution` as money movements | [ADR 0026](../adr/0026-flow-adjusted-return.md), spec 03.2 |
 | The live leaderboard: slots, the 5-minute regeneration, pacing, what a row falls back to, the `AUDIT_LEADERBOARD` switch, copies without inputs | [ADR 0025](../adr/0025-live-leaderboard.md) |
-| A failing address stops the snapshot build | [Leaderboard 6.2](06-leaderboard-snapshot.md) |
+| A failing address stops the snapshot build, except one Hyperliquid could not be read for | [Leaderboard 6.2](06-leaderboard-snapshot.md), [ADR 0038](../adr/0038-non-json-retry-and-carry-over.md) |
+| The carry-over: on `rate_limited` and on every `upstream_error`, not only a body that is not JSON; no copy when nothing could be read afresh; no limit on days in a row | [ADR 0038](../adr/0038-non-json-retry-and-carry-over.md) |
 
 ## Wording owed by Priyansh **[Plan]**
 

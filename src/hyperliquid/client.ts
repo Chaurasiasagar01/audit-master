@@ -8,12 +8,22 @@ export const INFO_URL = "https://api.hyperliquid.xyz/info";
 export const REQUEST_TIMEOUT_MS = 10_000;
 /** Spec 02, fetch rule 4 [Proposed]: at most 4 attempts on HTTP 429. */
 export const MAX_ATTEMPTS_ON_429 = 4;
+/**
+ * A body that is not JSON is asked for again up to 3 times, so 4 attempts.
+ * [Decided by Priyansh, 2026-12-22: "retry a non-JSON answer up to 3 times"]
+ * (ADR 0038). Counted apart from the attempts on 429.
+ */
+export const MAX_ATTEMPTS_ON_INVALID_JSON = 4;
 /** First backoff delay; doubles on each further attempt, with jitter. */
 export const BACKOFF_BASE_MS = 500;
 
 export type InfoRequest = { type: string } & Record<string, unknown>;
 
-/** `weight` is the estimated rate-limit weight of the answered requests (see `requestWeight`). */
+/**
+ * `retries` counts every request sent again, after a 429 or a body that is
+ * not JSON. `weight` is the estimated rate-limit weight of the answered
+ * requests (see `requestWeight`).
+ */
 export type ClientStats = { requests: number; retries: number; weight: number };
 
 export type InfoClient = {
@@ -26,6 +36,8 @@ export type ClientOptions = {
   url?: string;
   timeoutMs?: number;
   maxAttempts?: number;
+  /** Attempts on a body that is not JSON. Default MAX_ATTEMPTS_ON_INVALID_JSON. */
+  maxAttemptsOnInvalidJson?: number;
   backoffBaseMs?: number;
   fetchImpl?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
@@ -94,6 +106,7 @@ export function createClient(options: ClientOptions = {}): InfoClient {
   const url = options.url ?? INFO_URL;
   const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
   const maxAttempts = options.maxAttempts ?? MAX_ATTEMPTS_ON_429;
+  const maxAttemptsOnInvalidJson = options.maxAttemptsOnInvalidJson ?? MAX_ATTEMPTS_ON_INVALID_JSON;
   const backoffBaseMs = options.backoffBaseMs ?? BACKOFF_BASE_MS;
   const fetchImpl = options.fetchImpl ?? fetch;
   const sleep = options.sleep ?? defaultSleep;
@@ -155,12 +168,16 @@ export function createClient(options: ClientOptions = {}): InfoClient {
   }
 
   async function post(body: InfoRequest): Promise<unknown> {
-    for (let attempt = 1; ; attempt += 1) {
+    // Each kind of retry has its own count, so one does not use up the other's.
+    let rateLimitedAttempts = 0;
+    let invalidJsonAttempts = 0;
+    for (;;) {
       const response = await attemptOnce(body);
 
       if (response.status === 429) {
         budget?.drain();
-        if (attempt >= maxAttempts) {
+        rateLimitedAttempts += 1;
+        if (rateLimitedAttempts >= maxAttempts) {
           throw new AuditError("rate_limited", "Hyperliquid rate limit hit after retries.", {
             status: 429,
             requestType: body.type,
@@ -169,7 +186,7 @@ export function createClient(options: ClientOptions = {}): InfoClient {
         stats.retries += 1;
         // Release the connection before waiting: the body of a 429 is never read.
         await response.body?.cancel().catch(() => {});
-        await sleep(backoffDelayMs(attempt, backoffBaseMs, random()));
+        await sleep(backoffDelayMs(rateLimitedAttempts, backoffBaseMs, random()));
         continue;
       }
 
@@ -181,22 +198,30 @@ export function createClient(options: ClientOptions = {}): InfoClient {
         });
       }
 
+      let answer: unknown;
       try {
-        const answer = (await response.json()) as unknown;
-        const weight = requestWeight(body.type, Array.isArray(answer) ? answer.length : 0);
-        stats.weight += weight;
-        budget?.charge(weight - baseWeight(body.type));
-        if (weightPerMinute !== undefined) {
-          weightClearAt = now() + (weight / weightPerMinute) * 60_000;
-        }
-        return answer;
+        answer = await response.json();
       } catch {
-        throw new AuditError("upstream_error", "Hyperliquid returned a body that is not JSON.", {
-          reason: "invalid_json",
-          status: response.status,
-          requestType: body.type,
-        });
+        // ADR 0038: seen once in 289 requests; the same request, sent again, is answered.
+        invalidJsonAttempts += 1;
+        if (invalidJsonAttempts >= maxAttemptsOnInvalidJson) {
+          throw new AuditError("upstream_error", "Hyperliquid returned a body that is not JSON.", {
+            reason: "invalid_json",
+            status: response.status,
+            requestType: body.type,
+          });
+        }
+        stats.retries += 1;
+        await sleep(backoffDelayMs(invalidJsonAttempts, backoffBaseMs, random()));
+        continue;
       }
+      const weight = requestWeight(body.type, Array.isArray(answer) ? answer.length : 0);
+      stats.weight += weight;
+      budget?.charge(weight - baseWeight(body.type));
+      if (weightPerMinute !== undefined) {
+        weightClearAt = now() + (weight / weightPerMinute) * 60_000;
+      }
+      return answer;
     }
   }
 

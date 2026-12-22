@@ -70,7 +70,7 @@ async function main(): Promise<void> {
   }
 
   await writeFile(MANIFEST, `${JSON.stringify({ recordedAt, accounts: results }, null, 2)}\n`);
-  console.log(`requests: ${client.stats.requests}, retries on 429: ${client.stats.retries}`);
+  console.log(`requests: ${client.stats.requests}, requests sent again: ${client.stats.retries}`);
 }
 
 main().catch((error: unknown) => {

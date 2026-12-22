@@ -67,6 +67,14 @@ The site also reads `reports/<address>.json` when the live audit of a listed add
 
 An address that fails (for example an agent wallet left in the list) stops the build with a message naming it. A snapshot is never published with silent gaps. **[Proposed]**
 
+One exception **[Decided by Priyansh, 2026-12-22; details Proposed]** ([ADR 0038](../adr/0038-non-json-retry-and-carry-over.md)): when Hyperliquid could not be read for an address (`upstream_error` or `rate_limited`, after the client's retries), the daily copy goes on and that address keeps the report of the copy `current.json` names, byte for byte. The copy records it in `carried.json`, which exists only then and is listed in `SHA256SUMS`:
+
+```jsonc
+{ "carried": [{ "address": "0x…", "code": "upstream_error", "fromDate": "2026-12-21" }] }   // fromDate: the copy the report was audited for
+```
+
+The build still stops when no earlier report can be used (none, one that does not hash to its row, or one of another method or schema version), when the failure is a finding about the address, and when no address at all could be audited afresh. A copy made with `--inputs` never carries over.
+
 ## 6.3 `leaderboard.json` **[Proposed shape]**
 
 ```jsonc

@@ -5,6 +5,9 @@ name: Daily leaderboard copy
 # can be checked against that day's copy. The site itself refreshes on its
 # own; only the daily copy depends on this job.
 #
+# An address Hyperliquid could not be read for keeps the report of the copy
+# before, and the run's output names it (ADR 0038). Look for "CARRIED OVER".
+#
 # This is the one job that calls the live Hyperliquid API. It pages gently
 # (scripts/snapshot.ts) and runs once.
 

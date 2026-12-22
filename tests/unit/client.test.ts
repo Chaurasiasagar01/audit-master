@@ -109,19 +109,78 @@ describe("client", () => {
     expect(error.details.reason).toBe("timeout");
   });
 
-  it("reports a network failure and a non-JSON body as upstream_error", async () => {
+  it("reports a network failure as upstream_error", async () => {
     const network = await caught(
       createClient({ fetchImpl: fakeFetch([new TypeError("fetch failed")]).impl }).post({
         type: "x",
       }),
     );
     expect(network.details.reason).toContain("network");
-    const notJson = await caught(
-      createClient({ fetchImpl: fakeFetch([new Response("<html>", { status: 200 })]).impl }).post({
-        type: "x",
-      }),
-    );
-    expect(notJson.details.reason).toBe("invalid_json");
+  });
+
+  const notJson = () => new Response("<html>", { status: 200 });
+
+  it("asks again for a body that is not JSON, with growing delays, and then succeeds", async () => {
+    const { impl, calls } = fakeFetch([notJson(), notJson(), json([1, 2])]);
+    const sleeps: number[] = [];
+    const client = createClient({
+      fetchImpl: impl,
+      sleep: async (ms) => void sleeps.push(ms),
+      random: () => 0.5,
+      backoffBaseMs: 100,
+    });
+    expect(await client.post({ type: "portfolio" })).toEqual([1, 2]);
+    expect(calls).toHaveLength(3);
+    expect(sleeps).toEqual([100, 200]);
+    expect(client.stats).toEqual({ requests: 3, retries: 2, weight: 20 });
+  });
+
+  it("gives up on a body that is not JSON after 3 retries (ADR 0038)", async () => {
+    const { impl, calls } = fakeFetch([notJson(), notJson(), notJson(), notJson(), json(1)]);
+    const client = createClient({ fetchImpl: impl, sleep: async () => {} });
+    const error = await caught(client.post({ type: "portfolio" }));
+    expect(error.code).toBe("upstream_error");
+    expect(error.details).toEqual({
+      reason: "invalid_json",
+      status: 200,
+      requestType: "portfolio",
+    });
+    expect(calls).toHaveLength(4);
+    expect(client.stats.retries).toBe(3);
+  });
+
+  it("counts the two kinds of retry apart", async () => {
+    // Three 429s and three bodies that are not JSON: each is one short of its limit.
+    const { impl, calls } = fakeFetch([
+      json(null, 429),
+      notJson(),
+      json(null, 429),
+      notJson(),
+      json(null, 429),
+      notJson(),
+      json("ok"),
+    ]);
+    const client = createClient({ fetchImpl: impl, sleep: async () => {} });
+    expect(await client.post({ type: "portfolio" })).toBe("ok");
+    expect(calls).toHaveLength(7);
+    expect(client.stats.retries).toBe(6);
+  });
+
+  it("stops asking again at the client's deadline", async () => {
+    let clock = 0;
+    const { impl, calls } = fakeFetch([notJson(), notJson(), notJson(), notJson()]);
+    const client = createClient({
+      fetchImpl: impl,
+      now: () => clock,
+      deadlineMs: 1_000,
+      sleep: async (ms) => void (clock += ms),
+      random: () => 0.5,
+      backoffBaseMs: 800,
+    });
+    const error = await caught(client.post({ type: "portfolio" }));
+    expect(error.details.reason).toBe("deadline");
+    // 800 ms, then 1,600 ms: the third request would start after the deadline.
+    expect(calls).toHaveLength(2);
   });
 
   it("spaces requests by minIntervalMs", async () => {
