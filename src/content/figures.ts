@@ -57,6 +57,9 @@ export const FIGURE_TEXTS: Record<FigureKey, FigureText> = {
         "A deposit or withdrawal inside a step distorts that step, in either direction. See the limits section.",
       ),
       placeholder("PnL from before the first positive reading is not in the return."),
+      placeholder(
+        "Open positions are valued at current prices, so the return includes gains and losses that are not yet realised.",
+      ),
     ],
   },
   profitUsd: {

@@ -37,7 +37,7 @@ Evidence is in [data sources, day-1 measurements](02-data-sources.md#day-1-measu
 | 21 | Reconciliation status on reports? | `not_checked` on every v1 report; numbers recorded; evidence on the method page. | [ADR 0017](../adr/0017-reconciliation-not-checked-in-v1.md) |
 | 23 | Flag for incomplete fills? | Yes: `fills_start_mid_position`. | [ADR 0014](../adr/0014-fill-coverage.md) |
 
-Still open from the measurements (Priyansh): **22. "After fees" wording.** It is accurate and may be used ([ADR 0017](../adr/0017-reconciliation-not-checked-in-v1.md)); whether the sentence should also say that open positions are counted at current prices is a wording choice.
+Still open from the measurements (Priyansh): **22. "After fees" wording.** It is accurate and may be used ([ADR 0017](../adr/0017-reconciliation-not-checked-in-v1.md)); whether the sentence should also say that open positions are counted at current prices is a wording choice. Settled on 2026-12-22: yes. It is said in a line under the verdict (see the table above).
 
 ## Settled on 2026-12-22 by Priyansh's reply to the status after milestone 7
 
@@ -57,13 +57,13 @@ His words are quoted. Where an item further down still says "still open" about o
 | 16 | Funding | Yes to "funding shown separately". | As built ([ADR 0030](../adr/0030-funding-figure.md)); wording his |
 | 17 | A full follower list | Yes to "the '99+' follower count". | As built ([ADR 0032](../adr/0032-vault-follower-count.md)); wording his |
 | 7 | The chart | Yes to "the chart": account value, with the periods below the previous peak shaded. | As built |
-| 22 | "After fees" and open positions | "Yes, say open positions are valued at current prices." | Not built: which sentence carries it is not chosen. In a verdict it changes every report hash |
+| 22 | "After fees" and open positions | "Yes, say open positions are valued at current prices." | Built: a line under the verdict on every audit page (`AUDIT_UI.openPositionsNote`), and a limit of the Return figure. Not in the verdict itself, so no report hash changes and the plan's example sentence stands; that choice is Proposed. The link preview and the share image show the verdict alone |
 | 45 | Source link of the six Alpha Arena claims | "Switch the source to nof1.ai if their page shows the addresses." | Not changed. Read on 2026-12-22: nof1.ai's home page shows no address, and `/leaderboard` and `/models/gpt-5` answer 404. Its link to alphaarena.ai was not followed |
 | 46 | A body that is not JSON | "Retry a non-JSON answer up to 3 times, then skip that address and use yesterday's copy for it, rather than stopping the whole daily job." | Built ([ADR 0038](../adr/0038-non-json-retry-and-carry-over.md)). Carrying over on a timeout or a rate limit too, and stopping when nothing could be read, are Proposed |
 | 12, 48 | Error alerts | "Sentry free plan for alerts: yes." | Not built |
 | 15, 47 | The host's plan | "Let's go Pro on my account and add you as a member. Gives us both access and log alerts." | Waiting on his invitation. Questions 47 to 50 describe the Hobby plan and are to be read again on Pro |
 | — | Banned recommendation words | "safe, guaranteed, risk-free, recommended, best, top pick, should, buy, sell, invest, copy this, can't lose." | Built: `BANNED_RECOMMENDATION_WORDING` in `src/content/verdicts.ts`, linted on the verdicts and on every content string |
-| — | The 323 stand-in strings | "Please export the 323 strings to a sheet. I'll start with the 8 verdicts and 8 error messages." | Not built. There are 337 now |
+| — | The 323 stand-in strings | "Please export the 323 strings to a sheet. I'll start with the 8 verdicts and 8 error messages." | Built: `pnpm placeholders --csv <file>` writes the sheet. The sheet of 2026-12-22 has 371, counting the timeline's, which the earlier counts left out; the two sentences for question 22 came after it and make 373 |
 | 43 | The hand calculation, and the outsider's read-back | "I'll do the hand calculation and the outsider read-back once it's deployed." | His, after the deployment |
 
 ## Raised by building the engine (Sagar)

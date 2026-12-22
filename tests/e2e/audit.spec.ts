@@ -248,6 +248,10 @@ test.describe("without client JavaScript", () => {
     const { address } = fixture("account-active");
     await page.goto(`/a/${address}`);
     await expect(page.getByTestId("verdict")).toContainText("Lost 20.6% after fees");
+    // Open question 22: said under the verdict, not in it.
+    await expect(page.getByTestId("open-positions-note")).toHaveText(
+      "Open positions are valued at current prices, so these figures include gains and losses that are not yet realised.",
+    );
     await expect(figure(page, "return")).toContainText("−20.6%");
     await expect(page.getByTestId("report-sha256")).toHaveText(
       goldenHashes["account-active"]!.reportSha256,

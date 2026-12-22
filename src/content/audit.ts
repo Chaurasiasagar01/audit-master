@@ -13,6 +13,14 @@ export const AUDIT_UI = {
   kindAccount: placeholder("Account audit"),
   kindVault: placeholder("Vault audit"),
   asOf: placeholder("Data up to {date}"),
+  /**
+   * Under the verdict, on every report (open question 22; Priyansh,
+   * 2026-12-22: "say open positions are valued at current prices"). On the
+   * page and not in the verdict, so the report's bytes do not change.
+   */
+  openPositionsNote: placeholder(
+    "Open positions are valued at current prices, so these figures include gains and losses that are not yet realised.",
+  ),
   vaultLeader: placeholder("Leader"),
   // ADR 0032: the follower count, and what it is when Hyperliquid's list is full.
   vaultFollowers: placeholder("Followers"),
