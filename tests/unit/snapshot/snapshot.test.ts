@@ -9,6 +9,7 @@ import { fetchInputs } from "@/hyperliquid/fetchInputs";
 import { type Agent, parseAgentList } from "@/snapshot/agents";
 import { buildSnapshot, type Snapshot, SnapshotError } from "@/snapshot/build";
 import {
+  earlierReports,
   listDailyCopies,
   readPublishedSnapshot,
   SNAPSHOT_ROOT,
@@ -161,6 +162,177 @@ describe("a snapshot never has silent gaps (spec 06.2)", () => {
     await expect(
       buildSnapshot({ snapshotDate: "today", agents: fixtureAgents, fetchInputs: replay }),
     ).rejects.toThrow(/YYYY-MM-DD/);
+  });
+});
+
+describe("an address Hyperliquid could not be read for keeps its earlier report (ADR 0038)", () => {
+  const NEXT = "2026-12-21";
+  const failing = fixture("account-active").address;
+  const failure = (code: string, message = "Hyperliquid returned a body that is not JSON.") =>
+    Object.assign(new Error(message), { code });
+  /** `replay`, except that one address fails with the given error. */
+  const replayFailing = (error: Error, addresses: readonly string[] = [failing]) => {
+    return (address: string) =>
+      addresses.includes(address) ? Promise.reject(error) : replay(address);
+  };
+  /** A daily copy as the job writes it: no inputs. */
+  const daily = (
+    snapshotDate: string,
+    fetchInputs: (address: string) => ReturnType<typeof replay>,
+    root?: string,
+  ) =>
+    buildSnapshot({
+      snapshotDate,
+      agents: fixtureAgents,
+      fetchInputs,
+      includeInputs: false,
+      ...(root === undefined ? {} : { earlierReport: earlierReports(root) }),
+    });
+
+  it("carries the report over, byte for byte, and says so in carried.json", async () => {
+    const root = tempRoot();
+    const first = await daily(DATE, replay);
+    writeSnapshot(root, first);
+    expect(first.carried).toEqual([]);
+    expect(first.files.has("carried.json")).toBe(false);
+
+    const carriedLog: string[] = [];
+    const second = await buildSnapshot({
+      snapshotDate: NEXT,
+      agents: fixtureAgents,
+      fetchInputs: replayFailing(failure("upstream_error")),
+      includeInputs: false,
+      earlierReport: earlierReports(root),
+      onCarried: (agent, carried, reason) =>
+        carriedLog.push(`${agent.name}|${carried.fromDate}|${carried.code}|${reason}`),
+    });
+    expect(second.carried).toEqual([{ address: failing, fromDate: DATE, code: "upstream_error" }]);
+    expect(carriedLog).toEqual([
+      `Recorded fixture account-active|${DATE}|upstream_error|Hyperliquid returned a body that is not JSON.`,
+    ]);
+    expect(second.files.get(`reports/${failing}.json`)).toBe(
+      first.files.get(`reports/${failing}.json`),
+    );
+    expect(second.files.get("carried.json")).toBe(
+      `{"carried":[{"address":"${failing}","code":"upstream_error","fromDate":"${DATE}"}]}`,
+    );
+    expect(second.files.get("SHA256SUMS")).toContain("  carried.json\n");
+    // Every address is still listed, and the row is the earlier report's.
+    expect(second.leaderboard.rows).toHaveLength(fixtureAgents.length);
+    const row = (snapshot: Snapshot) =>
+      snapshot.leaderboard.rows.find((candidate) => candidate.address === failing)!;
+    expect(row(second)).toEqual(row(first));
+
+    writeSnapshot(root, second);
+    expect(readPublishedSnapshot(root)!.date).toBe(NEXT);
+    expect(verifySnapshot(root)).toEqual([]);
+  });
+
+  it("carries over on rate_limited too, and keeps the first date through a second carry", async () => {
+    const root = tempRoot();
+    writeSnapshot(root, await daily(DATE, replay));
+    writeSnapshot(root, await daily(NEXT, replayFailing(failure("rate_limited")), root));
+    const third = await daily("2026-12-22", replayFailing(failure("upstream_error")), root);
+    expect(third.carried).toEqual([{ address: failing, fromDate: DATE, code: "upstream_error" }]);
+  });
+
+  it("drops the record when the same date is built again and nothing fails", async () => {
+    const root = tempRoot();
+    writeSnapshot(root, await daily(DATE, replay));
+    writeSnapshot(root, await daily(NEXT, replayFailing(failure("upstream_error")), root));
+    expect(existsSync(path.join(root, NEXT, "carried.json"))).toBe(true);
+    writeSnapshot(root, await daily(NEXT, replay, root));
+    expect(existsSync(path.join(root, NEXT, "carried.json"))).toBe(false);
+    expect(verifySnapshot(root)).toEqual([]);
+  });
+
+  it("still stops without an earlier copy, and names the address", async () => {
+    const error = await daily(NEXT, replayFailing(failure("upstream_error")), tempRoot()).then(
+      () => null,
+      (reason: unknown) => reason,
+    );
+    expect(error).toBeInstanceOf(SnapshotError);
+    expect((error as Error).message).toContain(failing);
+    expect((error as Error).message).toContain("No earlier copy holds a report");
+  });
+
+  it("still stops when it is not asked to carry over", async () => {
+    await expect(daily(NEXT, replayFailing(failure("upstream_error")))).rejects.toThrow(
+      new RegExp(`Snapshot stopped at ${failing}.*upstream_error`),
+    );
+  });
+
+  it("still stops on a finding about the address, whatever an earlier copy holds", async () => {
+    const root = tempRoot();
+    writeSnapshot(root, await daily(DATE, replay));
+    await expect(
+      daily(NEXT, replayFailing(failure("no_history", "No history.")), root),
+    ).rejects.toThrow(/no_history/);
+    await expect(daily(NEXT, replayFailing(new Error("a bug")), root)).rejects.toThrow(/a bug/);
+  });
+
+  it("still stops when the earlier report was made with another method", async () => {
+    const root = tempRoot();
+    const first = await daily(DATE, replay);
+    writeSnapshot(root, first);
+    const older = (address: string) => {
+      const report = earlierReports(root)(address);
+      return report === null
+        ? null
+        : {
+            ...report,
+            json: report.json.replace(/"methodVersion":"[^"]+"/, '"methodVersion":"1.0.0"'),
+          };
+    };
+    await expect(
+      buildSnapshot({
+        snapshotDate: NEXT,
+        agents: fixtureAgents,
+        fetchInputs: replayFailing(failure("upstream_error")),
+        includeInputs: false,
+        earlierReport: older,
+      }),
+    ).rejects.toThrow(/made with method 1\.0\.0/);
+  });
+
+  it("still stops when no address at all could be read", async () => {
+    const root = tempRoot();
+    writeSnapshot(root, await daily(DATE, replay));
+    const all = fixtureAgents.map((agent) => agent.address);
+    await expect(daily(NEXT, replayFailing(failure("upstream_error"), all), root)).rejects.toThrow(
+      /no address could be audited afresh/,
+    );
+  });
+
+  it("does not use a report that no longer hashes to its row", async () => {
+    const root = tempRoot();
+    writeSnapshot(root, await daily(DATE, replay));
+    const file = path.join(root, DATE, `reports/${failing}.json`);
+    writeFileSync(
+      file,
+      readFileSync(file, "utf8").replace('"schemaVersion":8', '"schemaVersion":9'),
+    );
+    expect(earlierReports(root)(failing)).toBeNull();
+    expect(earlierReports(root)(fixture("vault-small").address)).not.toBeNull();
+    expect(earlierReports(tempRoot())(failing)).toBeNull();
+  });
+
+  it("the check refuses a carried.json that is changed, or names an unlisted address", async () => {
+    const root = tempRoot();
+    writeSnapshot(root, await daily(DATE, replay));
+    writeSnapshot(root, await daily(NEXT, replayFailing(failure("upstream_error")), root));
+    const file = path.join(root, NEXT, "carried.json");
+    const original = readFileSync(file, "utf8");
+
+    writeFileSync(file, original.replace(DATE, "2026-12-19"));
+    expect(verifySnapshot(root)).toContain("SHA256SUMS is not what the engine produces.");
+
+    const other = "0x00000000000000000000000000000000000000aa";
+    writeFileSync(file, original.replace(failing, other));
+    expect(verifySnapshot(root)).toEqual([`carried.json names ${other}, which is not listed.`]);
+
+    writeFileSync(file, original);
+    expect(verifySnapshot(root)).toEqual([]);
   });
 });
 

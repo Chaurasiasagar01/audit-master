@@ -12,6 +12,19 @@ export const currentSchema = z.strictObject({
   leaderboardSha256: sha256,
 });
 
+/** carried.json: the addresses whose report came from an earlier copy (ADR 0038). */
+export const carriedSchema = z.strictObject({
+  carried: z
+    .array(
+      z.strictObject({
+        address,
+        fromDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        code: z.enum(["rate_limited", "upstream_error"]),
+      }),
+    )
+    .min(1),
+});
+
 export const leaderboardRowSchema = z.strictObject({
   rank: z.number().int().positive().nullable(),
   unrankedReason: z

@@ -18,7 +18,10 @@ import {
 import { hashReport, type Report } from "@/engine/report";
 import {
   assembleSnapshot,
+  CARRIED_FILE,
+  carriedJson,
   CURRENT_FILE,
+  type EarlierReport,
   inputsFile,
   LEADERBOARD_FILE,
   reportFile,
@@ -26,7 +29,8 @@ import {
   type Snapshot,
   SUMS_FILE,
 } from "./build";
-import { readPublishedSnapshot } from "./read";
+import { readFrozenReport, readPublishedSnapshot } from "./read";
+import { carriedSchema } from "./schema";
 
 export {
   type DailyCopy,
@@ -46,8 +50,41 @@ export {
  *   <root>/<YYYY-MM-DD>/reports/<address>.json
  *   <root>/<YYYY-MM-DD>/leaderboard.json
  *   <root>/<YYYY-MM-DD>/SHA256SUMS
+ *   <root>/<YYYY-MM-DD>/carried.json     only when a report was carried over (ADR 0038)
  *   <root>/current.json
  */
+
+/**
+ * The reports of the copy that current.json names, for a carry-over
+ * (ADR 0038): normally yesterday's. Read before the new copy is written. A
+ * report that copy had itself carried over keeps the date it was audited
+ * for. Returns null for an address when there is no copy, no row, or the
+ * file does not hash to its row.
+ */
+export function earlierReports(root: string): (address: string) => EarlierReport | null {
+  let published: ReturnType<typeof readPublishedSnapshot>;
+  try {
+    published = readPublishedSnapshot(root);
+  } catch {
+    published = null;
+  }
+  if (published === null) return () => null;
+  const copy = published;
+  const fromDate = new Map<string, string>();
+  try {
+    const text = readFileSync(path.join(root, copy.date, CARRIED_FILE), "utf8");
+    for (const entry of carriedSchema.parse(JSON.parse(text)).carried) {
+      fromDate.set(entry.address, entry.fromDate);
+    }
+  } catch {
+    // No carried.json: every report of that copy was audited for its date.
+  }
+  return (address) => {
+    const frozen = readFrozenReport(root, copy, address);
+    if (frozen === null) return null;
+    return { json: frozen.json, fromDate: fromDate.get(address) ?? copy.date };
+  };
+}
 
 function writeAtomic(file: string, content: string): void {
   mkdirSync(path.dirname(file), { recursive: true });
@@ -83,6 +120,10 @@ export function writeSnapshot(root: string, snapshot: Snapshot): void {
   for (const file of strayFiles(path.join(root, snapshot.snapshotDate), snapshot.files)) {
     rmSync(path.join(root, snapshot.snapshotDate, file));
   }
+  // A rebuild of the same date that carried nothing over drops the earlier run's record.
+  if (!snapshot.files.has(CARRIED_FILE)) {
+    rmSync(path.join(root, snapshot.snapshotDate, CARRIED_FILE), { force: true });
+  }
   for (const [file, content] of snapshot.files) {
     writeAtomic(path.join(root, snapshot.snapshotDate, file), content);
   }
@@ -96,7 +137,8 @@ export function writeSnapshot(root: string, snapshot: Snapshot): void {
  * With its raw inputs (the tests): rerun the engine over them and compare
  * every file, byte for byte. Without them (a daily copy in the repository,
  * ADR 0025): every report must hash to its row, and ranking those reports
- * again must give leaderboard.json and SHA256SUMS byte for byte.
+ * again must give leaderboard.json and SHA256SUMS byte for byte. A report
+ * carried over from an earlier copy (ADR 0038) passes the same check.
  */
 export function verifySnapshot(root: string): string[] {
   const published = readPublishedSnapshot(root);
@@ -152,6 +194,21 @@ export function verifySnapshot(root: string): string[] {
         methodVersion: published.leaderboard.methodVersion,
       });
       expected.set(LEADERBOARD_FILE, leaderboard);
+      // ADR 0038: a carried-over report is checked like any other, by its
+      // hash. The record of it must be well formed and name listed addresses.
+      const carriedText = read(CARRIED_FILE);
+      if (carriedText !== null) {
+        const { carried } = carriedSchema.parse(JSON.parse(carriedText));
+        for (const entry of carried) {
+          if (!rows.some((row) => row.address === entry.address)) {
+            return [`${CARRIED_FILE} names ${entry.address}, which is not listed.`];
+          }
+          if (entry.fromDate > published.date) {
+            return [`${CARRIED_FILE} dates ${entry.address} after the copy itself.`];
+          }
+        }
+        expected.set(CARRIED_FILE, carriedJson(carried));
+      }
       expected.set(SUMS_FILE, sha256Sums(expected));
       expectedSha256 = hashLeaderboard(leaderboard);
     }

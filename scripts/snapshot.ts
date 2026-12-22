@@ -21,6 +21,15 @@
  * does not fetch again. Requests are paced by their rate-limit weight. An
  * address that fails stops the run and is named: nothing is written.
  *
+ * One exception (ADR 0038): when Hyperliquid could not be read for an
+ * address (rate limited after the retries, a timeout, a body that is still
+ * not JSON after 3 retries), the run goes on and that address keeps the
+ * report of the copy current.json names, normally yesterday's. The copy says
+ * so in <out>/<date>/carried.json, and the run prints each such address. It
+ * still stops when there is no such report, when that report was made with
+ * another method, or when no address at all could be read. Not with
+ * --inputs: a copy with inputs reproduces from them alone.
+ *
  * Verify: checks the copy that current.json names (spec 07.5). With inputs,
  * it reruns the engine over them and compares every file byte for byte.
  * Without, every report must hash to its row and ranking the reports again
@@ -42,7 +51,12 @@ import { fetchInputs } from "../src/hyperliquid/fetchInputs";
 import { FIXTURES_ENV, fixtureMode } from "../src/hyperliquid/fixtureMode";
 import { isIsoDate, parseAgentList } from "../src/snapshot/agents";
 import { buildSnapshot } from "../src/snapshot/build";
-import { SNAPSHOT_ROOT, verifySnapshot, writeSnapshot } from "../src/snapshot/files";
+import {
+  earlierReports,
+  SNAPSHOT_ROOT,
+  verifySnapshot,
+  writeSnapshot,
+} from "../src/snapshot/files";
 
 const USAGE =
   "Usage: pnpm snapshot --date <YYYY-MM-DD> [--list <file>] [--out <dir>] [--cache <dir>] [--inputs]\n" +
@@ -136,7 +150,13 @@ async function main(): Promise<void> {
       // comparable with the leaderboard and the audit pages of that day.
       fetchInputs(address, cache, { client, now: () => startedAt }),
     includeInputs: args.inputs,
+    // ADR 0038. Read now, before this run writes anything.
+    ...(args.inputs ? {} : { earlierReport: earlierReports(out) }),
     onProgress: (done, total, agent) => console.log(`  ${done}/${total} ${agent.address}`),
+    onCarried: (agent, carried, reason) =>
+      console.log(
+        `  CARRIED OVER ${agent.address} (${agent.name}): ${carried.code}: ${reason} Its report is the one of ${carried.fromDate}.`,
+      ),
   });
   writeSnapshot(out, snapshot);
 
@@ -144,8 +164,15 @@ async function main(): Promise<void> {
   console.log(
     `Wrote ${path.join(out, args.date)}: ${ranked} ranked, ${
       snapshot.leaderboard.rows.length - ranked
-    } unranked. Upstream requests: ${client.stats.requests}, estimated weight: ${client.stats.weight}, retries on 429: ${client.stats.retries}.`,
+    } unranked. Upstream requests: ${client.stats.requests}, estimated weight: ${client.stats.weight}, requests sent again: ${client.stats.retries}.`,
   );
+  if (snapshot.carried.length > 0) {
+    console.log(
+      `${snapshot.carried.length} of ${agents.length} reports were carried over from an earlier copy: ${snapshot.carried
+        .map((entry) => `${entry.address} (${entry.fromDate})`)
+        .join(", ")}.`,
+    );
+  }
   console.log(`Snapshot hash (SHA-256 of leaderboard.json): ${snapshot.leaderboardSha256}`);
 }
 

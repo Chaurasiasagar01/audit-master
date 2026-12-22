@@ -301,7 +301,7 @@ async function main(): Promise<void> {
     const role = await request(client, cache, { type: "userRole", user: address }, userRoleSchema);
     console.log(JSON.stringify({ address, userRole: role }));
   }
-  console.log(`requests: ${client.stats.requests}, retries on 429: ${client.stats.retries}`);
+  console.log(`requests: ${client.stats.requests}, requests sent again: ${client.stats.retries}`);
 }
 
 main().catch((error: unknown) => {
