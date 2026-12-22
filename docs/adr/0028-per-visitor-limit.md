@@ -1,6 +1,6 @@
 # ADR 0028: Each visitor has an allowance of new audits, kept in the server process
 
-- Status: Proposed (built on Sagar's instruction of 2026-12-21, "build the per-visitor rate limiting"; the rules and the figures are the developer's and await a yes)
+- Status: Accepted (Priyansh, 2026-12-22: "Yes to everything else as built: … the visitor limit"). Built on Sagar's instruction of 2026-12-21, "build the per-visitor rate limiting", with the developer's rules and figures (5 at once, one a minute), which that yes confirms.
 - Confirmed in part by Priyansh's handover for milestone 7 (2026-12-20): a limit that holds across server instances is "not for launch. Caching protects Hyperliquid; revisit if traffic grows." Keeping the count in the server process therefore stands for launch. The figures (5 at once, one a minute) are still the developer's.
 - Date: 2026-12-21
 - Source: open question 5. Adds to [ADR 0008](0008-caching-and-rate-limits.md) and [ADR 0027](0027-shared-weight-budget.md).

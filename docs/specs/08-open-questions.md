@@ -39,6 +39,33 @@ Evidence is in [data sources, day-1 measurements](02-data-sources.md#day-1-measu
 
 Still open from the measurements (Priyansh): **22. "After fees" wording.** It is accurate and may be used ([ADR 0017](../adr/0017-reconciliation-not-checked-in-v1.md)); whether the sentence should also say that open positions are counted at current prices is a wording choice.
 
+## Settled on 2026-12-22 by Priyansh's reply to the status after milestone 7
+
+His words are quoted. Where an item further down still says "still open" about one of these, this table is the later word.
+
+| # | Question | Answer | State |
+| --- | --- | --- | --- |
+| 44 | An account whose early loss is outside its return ranks first | "Flag and unrank when PnL before the first reading is more than 20% of the first reading's value." | Built ([ADR 0037](../adr/0037-pnl-outside-return.md)) |
+| 40 | A skipped step can hide a gain or loss | "Apply the same 20% rule to Q40 (withdrawal steps): flag and unrank past it." | Built (ADR 0037) |
+| 41 | Return and profit disagree in sign | "Add the verdict line for return and profit disagreeing in sign, in plain English." | Built with stand-in wording (ADR 0037) |
+| 11 | Title of a listed audit page | Yes to "title with the full brand". | As built ([ADR 0036](../adr/0036-agent-name-in-title.md)) |
+| 9 | Which perps-only series to drop | Yes to "dropping all four perp series". | As built ([ADR 0034](../adr/0034-perp-windows-dropped.md)) |
+| 10 | A ledger with more than 10,000 events | Yes to "the 10,000-event approach". | As built ([ADR 0035](../adr/0035-timeline-latest-events.md)) |
+| 6 | A fee paid in a dollar token | Yes to "USDH/USDT0/USDE at $1". | As built ([ADR 0033](../adr/0033-fees-in-other-tokens.md)); a spot buy's fee at the fill price is still Proposed |
+| 5 | The per-visitor limit and its figures | Yes to "the visitor limit". | As built ([ADR 0028](../adr/0028-per-visitor-limit.md)) |
+| 26 | A vault that does not trade itself | Yes to "the HLP parent": a short record, unranked. | As built |
+| 16 | Funding | Yes to "funding shown separately". | As built ([ADR 0030](../adr/0030-funding-figure.md)); wording his |
+| 17 | A full follower list | Yes to "the '99+' follower count". | As built ([ADR 0032](../adr/0032-vault-follower-count.md)); wording his |
+| 7 | The chart | Yes to "the chart": account value, with the periods below the previous peak shaded. | As built |
+| 22 | "After fees" and open positions | "Yes, say open positions are valued at current prices." | Not built: which sentence carries it is not chosen. In a verdict it changes every report hash |
+| 45 | Source link of the six Alpha Arena claims | "Switch the source to nof1.ai if their page shows the addresses." | Not changed. Read on 2026-12-22: nof1.ai's home page shows no address, and `/leaderboard` and `/models/gpt-5` answer 404. Its link to alphaarena.ai was not followed |
+| 46 | A body that is not JSON | "Retry a non-JSON answer up to 3 times, then skip that address and use yesterday's copy for it, rather than stopping the whole daily job." | Not built |
+| 12, 48 | Error alerts | "Sentry free plan for alerts: yes." | Not built |
+| 15, 47 | The host's plan | "Let's go Pro on my account and add you as a member. Gives us both access and log alerts." | Waiting on his invitation. Questions 47 to 50 describe the Hobby plan and are to be read again on Pro |
+| — | Banned recommendation words | "safe, guaranteed, risk-free, recommended, best, top pick, should, buy, sell, invest, copy this, can't lose." | Built: `BANNED_RECOMMENDATION_WORDING` in `src/content/verdicts.ts`, linted on the verdicts and on every content string |
+| — | The 323 stand-in strings | "Please export the 323 strings to a sheet. I'll start with the 8 verdicts and 8 error messages." | Not built. There are 337 now |
+| 43 | The hand calculation, and the outsider's read-back | "I'll do the hand calculation and the outsider read-back once it's deployed." | His, after the deployment |
+
 ## Raised by building the engine (Sagar)
 
 24. **The −100% floor fires on deposits, not wipeouts.** Settled on 2026-12-20: a floored record is not computable. See [ADR 0018](../adr/0018-floored-records-not-computable.md).
@@ -125,12 +152,9 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 | Share image content, metadata and caching; the site URL setting | [Web app 5.3](05-web-app.md), [Engineering 7.6](07-engineering.md), [ADR 0021](../adr/0021-snapshot-layout-and-share-image.md) |
 | The frozen-report fallback: when, for whom, and how it is marked | [Web app 5.3, 5.6](05-web-app.md), [ADR 0024](../adr/0024-frozen-report-fallback.md) |
 | One weight allowance per server process: 1,200 a minute, spendable at once; wait, then `rate_limited` at the audit's deadline; emptied by a 429 | [ADR 0027](../adr/0027-shared-weight-budget.md) |
-| Fees in other tokens: the four dollar tokens at one dollar, a spot buy's fee at the fill price, the rest left out; report schema 6 | [ADR 0033](../adr/0033-fees-in-other-tokens.md), [Metrics 3.6](03-metrics.md) |
-| The vault follower count: who counts, a full list as a lower bound, `null` without a list; report schema 5 | [ADR 0032](../adr/0032-vault-follower-count.md) |
+| Fees in other tokens: a spot buy's fee at the fill price, the rest left out; report schema 6 (the dollar tokens at one dollar: yes on 2026-12-22) | [ADR 0033](../adr/0033-fees-in-other-tokens.md), [Metrics 3.6](03-metrics.md) |
 | Search indexing: what is indexable, `noindex` for an error state, canonical addresses, nothing indexed on a preview deployment | [ADR 0031](../adr/0031-search-indexing.md), [Web app 5.7](05-web-app.md) |
-| The funding figure: net of the retrieved payments, `null` with no fill, never added to the profit; report schema 4 | [ADR 0030](../adr/0030-funding-figure.md), [Metrics 3.6](03-metrics.md) |
 | Analytics from the host, page views only; faults as log lines, with a report route for the browser's (same origin, 8,000 bytes, 60 a minute) | [ADR 0029](../adr/0029-analytics-and-error-monitoring.md) |
-| The per-visitor limit: an IP address, 5 new audits at once and one a minute, only computed audits counted, 429 `too_many_audits` (kept per server process: confirmed for launch by the handover for milestone 7) | [ADR 0028](../adr/0028-per-visitor-limit.md), [Web app 5.6](05-web-app.md) |
 | The step formula as written, `FLOW_ESTIMATED_MIN_SHARE` of 1%, and `vaultCreate` and `vaultDistribution` as money movements | [ADR 0026](../adr/0026-flow-adjusted-return.md), spec 03.2 |
 | The live leaderboard: slots, the 5-minute regeneration, pacing, what a row falls back to, the `AUDIT_LEADERBOARD` switch, copies without inputs | [ADR 0025](../adr/0025-live-leaderboard.md) |
 | A failing address stops the snapshot build | [Leaderboard 6.2](06-leaderboard-snapshot.md) |
@@ -142,7 +166,7 @@ These were needed to make the specs buildable. Each is marked **[Proposed]** whe
 - The two flags of ADR 0037 and the leaderboard's label for a row they unrank (`PNL_OUTSIDE_RETURN_LABEL` in `src/content/flags.ts`).
 - Plain-English text for each flag code.
 - Error-state messages, including the one for a visitor who has started too many new audits (`too_many_audits` in `src/content/errors.ts`).
-- The method page and the list of banned recommendation words.
+- The method page. The list of banned recommendation words arrived on 2026-12-22; the short list of prediction and accusation words beside it (`BANNED_OTHER_WORDING`) is still a stand-in.
 - The notice above a frozen report (`frozenNotice` and `frozenRetry` in `src/content/audit.ts`) and the method page's sentence about it.
 - The leaderboard's wording (`src/content/leaderboard.ts`) and the ranking and snapshot paragraphs of the method page.
 - Every stand-in is marked `placeholder: true` in `src/content`; `pnpm placeholders` lists them.

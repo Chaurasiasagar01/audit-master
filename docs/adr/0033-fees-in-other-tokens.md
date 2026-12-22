@@ -1,6 +1,6 @@
 # ADR 0033: Fees not paid in USDC are valued in dollars where the fill itself says how
 
-- Status: Proposed (built on Sagar's instruction of 2026-12-21, "build the fees not paid in USDC"; the rules are the developer's and await a yes)
+- Status: Accepted for counting a fee in USDH, USDT0 or USDE as that many dollars (Priyansh, 2026-12-22: "Yes to everything else as built: … USDH/USDT0/USDE at $1"). Proposed for the rest: a spot buy's fee valued at the fill price, and leaving out what cannot be valued. Built on Sagar's instruction of 2026-12-21, "build the fees not paid in USDC".
 - Date: 2026-12-21
 - Source: open question 6. Changes the last sentence of [ADR 0015](0015-fees-are-the-fee-field.md).
 

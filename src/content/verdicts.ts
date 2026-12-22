@@ -115,31 +115,52 @@ export const VERDICT_DOLLAR_LINES: readonly VerdictDollarLine[] = [
 ];
 
 /**
- * Wording a template may never contain (spec 04.5): anything that recommends,
- * predicts or accuses. PLACEHOLDER LIST, to be agreed with Priyansh. Matched
- * as whole words, case-insensitively.
+ * Recommendation wording a verdict may never contain (spec 04.5).
+ * [Decided by Priyansh, 2026-12-22: his list, word for word.]
  */
-export const BANNED_VERDICT_WORDING: readonly string[] = [
+export const BANNED_RECOMMENDATION_WORDING: readonly string[] = [
   "safe",
-  "copy",
-  "recommend",
+  "guaranteed",
+  "risk-free",
   "recommended",
+  "best",
+  "top pick",
   "should",
   "buy",
   "sell",
   "invest",
-  "best",
-  "worst agent",
-  "guaranteed",
-  "guarantee",
+  "copy this",
+  "can't lose",
+];
+
+/**
+ * Wording that predicts or accuses, which a verdict may not contain either
+ * (spec 01: past data only, and no "scam" wording). Not in Priyansh's list,
+ * which names recommendation words only: THIS LIST IS A STAND-IN.
+ */
+export const BANNED_OTHER_WORDING: readonly string[] = [
   "will",
   "expect",
   "expected",
   "scam",
   "fraud",
   "rug",
-  "trust",
-  "signal",
-  "advice",
-  "avoid",
 ];
+
+/** Everything the verdict lint rejects. */
+export const BANNED_VERDICT_WORDING: readonly string[] = [
+  ...BANNED_RECOMMENDATION_WORDING,
+  ...BANNED_OTHER_WORDING,
+];
+
+/**
+ * The entries of `banned` that `text` contains. An entry matches as a whole
+ * word or phrase, in any case, with a straight or a curly apostrophe.
+ */
+export function findBannedWording(text: string, banned: readonly string[]): string[] {
+  const plain = text.replaceAll("\u2019", "'").toLowerCase();
+  return banned.filter((entry) => {
+    const escaped = entry.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`).test(plain);
+  });
+}

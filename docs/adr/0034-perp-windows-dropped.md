@@ -1,6 +1,6 @@
 # ADR 0034: The perps-only history is not kept in the audit inputs
 
-- Status: Accepted for `perpAllTime` (Priyansh's handover for milestone 7 of 2026-12-20: "Drop it. The audit covers the whole account (`allTime`), which is what a follower's money experiences"). Proposed for the rest: dropping the other three perps-only windows with it, and where it is done.
+- Status: Accepted for `perpAllTime` (Priyansh's handover for milestone 7 of 2026-12-20: "Drop it. The audit covers the whole account (`allTime`), which is what a follower's money experiences"). Accepted for the other three perps-only windows too (Priyansh, 2026-12-22: "Yes to everything else as built: … dropping all four perp series").
 - Date: 2026-12-21
 - Source: open question 9.
 

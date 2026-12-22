@@ -106,7 +106,8 @@ Both limits are per process. A limit that holds across function instances needs 
 | Golden | 2 accounts whose figures match a hand calculation in a spreadsheet | **[Plan, day 2]** |
 | Determinism | Build each fixture's report twice and compare bytes; compare against the committed hash | **[Plan, day 3]** |
 | Contract | Recorded API responses parse against the schemas | **[Proposed]** |
-| Verdict lint | No template contains recommendation wording | **[Proposed]** |
+| Verdict lint | No template contains recommendation wording (Priyansh's list of 2026-12-22) | **[Decided]** |
+| Content lint | No other string in `src/content` contains it, outside two descriptive uses | **[Proposed]** |
 | Leaderboard | Ranking edges, list validation, two snapshot runs with identical bytes, the fixture leaderboard against its committed copy | **[Proposed]** |
 | Share image | The function that returns the image's text, for every state | **[Proposed]** |
 | End-to-end | Every leaderboard row opens its audit page; every error state renders; a bad address breaks no page; the share image is a 1200 by 630 PNG in every state | **[Plan, days 5 and 6]** |

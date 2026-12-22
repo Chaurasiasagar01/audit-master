@@ -1,6 +1,6 @@
 # ADR 0030: Funding is its own figure, beside the profit and never inside a sum
 
-- Status: Proposed (built on Sagar's instruction of 2026-12-21, "build the funding figure"; the rules are the developer's and await a yes)
+- Status: Accepted (Priyansh, 2026-12-22: "Yes to everything else as built: … funding shown separately"). Built on Sagar's instruction of 2026-12-21, "build the funding figure". The wording is still his to write.
 - Date: 2026-12-21
 - Source: open question 16. The plan's summary promises what an account "made after fees and funding", fetches `userFunding`, and has a row for fees but none for funding.
 

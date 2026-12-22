@@ -1,6 +1,6 @@
 # ADR 0032: A vault's follower count is the listed holders, and a full list is a lower bound
 
-- Status: Proposed (built on Sagar's instruction of 2026-12-21, "build the vault follower count"; the rules are the developer's and await a yes)
+- Status: Accepted (Priyansh, 2026-12-22: "Yes to everything else as built: … the '99+' follower count"). Built on Sagar's instruction of 2026-12-21, "build the vault follower count". The wording is still his to write.
 - Date: 2026-12-21
 - Source: open question 17. The plan lists "followers" among the vault details taken from `vaultDetails`.
 

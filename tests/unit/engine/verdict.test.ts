@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  BANNED_RECOMMENDATION_WORDING,
   BANNED_VERDICT_WORDING,
+  findBannedWording,
   VERDICT_DOLLAR_LINES,
   VERDICT_TEMPLATES,
 } from "@/content/verdicts";
@@ -170,14 +172,50 @@ describe("verdict lint (ADR 0009)", () => {
   it.each([...VERDICT_TEMPLATES, ...VERDICT_DOLLAR_LINES].map((t) => [t.id, t.sentence] as const))(
     "%s contains no recommendation or accusation wording",
     (_id, sentence) => {
-      for (const banned of BANNED_VERDICT_WORDING) {
-        expect(sentence).not.toMatch(new RegExp(`\\b${banned}\\b`, "i"));
-      }
+      expect(findBannedWording(sentence, BANNED_VERDICT_WORDING)).toEqual([]);
     },
   );
 
-  it("the lint itself catches a recommending sentence", () => {
-    const bad = "Made 12% and looks safe to copy.";
-    expect(BANNED_VERDICT_WORDING.some((w) => new RegExp(`\\b${w}\\b`, "i").test(bad))).toBe(true);
+  it("bans Priyansh's twelve recommendation words, as he wrote them (2026-12-22)", () => {
+    expect(BANNED_RECOMMENDATION_WORDING).toEqual([
+      "safe",
+      "guaranteed",
+      "risk-free",
+      "recommended",
+      "best",
+      "top pick",
+      "should",
+      "buy",
+      "sell",
+      "invest",
+      "copy this",
+      "can't lose",
+    ]);
+    for (const entry of BANNED_RECOMMENDATION_WORDING) {
+      expect(BANNED_VERDICT_WORDING).toContain(entry);
+    }
+  });
+
+  it("the lint catches each banned word and phrase in a sentence", () => {
+    const find = (text: string) => findBannedWording(text, BANNED_VERDICT_WORDING);
+    expect(find("Made 12% and looks safe to copy.")).toEqual(["safe"]);
+    expect(find("A Risk-Free top pick: you can\u2019t lose.")).toEqual([
+      "risk-free",
+      "top pick",
+      "can't lose",
+    ]);
+    expect(find("Copy this. You should BUY, not sell.")).toEqual([
+      "should",
+      "buy",
+      "sell",
+      "copy this",
+    ]);
+    for (const entry of BANNED_VERDICT_WORDING) expect(find(`It is ${entry}.`)).toEqual([entry]);
+  });
+
+  it("matches whole words and phrases only", () => {
+    const find = (text: string) => findBannedWording(text, BANNED_VERDICT_WORDING);
+    expect(find("Unsafe investors buyback bestow, a daily copy of this.")).toEqual([]);
+    expect(find("This is not a recommendation.")).toEqual([]);
   });
 });

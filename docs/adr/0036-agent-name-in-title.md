@@ -1,6 +1,6 @@
 # ADR 0036: A listed address's audit page is titled by the agent's name
 
-- Status: Accepted (Priyansh's handover for milestone 7 of 2026-12-20: "Yes, e.g. 'Akka Hyper AI · Agent Audit'"). Proposed for the details: the site's full name after it, and the name in the link-preview title.
+- Status: Accepted (Priyansh's handover for milestone 7 of 2026-12-20: "Yes, e.g. 'Akka Hyper AI · Agent Audit'"). Accepted for the site's full name after it (Priyansh, 2026-12-22: "Yes to everything else as built: title with the full brand"). Proposed for the name in the link-preview title.
 - Date: 2026-12-21
 - Source: open question 11. Changes point 9 of [ADR 0031](0031-search-indexing.md).
 
