@@ -3,6 +3,7 @@ import Link from "next/link";
 import { liveBoard } from "@/app/_lib/board";
 import { BoardUnavailable } from "@/components/BoardUnavailable";
 import { LeaderboardTable } from "@/components/LeaderboardTable";
+import { NextUpdate } from "@/components/NextUpdate";
 import { UpdatedAgo } from "@/components/UpdatedAgo";
 import { LEADERBOARD_UI } from "@/content/leaderboard";
 import { fill, formatDate, formatDateTime, formatNumber } from "@/lib/format";
@@ -61,6 +62,15 @@ export default async function LeaderboardPage() {
             <UpdatedAgo updatedAt={updatedAt} />
           </span>
           {". "}
+          {/* Only where the site audits the list itself; elsewhere nothing is coming. */}
+          {process.env.AUDIT_LEADERBOARD === "live" ? (
+            <>
+              <NextUpdate
+                updatedAt={updatedAt}
+                count={leaderboard.listed + unavailable.length}
+              />{" "}
+            </>
+          ) : null}
           {t.live.text}
           {oldestAt === null ? null : (
             <>

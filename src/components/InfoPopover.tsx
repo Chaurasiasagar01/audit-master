@@ -11,7 +11,16 @@ const TRIGGER =
  * renders a native <details>, which opens without JavaScript; once the page
  * is interactive it becomes a Radix popover, reachable by keyboard.
  */
-export function InfoPopover({ label, text }: { label: string; text: string }) {
+export function InfoPopover({
+  label,
+  text,
+  details = [],
+}: {
+  label: string;
+  text: string;
+  /** What the figure covers for this account: its dates, its base, how far apart its readings are. */
+  details?: readonly string[];
+}) {
   const hydrated = useHydrated();
   if (!hydrated) {
     return (
@@ -20,6 +29,11 @@ export function InfoPopover({ label, text }: { label: string; text: string }) {
           <span aria-hidden="true">ⓘ</span>
         </summary>
         <p className="mt-1 text-sm font-normal text-muted-foreground">{text}</p>
+        {details.map((detail) => (
+          <p key={detail} className="mt-1 text-sm font-normal text-muted-foreground">
+            {detail}
+          </p>
+        ))}
       </details>
     );
   }
@@ -30,6 +44,11 @@ export function InfoPopover({ label, text }: { label: string; text: string }) {
       </PopoverTrigger>
       <PopoverContent align="start" className="font-normal leading-relaxed">
         <p>{text}</p>
+        {details.map((detail) => (
+          <p key={detail} className="mt-2 text-muted-foreground" data-testid="figure-detail">
+            {detail}
+          </p>
+        ))}
       </PopoverContent>
     </Popover>
   );

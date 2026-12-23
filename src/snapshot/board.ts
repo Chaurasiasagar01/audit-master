@@ -22,24 +22,7 @@ import type { Agent } from "./agents";
  * Nothing here does I/O or reads a clock: the callers supply both.
  */
 
-/** [Plan, handover of 2026-12-20] "Refresh every 3 hours." */
-export const BOARD_REFRESH_MS = 3 * 60 * 60 * 1000;
-
-/**
- * The slot an address is in at a time. A new slot number means the address
- * is due for a new audit. Address `index` of `count` changes slot
- * `index / count` of a period after address 0, so the list never falls due
- * all at once.
- */
-export function refreshSlot(
-  nowMs: number,
-  index: number,
-  count: number,
-  periodMs: number = BOARD_REFRESH_MS,
-): number {
-  const offset = count > 0 ? Math.floor((index * periodMs) / count) : 0;
-  return Math.floor((nowMs + offset) / periodMs);
-}
+export { BOARD_REFRESH_MS, nextRefreshAt, nextSlotStart, refreshSlot } from "./slots";
 
 /**
  * Why a listed address has no figures of its own at this update:

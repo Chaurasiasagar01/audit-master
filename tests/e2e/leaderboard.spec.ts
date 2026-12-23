@@ -51,7 +51,6 @@ test("leaderboard: ranked rows, then unranked rows with their reasons, in the ra
   await expect(page.getByTestId("leaderboard-table").locator("thead th")).toHaveText([
     "Rank",
     "Name",
-    "Address",
     "Kind",
     "AI claim",
     "Return",
@@ -114,6 +113,23 @@ test("leaderboard: ranked rows, then unranked rows with their reasons, in the ra
   await expect(first.locator('[data-column="vsBtc"]')).toHaveText("+12.0 points");
   await expect(first.locator('[data-column="recordDays"]')).toHaveText("745 days");
   await expect(first.locator('[data-column="address"]')).toHaveText("0xc965…c698");
+  // The row's own "data up to", to set beside its audit page's (feedback of 2026-12-23).
+  await expect(first.locator('[data-column="asOf"]')).toHaveText(
+    /^Data up to \d{1,2} \w{3} \d{4}, \d{2}:\d{2} UTC$/,
+  );
+  // No countdown where the site does not audit the list itself.
+  await expect(page.getByTestId("board-next-update")).toHaveCount(0);
+  // On a phone the table scrolls sideways inside its panel; the page does not.
+  await page.setViewportSize({ width: 390, height: 800 });
+  const scroll = page.getByTestId("leaderboard-scroll");
+  expect(await scroll.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  await page.setViewportSize({ width: 1280, height: 800 });
+  // On a laptop every column fits: nothing is cut off at the right edge.
+  const [content, box] = await scroll.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+  expect(content).toBeLessThanOrEqual(box!);
   await expect(first.locator('[data-column="kind"]')).toHaveText("Account");
 
   // The row unranked by ADR 0037 keeps its figures.
