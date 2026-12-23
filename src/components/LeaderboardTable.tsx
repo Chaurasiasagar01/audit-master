@@ -5,6 +5,7 @@ import { LEADERBOARD_UI, UNRANKED_REASON_TEXTS } from "@/content/leaderboard";
 import type { AiClaim, LeaderboardRow } from "@/engine/leaderboard";
 import {
   fill,
+  formatDateTime,
   formatNumber,
   formatPercent,
   formatSignedPercent,
@@ -14,8 +15,8 @@ import {
 
 const t = LEADERBOARD_UI;
 const TH =
-  "border-b border-border bg-muted/60 px-4 py-3 align-bottom text-xs font-medium tracking-wide whitespace-nowrap text-muted-foreground";
-const TD = "border-b border-border/70 px-4 py-3 align-top group-last/row:border-b-0";
+  "border-b border-border bg-muted/60 px-3 py-3 align-bottom text-xs font-medium tracking-wide text-muted-foreground";
+const TD = "border-b border-border/70 px-3 py-3 align-top group-last/row:border-b-0";
 const LINK = "link";
 
 /** Green for a gain, red for a loss. The sign is printed too (spec 05.7). */
@@ -23,7 +24,7 @@ function tone(value: number | null): string {
   if (value === null || value === 0) return "";
   return value > 0 ? "text-positive" : "text-negative";
 }
-const COLUMNS = 10;
+const COLUMNS = 9;
 
 /** A null figure is "n/a", never a blank (spec 05.4). */
 function Figure({ value }: { value: string | null }) {
@@ -80,13 +81,21 @@ function Row({ row }: { row: LeaderboardRow }) {
         <Link href={`/a/${row.address}`} prefetch={false} className={LINK}>
           {row.name}
         </Link>
+        {/* The address sits under the name, not in a column of its own: the table fits a laptop. */}
+        <span
+          className="mt-0.5 block font-mono text-xs font-normal whitespace-nowrap text-muted-foreground"
+          data-column="address"
+        >
+          {shortAddress(row.address)}
+        </span>
+        {/* The row's own "data up to", to set beside the audit page's (feedback of 2026-12-23). */}
+        <span
+          className="block text-xs font-normal whitespace-nowrap text-muted-foreground"
+          data-column="asOf"
+        >
+          {fill(t.rowAsOf.text, { time: formatDateTime(row.asOf) })}
+        </span>
       </th>
-      <td
-        className={`${TD} font-mono text-xs whitespace-nowrap text-muted-foreground`}
-        data-column="address"
-      >
-        {shortAddress(row.address)}
-      </td>
       <td className={TD} data-column="kind">
         <span className="chip">{row.kind === "vault" ? t.kindVault.text : t.kindAccount.text}</span>
       </td>
@@ -148,7 +157,14 @@ export function LeaderboardTable({
   const ranked = rows.filter((row) => row.rank !== null);
   const unranked = rows.filter((row) => row.rank === null);
   return (
-    <div className="panel overflow-x-auto">
+    // Scrolls sideways when the window is narrower than the table; focusable, so the keyboard can too.
+    <div
+      className="panel overflow-x-auto"
+      tabIndex={0}
+      role="region"
+      aria-label={fill(t.caption.text, { date: snapshotDate })}
+      data-testid="leaderboard-scroll"
+    >
       <table
         className="w-full border-separate border-spacing-0 text-left text-sm"
         data-testid="leaderboard-table"
@@ -161,9 +177,6 @@ export function LeaderboardTable({
             </th>
             <th scope="col" className={TH}>
               {t.name.text}
-            </th>
-            <th scope="col" className={TH}>
-              {t.address.text}
             </th>
             <th scope="col" className={TH}>
               {t.kind.text}

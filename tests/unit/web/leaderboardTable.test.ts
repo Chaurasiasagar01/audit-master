@@ -38,8 +38,8 @@ const render = (rows: LeaderboardRow[]) =>
   renderToStaticMarkup(createElement(LeaderboardTable, { rows, snapshotDate: "23 Dec 2026" }));
 
 const cells = (html: string, column: string): string[] =>
-  [...html.matchAll(new RegExp(`data-column="${column}"[^>]*>(.*?)</t[dh]>`, "g"))].map((match) =>
-    match[1]!.replace(/<[^>]+>/g, ""),
+  [...html.matchAll(new RegExp(`data-column="${column}"[^>]*>(.*?)</(?:t[dh]|span)>`, "g"))].map(
+    (match) => match[1]!.replace(/<[^>]+>/g, ""),
   );
 
 describe("leaderboard table (spec 05.4)", () => {
@@ -89,7 +89,14 @@ describe("leaderboard table (spec 05.4)", () => {
     expect(cells(html, "riskAdjustedReturn")).toEqual(["0.39", "n/a"]);
     expect(cells(html, "vsBtc")).toEqual(["−18.0 points", "n/a"]);
     expect(cells(html, "recordDays")).toEqual(["906 days", "n/a"]);
+    // The address and the row's "data up to" sit under the name (feedback of 2026-12-23).
     expect(cells(html, "address")).toEqual(["0x0000…00aa", "0x0000…00bb"]);
+    expect(cells(html, "asOf")).toEqual([
+      "Data up to 1 Jan 1970, 00:00 UTC",
+      "Data up to 1 Jan 1970, 00:00 UTC",
+    ]);
+    expect(html).not.toContain(">Address<");
+    expect(html).toContain('data-testid="leaderboard-scroll"');
   });
 
   it("shows why each unranked row has no rank", () => {

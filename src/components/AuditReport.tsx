@@ -68,9 +68,12 @@ function Figure({
   value,
   reason,
   signed,
+  details,
   children,
 }: {
   figure: FigureKey;
+  /** Behind the ⓘ, after the definition: this account's dates and base. */
+  details?: ReadonlyArray<string | null>;
   /** The formatted value, or null for "n/a". */
   value: string | null;
   reason: FlagCode | null;
@@ -86,6 +89,7 @@ function Figure({
         <InfoPopover
           label={fill(AUDIT_UI.infoButton.text, { figure: text.label.text })}
           text={text.info.text}
+          details={(details ?? []).filter((detail): detail is string => detail !== null)}
         />
       </dt>
       <dd className="mt-2">
@@ -144,6 +148,31 @@ export function AuditReport({
           max: formatGap(record.maxGapHours),
           dailyFrom: formatDate(record.dailyResolutionFrom),
         });
+
+  // Feedback of 2026-12-23: what each figure covers, in this account's dates and dollars.
+  const period =
+    record.start === null || record.end === null
+      ? null
+      : { from: formatDate(record.start), to: formatDate(record.end) };
+  const valueAt = (time: number | null): string | null => {
+    const reading = series.readings.find(([t]) => t === time);
+    return reading === undefined ? null : formatUsd(Number(reading[1]));
+  };
+  const startValue = valueAt(record.start);
+  const endValue = valueAt(record.end);
+  const periodDetail = period === null ? null : fill(AUDIT_UI.periodDetail.text, period);
+  const returnSlots =
+    period === null || startValue === null ? null : { ...period, start: startValue };
+  const profitSlots =
+    returnSlots === null || endValue === null ? null : { ...returnSlots, end: endValue };
+  const vsBtcSlots =
+    period === null || figures.btcReturn === null || figures.return === null
+      ? null
+      : {
+          ...period,
+          return: formatSignedPercent(figures.return),
+          btc: formatSignedPercent(figures.btcReturn),
+        };
 
   const dated = (value: { from: number; to: number }) =>
     fill(AUDIT_UI.datedRange.text, { from: formatDate(value.from), to: formatDate(value.to) });
@@ -209,7 +238,7 @@ export function AuditReport({
 
         {/* 1. Verdict */}
         <h1
-          className="mt-5 max-w-4xl text-2xl leading-snug font-semibold tracking-tight text-balance sm:text-[2rem] sm:leading-tight"
+          className="mt-5 text-2xl leading-snug font-semibold tracking-tight text-pretty sm:text-[2rem] sm:leading-tight"
           data-testid="verdict"
         >
           {report.verdict.text}
@@ -319,13 +348,21 @@ export function AuditReport({
             value={figures.return === null ? null : formatSignedPercent(figures.return)}
             reason={reason("return")}
             signed={figures.return}
-          />
+            details={[returnSlots && fill(AUDIT_UI.returnDetail.text, returnSlots)]}
+          >
+            {figures.return !== null && returnSlots
+              ? fill(AUDIT_UI.returnBasis.text, returnSlots)
+              : null}
+          </Figure>
           <Figure
             figure="profitUsd"
             value={formatUsd(figures.profitUsd)}
             reason={null}
             signed={figures.profitUsd}
-          />
+            details={[profitSlots && fill(AUDIT_UI.profitDetail.text, profitSlots)]}
+          >
+            {profitSlots ? fill(AUDIT_UI.profitBasis.text, profitSlots) : null}
+          </Figure>
           <Figure
             figure="vsBtc"
             value={
@@ -335,30 +372,35 @@ export function AuditReport({
             }
             reason={reason("vsBtc")}
             signed={figures.vsBtc}
-          />
+            details={[vsBtcSlots && fill(AUDIT_UI.vsBtcDetail.text, vsBtcSlots)]}
+          >
+            {figures.vsBtc !== null && vsBtcSlots
+              ? fill(AUDIT_UI.vsBtcBasis.text, vsBtcSlots)
+              : null}
+          </Figure>
+          {/* How far apart the readings are is behind the ⓘ, not under the figure. */}
           <Figure
             figure="worstDrop"
             value={figures.worstDrop === null ? null : formatPercent(figures.worstDrop)}
             reason={reason("worstDrop")}
-          >
-            {spacing}
-          </Figure>
+            details={[periodDetail, spacing]}
+          />
           <Figure
             figure="daysUnderwater"
             value={
               figures.daysUnderwater === null
                 ? null
-                : fill(AUDIT_UI.days.text, { days: formatNumber(figures.daysUnderwater, 1) })
+                : fill(AUDIT_UI.days.text, { days: formatNumber(figures.daysUnderwater) })
             }
             reason={reason("daysUnderwater")}
-          >
-            {spacing}
-          </Figure>
+            details={[periodDetail, spacing]}
+          />
           <Figure
             figure="worstWeek"
             value={figures.worstWeek === null ? null : formatSignedPercent(figures.worstWeek.value)}
             reason={reason("worstWeek")}
             signed={figures.worstWeek?.value ?? null}
+            details={[periodDetail]}
           >
             {figures.worstWeek ? dated(figures.worstWeek) : null}
             {figures.worstWeek && record.dailyResolutionFrom !== null
@@ -388,6 +430,7 @@ export function AuditReport({
             }
             reason={reason("riskAdjustedReturn")}
             signed={figures.riskAdjustedReturn}
+            details={[periodDetail]}
           />
           <Figure
             figure="recordLength"

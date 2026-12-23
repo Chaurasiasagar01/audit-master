@@ -31,7 +31,7 @@ Order on the page:
 
 1. Verdict sentence.
 2. Badges: "short record" when it applies **[Plan]**; data-quality flags from the report **[Decided]**.
-3. The figures from [metrics](03-metrics.md), each with an ⓘ showing its plain-English text. The reading spacing is shown next to worst drop and days underwater. **[Decided]**
+3. The figures from [metrics](03-metrics.md), each with an ⓘ showing its plain-English text. **[Decided]** Since Priyansh's feedback of 2026-12-23 **[Decided; wording stand-in]**: every figure says what it covers for this account. Return, profit and "vs holding BTC" carry a line under the figure (the dates, the account value at the start, BTC's return), and each ⓘ adds a paragraph with the same in full. Days underwater is a whole number of days. The reading spacing is behind the ⓘ of worst drop and days underwater, no longer under the figure. The verdict uses the full width of its card.
 4. Account-value chart with drawdowns shaded. **[Plan]**
 5. BTC comparison. **[Plan]**
 6. Share button, JSON download, and the report's SHA-256 hash. **[Plan]**
@@ -62,7 +62,8 @@ Event timeline **[Plan; content Proposed]** ([ADR 0023](../adr/0023-event-timeli
 ## 5.4 Leaderboard **[Plan]**
 
 - 25+ known AI agents and vaults.
-- Columns **[Proposed set]**: rank, name, shortened address, kind (account or vault), "AI agent" claim source (link), return, worst drop, risk-adjusted return, vs BTC, record length.
+- Columns **[Proposed set]**: rank, name, kind (account or vault), "AI agent" claim source (link), return, worst drop, risk-adjusted return, vs BTC, record length. Under the name: the shortened address, and "Data up to <time>", the row's last reading, to set beside its audit page's (feedback of 2026-12-23). With nine columns the table fits a 1280-pixel window; narrower, it scrolls sideways inside its panel and the page does not.
+- Where the site audits the list itself (`AUDIT_LEADERBOARD=live`), the page counts down, in hours, minutes and seconds, to the next address that falls due. There is no single update of the whole board: each address has its own 3-hour slot ([ADR 0025](../adr/0025-live-leaderboard.md)), so with 26 addresses one falls due about every 7 minutes. When the time has passed the page says so and asks for a newer board once a minute. **[Decided, feedback of 2026-12-23; the per-address form Proposed]**
 - Sorted by risk-adjusted return. Ranking rules are in [leaderboard snapshot](06-leaderboard-snapshot.md).
 - Short-record, zero-drop and not-computable entries are listed below the ranked ones without a rank, with the reason shown. **[Plan; Decided]**
 - A figure that is `null` shows "n/a", never a blank. **[Proposed]**

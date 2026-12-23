@@ -41,6 +41,24 @@ export const AUDIT_UI = {
   spacing: placeholder(
     "Readings: typically {median} apart, at most {max} apart. Daily or finer since {dailyFrom}.",
   ),
+  // Feedback of 2026-12-23: every figure says its period and its base, in
+  // this account's own dates and dollars. A line under the figure, and a
+  // second paragraph behind its ⓘ.
+  returnBasis: placeholder("{from} to {to}, starting from an account value of {start}."),
+  profitBasis: placeholder(
+    "Whole history up to {to}. Account value: {start} on {from}, {end} on {to}.",
+  ),
+  vsBtcBasis: placeholder("{from} to {to}. Holding BTC returned {btc}."),
+  returnDetail: placeholder(
+    "For this account: from {from} to {to}, starting from an account value of {start}.",
+  ),
+  profitDetail: placeholder(
+    "For this account: every profit and loss Hyperliquid has recorded up to {to}. Its account value was {start} on {from} and {end} on {to}. Deposits and withdrawals are not profit, so the profit is not the difference between the two.",
+  ),
+  vsBtcDetail: placeholder(
+    "For this account: from {from} to {to}. It returned {return} and holding BTC returned {btc}.",
+  ),
+  periodDetail: placeholder("For this account: from {from} to {to}."),
   worstWeekSince: placeholder("since {date}"),
   datedRange: placeholder("{from} to {to}"),
   days: placeholder("{days} days"),

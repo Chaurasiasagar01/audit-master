@@ -32,6 +32,12 @@ export const LEADERBOARD_UI = {
     "Each address is recomputed from Hyperliquid's public data about every 3 hours, one at a time, by the same engine as its audit page. A row's audit page is computed on its own and can differ.",
   ),
   oldest: placeholder("The oldest figures here are from {time}."),
+  // Feedback of 2026-12-23: a countdown to the next address that falls due.
+  // The clock follows the sentence; {time} is where it goes.
+  nextUpdateIn: placeholder("Next update in {time}"),
+  nextUpdateDue: placeholder("Updating now. This page refreshes on its own."),
+  // Under a row's name: the time of its last reading, to set beside its audit page's.
+  rowAsOf: placeholder("Data up to {time}"),
   copiesHelp: placeholder("Daily copies of this leaderboard, and how to check them"),
   empty: placeholder("The leaderboard has not been computed in this build."),
   unavailableHeading: placeholder("Not on the leaderboard at this update"),
@@ -43,7 +49,6 @@ export const LEADERBOARD_UI = {
 
   rank: placeholder("Rank"),
   name: placeholder("Name"),
-  address: placeholder("Address"),
   kind: placeholder("Kind"),
   claim: placeholder("AI claim"),
   kindAccount: placeholder("Account"),

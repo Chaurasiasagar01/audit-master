@@ -83,9 +83,23 @@ test("a long record: every figure, flags, chart, BTC comparison and one hash eve
   await expect(page.getByTestId("funding-coverage")).toContainText("Already inside the profit.");
   await expect(page.locator("[data-figure]").filter({ hasText: "n/a" })).toHaveCount(0);
 
-  // Reading spacing sits next to worst drop and days underwater (spec 05.3).
-  await expect(figure(page, "worstDrop")).toContainText("Readings: typically 4.3 hours apart");
-  await expect(figure(page, "daysUnderwater")).toContainText("at most 7.1 days apart");
+  // Feedback of 2026-12-23: a figure says its period and its base, under it and behind its ⓘ.
+  await expect(figure(page, "return")).toContainText(
+    /^.*\d{1,2} \w{3} \d{4} to \d{1,2} \w{3} \d{4}, starting from an account value of \$[\d,.]+\./,
+  );
+  await expect(figure(page, "profitUsd")).toContainText(/Whole history up to .*Account value: \$/);
+  await expect(figure(page, "vsBtc")).toContainText(/Holding BTC returned [+−][\d.]+%\./);
+  // Days underwater is a whole number of days.
+  await expect(figure(page, "daysUnderwater")).toContainText(/^\D*\d[\d,]* days/);
+  await expect(figure(page, "daysUnderwater")).not.toContainText(/\d\.\d days/);
+  // Reading spacing is behind the ⓘ of worst drop and days underwater, not under the figure.
+  await expect(figure(page, "worstDrop")).not.toContainText("hours apart");
+  await figure(page, "worstDrop").getByRole("button").click();
+  await expect(page.getByTestId("figure-detail")).toContainText([
+    /^For this account: from .* to .*\.$/,
+    /Readings: typically 4\.3 hours apart, at most 7\.1 days apart/,
+  ]);
+  await page.keyboard.press("Escape");
 
   // Not a short record; the fills flag is shown with the fills the trade figures cover.
   await expect(badge(page, "short_record")).toHaveCount(0);
