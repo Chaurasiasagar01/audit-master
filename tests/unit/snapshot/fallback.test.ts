@@ -12,6 +12,8 @@ import {
   FALLBACK_ERROR_CODES,
   type FrozenReport,
   type LiveResult,
+  savedCopyMeanwhile,
+  usableFrozen,
   withFrozenFallback,
 } from "@/snapshot/fallback";
 import { readFrozenReport, readPublishedSnapshot, writeSnapshot } from "@/snapshot/files";
@@ -26,6 +28,30 @@ const frozen: FrozenReport = {
 };
 const listed = (address: string) => (address === ADDRESS ? frozen : null);
 const failed = (code: AuditErrorCode): LiveResult => ({ ok: false, code });
+
+describe("the saved copy first (ADR 0040)", () => {
+  it("is the saved report, marked as standing in for an audit still running", () => {
+    expect(savedCopyMeanwhile(frozen)).toEqual({
+      ok: true,
+      json: frozen.json,
+      sha256: frozen.sha256,
+      frozen: { snapshotDate: "2026-12-20", pending: true },
+    });
+  });
+
+  it("is told apart from the copy that stands in for a failed audit", () => {
+    const afterFailure = withFrozenFallback(ADDRESS, failed("upstream_error"), listed);
+    expect(afterFailure).toMatchObject({ ok: true, frozen: { snapshotDate: "2026-12-20" } });
+    expect(afterFailure.ok && afterFailure.frozen?.pending).toBeUndefined();
+  });
+
+  it("uses a saved copy only when this build can draw it", () => {
+    expect(usableFrozen(ADDRESS, listed)).toBe(frozen);
+    expect(usableFrozen("0x00000000000000000000000000000000000000bb", listed)).toBeNull();
+    const older = { ...frozen, json: JSON.stringify({ schemaVersion: SCHEMA_VERSION - 1 }) };
+    expect(usableFrozen(ADDRESS, () => older)).toBeNull();
+  });
+});
 
 describe("the frozen-report fallback rule (ADR 0024)", () => {
   it("stands in only for a fetch that did not complete", () => {

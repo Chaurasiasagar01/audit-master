@@ -49,6 +49,18 @@ export const FIXTURES_FAIL_ENV = "AUDIT_FIXTURES_FAIL";
  */
 export const FIXTURES_LIMIT_VISITOR_ENV = "AUDIT_FIXTURES_LIMIT_VISITOR";
 
+/**
+ * TEST-ONLY. The saved copy first (ADR 0040) is off in fixture mode, where
+ * an audit takes milliseconds and the tests expect the live report on the
+ * first visit. This names the one listed address it stays on for, so a test
+ * can reach it:
+ *
+ *   AUDIT_FIXTURES_SAVED_COPY_FIRST=<address>
+ *
+ * Read only in fixture mode, and set only on the test server.
+ */
+export const FIXTURES_SAVED_COPY_FIRST_ENV = "AUDIT_FIXTURES_SAVED_COPY_FIRST";
+
 function forcedErrors(): Readonly<Record<string, AuditErrorCode>> {
   const forced: Record<string, AuditErrorCode> = { ...FORCED_ERROR_ADDRESSES };
   for (const item of (process.env.AUDIT_FIXTURES_FAIL ?? "").split(",")) {
@@ -91,6 +103,8 @@ export type FixtureMode = {
   now: () => number;
   /** The one visitor the per-visitor limit applies to, or null for none. */
   limitedVisitor: string | null;
+  /** The one address whose audit page shows its saved copy first, or null for none. */
+  savedCopyFirst: string | null;
 };
 
 /** A client that never reaches the network: a request without a recording is an upstream error. */
@@ -132,5 +146,6 @@ export function fixtureMode(): FixtureMode | null {
     client: offlineClient(forced),
     now: () => manifest.recordedAt,
     limitedVisitor: process.env.AUDIT_FIXTURES_LIMIT_VISITOR || null,
+    savedCopyFirst: process.env.AUDIT_FIXTURES_SAVED_COPY_FIRST?.toLowerCase() || null,
   };
 }

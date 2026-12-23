@@ -42,6 +42,8 @@ For an address on the list with a sourced claim: the label "Describes itself as 
 
 For an address on the leaderboard whose live fetch fails with `rate_limited` or `upstream_error`: the report frozen in the snapshot, under a notice that says so, gives the snapshot date and links to a retry. The hash shown is the row's `reportSha256`. **[Proposed]** ([ADR 0024](../adr/0024-frozen-report-fallback.md))
 
+For an address on the leaderboard whose live report is not in the cache: the same saved report at once, under a notice that says the live audit is running and gives the copy's date. The audit runs after the response; the page asks again 3, 15, 30, 50 and 75 seconds later and shows the live report when it is ready, and a link does the same by hand. Any other address waits for its audit, about half a minute. **[Decided 2026-12-23]** ([ADR 0040](../adr/0040-saved-copy-first.md))
+
 Chart details **[Proposed]**:
 
 - The plan asks for an account-value chart, but account value includes deposits and withdrawals, so the drawdown shading is taken from the return index. Both are drawn: account value as the line, with the periods when the index sits below its running peak shaded. (open question 7)

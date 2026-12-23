@@ -22,8 +22,39 @@ export type LiveResult =
   { ok: true; json: string; sha256: string } | { ok: false; code: AuditErrorCode; master?: string };
 
 export type FallbackResult =
-  | { ok: true; json: string; sha256: string; frozen?: { snapshotDate: string } }
+  | {
+      ok: true;
+      json: string;
+      sha256: string;
+      /**
+       * Set when the report is the published snapshot's. `pending` says why:
+       * the live audit has not failed, it is still running (ADR 0040).
+       */
+      frozen?: { snapshotDate: string; pending?: true };
+    }
   | { ok: false; code: AuditErrorCode; master?: string };
+
+/** The frozen report of an address, when this build can draw it. */
+export function usableFrozen(
+  address: string,
+  lookup: (address: string) => FrozenReport | null,
+): FrozenReport | null {
+  const frozen = lookup(address);
+  return frozen !== null && sameSchema(frozen.json) ? frozen : null;
+}
+
+/**
+ * The saved copy first (ADR 0040): the frozen report as the answer while
+ * the live audit runs, marked `pending` so the page says which it is.
+ */
+export function savedCopyMeanwhile(frozen: FrozenReport): FallbackResult {
+  return {
+    ok: true,
+    json: frozen.json,
+    sha256: frozen.sha256,
+    frozen: { snapshotDate: frozen.snapshotDate, pending: true },
+  };
+}
 
 /**
  * A frozen report is used only when this build can draw it: a report of
@@ -43,8 +74,8 @@ export function withFrozenFallback(
   lookup: (address: string) => FrozenReport | null,
 ): FallbackResult {
   if (live.ok || !FALLBACK_ERROR_CODES.includes(live.code)) return live;
-  const frozen = lookup(address);
-  if (frozen === null || !sameSchema(frozen.json)) return live;
+  const frozen = usableFrozen(address, lookup);
+  if (frozen === null) return live;
   return {
     ok: true,
     json: frozen.json,

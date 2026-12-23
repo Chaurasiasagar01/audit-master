@@ -39,6 +39,14 @@ export const FORCED = {
 export const FROZEN_FALLBACK = "account-long-record";
 
 /**
+ * The listed fixture whose audit page shows its saved copy first, while the
+ * live audit runs (ADR 0040). playwright.config.ts names the same address
+ * in AUDIT_FIXTURES_SAVED_COPY_FIRST. Only one test may open its audit: the
+ * saved copy is shown once, until the audit behind it has ended.
+ */
+export const SAVED_COPY_FIRST = "vault-young";
+
+/**
  * The one visitor the test server limits (ADR 0028): requests that carry
  * this address in `x-real-ip`. playwright.config.ts names the same one in
  * AUDIT_FIXTURES_LIMIT_VISITOR.

@@ -4,6 +4,7 @@ import {
   fixture,
   fixtureSnapshot,
   recordedAt,
+  SAVED_COPY_FIRST,
   sha256,
   watchForBreakage,
 } from "./helpers";
@@ -189,7 +190,8 @@ test.describe("without client JavaScript", () => {
   });
 });
 
-for (const row of rows) {
+// One row's audit page shows its saved copy first, once (ADR 0040): savedCopyFirst.spec.ts opens it.
+for (const row of rows.filter((each) => each.address !== fixture(SAVED_COPY_FIRST).address)) {
   test(`row ${row.name} opens its audit page, with the row's report hash`, async ({ page }) => {
     const done = watchForBreakage(page);
     await page.goto("/leaderboard");

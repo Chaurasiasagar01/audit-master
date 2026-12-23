@@ -113,7 +113,7 @@ One app on Vercel, no database, and one optional secret.
 
 - `NEXT_PUBLIC_SITE_URL` must be set to the public origin, or link previews point at localhost.
 - `AUDIT_LEADERBOARD=live` must be set, or the leaderboard is the latest daily copy and never refreshes.
-- `AUDIT_FIXTURES_DIR`, `AUDIT_FIXTURES_FAIL` and `AUDIT_FIXTURES_LIMIT_VISITOR` must never be set. They are for tests.
+- `AUDIT_FIXTURES_DIR`, `AUDIT_FIXTURES_FAIL`, `AUDIT_FIXTURES_LIMIT_VISITOR` and `AUDIT_FIXTURES_SAVED_COPY_FIRST` must never be set. They are for tests.
 
 - Switch on Web Analytics in the Vercel project, or no page view is counted (ADR 0029).
 

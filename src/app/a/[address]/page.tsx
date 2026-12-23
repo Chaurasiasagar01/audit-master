@@ -20,7 +20,9 @@ import { listedAgent } from "@/snapshot/agentList";
 /**
  * The audit page renders in one piece, with no streamed fallback, so a
  * report can be read without client JavaScript (spec 05.7). The report
- * itself is cached for 10 minutes inside `audit`.
+ * itself is cached for 10 minutes inside `audit`. A listed address whose
+ * live audit takes longer than 2 seconds renders its saved daily copy
+ * instead, also in one piece, and says so (ADR 0040).
  */
 export const instant = false;
 
@@ -43,7 +45,8 @@ export async function generateMetadata({ params }: PageProps<"/a/[address]">): P
       : isAddress(address)
         ? fill(AUDIT_UI.pageTitle.text, { address: shortAddress(address.toLowerCase()) })
         : AUDIT_UI.pageTitleInvalid.text;
-  const result = await audit(address);
+  // The same call as the page's, so both get one answer (ADR 0040).
+  const result = await audit(address, { savedCopyFirst: true });
   const content = shareImageContent(address, result);
   // ADR 0031: only a listed address's audit page is indexable, and only when it shows a report.
   const indexable = auditPageIndexable({
@@ -77,7 +80,9 @@ export async function generateMetadata({ params }: PageProps<"/a/[address]">): P
 
 export default async function AuditPage({ params }: PageProps<"/a/[address]">) {
   const { address } = await params;
-  const result = await audit(address);
+  // ADR 0040: a listed address whose live audit is not ready in 2 seconds
+  // shows its saved daily copy now; the audit finishes after the response.
+  const result = await audit(address, { savedCopyFirst: true });
   if (!result.ok) {
     return (
       <AuditErrorView
@@ -97,6 +102,7 @@ export default async function AuditPage({ params }: PageProps<"/a/[address]">) {
       sha256={result.sha256}
       aiClaim={aiClaim}
       frozenDate={result.frozen?.snapshotDate ?? null}
+      livePending={result.frozen?.pending === true}
     />
   );
 }

@@ -119,6 +119,12 @@ export const AUDIT_UI = {
     "Hyperliquid could not be reached just now, so this is not a live audit. It is the report saved in the daily leaderboard copy of {date}, and its figures stop there.",
   ),
   frozenRetry: placeholder("Try the live audit again"),
+  // ADR 0040: the live audit is still running, and the saved copy is shown meanwhile.
+  pendingNotice: placeholder(
+    "The live audit is running and takes up to a minute. Meanwhile this is the report saved in the daily leaderboard copy of {date}, and its figures stop there.",
+  ),
+  pendingAuto: placeholder("This page loads the live audit on its own when it is ready."),
+  pendingRetry: placeholder("Load the live audit now"),
   download: placeholder("Download the report (JSON)"),
   hashLabel: placeholder("Report SHA-256"),
   hashHelp: placeholder("How to check this hash"),

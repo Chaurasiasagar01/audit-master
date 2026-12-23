@@ -36,6 +36,7 @@ import {
 import { AccountValueChart } from "./AccountValueChart";
 import { EventTimeline } from "./EventTimeline";
 import { InfoPopover } from "./InfoPopover";
+import { LiveAuditPending } from "./LiveAuditPending";
 import { ClaimLink } from "./LeaderboardTable";
 import { ShareBar } from "./ShareBar";
 
@@ -125,7 +126,10 @@ export function AuditReport({
   sha256,
   aiClaim = null,
   frozenDate = null,
+  livePending = false,
 }: {
+  /** The frozen report is shown because the live audit is still running, not because it failed (ADR 0040). */
+  livePending?: boolean;
   report: Report;
   json: string;
   sha256: string;
@@ -219,12 +223,14 @@ export function AuditReport({
             role="status"
             data-testid="frozen-notice"
             data-snapshot-date={frozenDate}
+            data-live-pending={livePending ? "true" : undefined}
           >
-            {fill(AUDIT_UI.frozenNotice.text, {
+            {fill(livePending ? AUDIT_UI.pendingNotice.text : AUDIT_UI.frozenNotice.text, {
               date: formatDate(Date.parse(`${frozenDate}T00:00:00Z`)),
             })}{" "}
+            {livePending ? <LiveAuditPending /> : null}
             <Link href={`/a/${subject.address}`} prefetch={false} className="underline">
-              {AUDIT_UI.frozenRetry.text}
+              {livePending ? AUDIT_UI.pendingRetry.text : AUDIT_UI.frozenRetry.text}
             </Link>
           </p>
         )}

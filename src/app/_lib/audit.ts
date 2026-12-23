@@ -1,5 +1,6 @@
 import { cacheLife } from "next/cache";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { cache } from "react";
 import { buildReport, hashReport, serializeReport } from "@/engine/report";
 import { isAddress } from "@/hyperliquid/address";
@@ -18,7 +19,13 @@ import {
 import { createVisitorLimiter, createWarmAddresses, visitorKey } from "@/lib/visitorLimit";
 import { siteBudget } from "./budget";
 import { processWide } from "./processWide";
-import { type FallbackResult, type LiveResult, withFrozenFallback } from "@/snapshot/fallback";
+import {
+  type FallbackResult,
+  type LiveResult,
+  savedCopyMeanwhile,
+  usableFrozen,
+  withFrozenFallback,
+} from "@/snapshot/fallback";
 import { frozenReport } from "@/snapshot/published";
 
 /**
@@ -150,10 +157,35 @@ async function cachedAudit(address: string): Promise<LiveResult> {
  */
 const auditOnce = cache(cachedAudit);
 
+/**
+ * The audits running in this process, by address. A visit that arrives
+ * while one is running joins it: the page that showed the saved copy asks
+ * again a few seconds later (ADR 0040), and that must not start a second
+ * audit against Hyperliquid. An address in the cache is answered and gone
+ * from here in milliseconds.
+ */
+const running = processWide("auditsRunning", () => new Map<string, Promise<LiveResult>>());
+
+function liveAudit(address: string): Promise<LiveResult> {
+  const joined = running.get(address);
+  if (joined !== undefined) return joined;
+  const started = auditOnce(address).finally(() => {
+    if (running.get(address) === started) running.delete(address);
+  });
+  running.set(address, started);
+  return started;
+}
+
 /** Whether the per-visitor limit applies to this visitor. Always, outside the tests. */
 function isLimited(visitor: string): boolean {
   const fixtures = fixtureMode();
   return fixtures === null || fixtures.limitedVisitor === visitor;
+}
+
+/** Whether the saved copy may be shown first for this address. Always, outside the tests. */
+function showsSavedCopyFirst(address: string): boolean {
+  const fixtures = fixtureMode();
+  return fixtures === null || fixtures.savedCopyFirst === address;
 }
 
 /**
@@ -165,34 +197,59 @@ function isLimited(visitor: string): boolean {
  * Wrapped in React's `cache` so the page and its metadata get one decision:
  * without it the second would be judged after the first was charged.
  */
-const auditFor = cache(async (address: string, visitor: string): Promise<AuditResult> => {
-  const limited = isLimited(visitor);
-  if (limited && !warmAddresses.has(address)) {
-    const waitMs = visitorLimiter.waitMs(visitor);
-    if (waitMs > 0) {
-      const retryAfterSeconds = Math.ceil(waitMs / 1_000);
-      // No address of the visitor in the log: the host's own request log has it.
-      console.log(JSON.stringify({ event: "visitor_limited", address, retryAfterSeconds }));
-      return { ok: false, code: "too_many_audits", retryAfterSeconds };
+const auditFor = cache(
+  async (address: string, visitor: string, savedCopyFirst: boolean): Promise<AuditResult> => {
+    const limited = isLimited(visitor);
+    if (limited && !warmAddresses.has(address)) {
+      const waitMs = visitorLimiter.waitMs(visitor);
+      if (waitMs > 0) {
+        const retryAfterSeconds = Math.ceil(waitMs / 1_000);
+        // No address of the visitor in the log: the host's own request log has it.
+        console.log(JSON.stringify({ event: "visitor_limited", address, retryAfterSeconds }));
+        return { ok: false, code: "too_many_audits", retryAfterSeconds };
+      }
     }
-  }
-  const entry: Waiting = { visitor, charged: false };
-  if (limited) waiting.set(address, [...(waiting.get(address) ?? []), entry]);
-  try {
-    const live = await auditOnce(address);
-    warmAddresses.mark(
-      address,
-      !live.ok && TRANSIENT_ERROR_CODES.includes(live.code)
-        ? TRANSIENT_ERROR_SECONDS
-        : LIVE_CACHE_SECONDS,
-    );
-    return withFrozenFallback(address, live, frozenReport);
-  } finally {
-    const rest = (waiting.get(address) ?? []).filter((other) => other !== entry);
-    if (rest.length === 0) waiting.delete(address);
-    else waiting.set(address, rest);
-  }
-});
+    const entry: Waiting = { visitor, charged: false };
+    if (limited) waiting.set(address, [...(waiting.get(address) ?? []), entry]);
+    const release = () => {
+      const rest = (waiting.get(address) ?? []).filter((other) => other !== entry);
+      if (rest.length === 0) waiting.delete(address);
+      else waiting.set(address, rest);
+    };
+    const settled = (live: LiveResult): AuditResult => {
+      warmAddresses.mark(
+        address,
+        !live.ok && TRANSIENT_ERROR_CODES.includes(live.code)
+          ? TRANSIENT_ERROR_SECONDS
+          : LIVE_CACHE_SECONDS,
+      );
+      return withFrozenFallback(address, live, frozenReport);
+    };
+    // ADR 0040: an address this process does not know to be in the cache,
+    // with a saved copy to show, is answered with that copy at once. The
+    // audit is started only after the response has gone: Next keeps a
+    // response open until every cached call begun while rendering it has
+    // ended (measured 2026-12-23), so it cannot be started here and left.
+    const frozen =
+      savedCopyFirst && showsSavedCopyFirst(address) && !warmAddresses.has(address)
+        ? usableFrozen(address, frozenReport)
+        : null;
+    if (frozen !== null) {
+      after(() =>
+        liveAudit(address)
+          .then(settled, () => undefined)
+          .finally(release),
+      );
+      console.log(JSON.stringify({ event: "audit_saved_copy_first", address }));
+      return savedCopyMeanwhile(frozen);
+    }
+    try {
+      return settled(await liveAudit(address));
+    } finally {
+      release();
+    }
+  },
+);
 
 /**
  * The one entry point for the page, its metadata, the share image and the
@@ -204,12 +261,24 @@ const auditFor = cache(async (address: string, visitor: string): Promise<AuditRe
  * Reads the request's headers to know the visitor (ADR 0028), so it can
  * only be called while a request is being answered.
  */
-export async function audit(addressInput: string): Promise<AuditResult> {
+export async function audit(
+  addressInput: string,
+  options: {
+    /**
+     * ADR 0040, for the audit page: when the report of a listed address is
+     * not known to be in the cache, answer with the saved daily copy, marked
+     * `pending`, and run the audit after the response. Only where a page is
+     * rendered: it uses `after`.
+     */
+    savedCopyFirst?: boolean;
+  } = {},
+): Promise<AuditResult> {
   const trimmed = addressInput.trim();
   if (!isAddress(trimmed)) return { ok: false, code: "invalid_address" };
   const requestHeaders = await headers();
   return auditFor(
     trimmed.toLowerCase(),
     visitorKey((name) => requestHeaders.get(name)),
+    options.savedCopyFirst === true,
   );
 }
